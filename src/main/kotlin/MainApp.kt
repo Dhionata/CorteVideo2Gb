@@ -1,41 +1,27 @@
 import interfaces.BitrateCalculator
 import interfaces.FfmpegProcessor
-import interfaces.SegmentTimeCalculator
+import ui.JOptionPaneUserNotifier
+import ui.UserNotifier
 import interfaces.VideoFileSelector
-import javax.swing.JOptionPane
 import javax.swing.UIManager
 
 // Main application class
 class MainApp(
     private val fileSelector: VideoFileSelector = JFileChooserVideoFileSelector(),
     private val bitrateCalculator: BitrateCalculator = FfmpegBitrateCalculator(),
-    private val segmentTimeCalculator: SegmentTimeCalculator = DefaultSegmentTimeCalculator(),
     private val ffmpegProcessor: FfmpegProcessor = DefaultFfmpegProcessor(),
+    private val userNotifier: UserNotifier = JOptionPaneUserNotifier(),
 ) {
     fun run() {
         UIManager.setLookAndFeel(UIManager.getSystemLookAndFeelClassName())
 
-        val selectedFile = fileSelector.selectFile()
-        if (selectedFile != null) {
+        do {
+            val selectedFile = fileSelector.selectFile()
             val bitrate = bitrateCalculator.calculateBitrate(selectedFile)
             if (bitrate > 0) {
-                val segmentTimeSeconds = segmentTimeCalculator.calculateSegmentTime(bitrate)
-                ffmpegProcessor.processVideo(selectedFile, segmentTimeSeconds)
-            } else {
-                JOptionPane.showMessageDialog(
-                    null,
-                    "Não foi possível obter o bitrate do arquivo.",
-                    "Erro",
-                    JOptionPane.ERROR_MESSAGE
-                )
+                ffmpegProcessor.processVideo(selectedFile)
+                userNotifier.showInfo("Processo concluído com sucesso!")
             }
-        } else {
-            JOptionPane.showMessageDialog(
-                null,
-                "Nenhum arquivo foi selecionado.",
-                "Atenção",
-                JOptionPane.WARNING_MESSAGE
-            )
-        }
+        } while (!userNotifier.again())
     }
 }
