@@ -1,11 +1,10 @@
 import interfaces.BitrateCalculator
 import interfaces.FfmpegProcessor
+import interfaces.VideoFileSelector
 import ui.JOptionPaneUserNotifier
 import ui.UserNotifier
-import interfaces.VideoFileSelector
 import javax.swing.UIManager
 
-// Main application class
 class MainApp(
     private val fileSelector: VideoFileSelector = JFileChooserVideoFileSelector(),
     private val bitrateCalculator: BitrateCalculator = FfmpegBitrateCalculator(),
