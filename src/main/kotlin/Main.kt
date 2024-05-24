@@ -1,3 +1,9 @@
+import ui.JOptionPaneUserNotifier
+
 fun main() {
-    MainApp().run()
+    try {
+        MainApp().run()
+    } catch (e: Exception) {
+        JOptionPaneUserNotifier().showError("Programa teve o seguinte desfecho\n${e.message}")
+    }
 }
