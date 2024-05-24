@@ -1,9 +1,6 @@
 import interfaces.BitrateCalculator
 import java.io.File
-import java.util.logging.Level.WARNING
-import java.util.logging.Logger
 
-// Implementation of bitrate calculator
 class FfmpegBitrateCalculator : BitrateCalculator {
     override fun calculateBitrate(file: File): Long {
         val bitrate = executeFfprobeCommand(
@@ -32,8 +29,7 @@ class FfmpegBitrateCalculator : BitrateCalculator {
             val bitrate = output.toLongOrNull()
             bitrate ?: -1
         } catch (e: Exception) {
-            Logger.getGlobal().log(WARNING, "Erro: Falha ao obter o bitrate do arquivo.", e)
-            -1
+            throw RuntimeException(e)
         }
     }
 }
