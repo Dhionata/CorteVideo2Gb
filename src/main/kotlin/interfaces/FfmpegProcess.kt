@@ -1,8 +1,14 @@
 package interfaces
 
+import DefaultSegmentTimeCalculator
+import FfmpegBitrateCalculator
 import java.io.File
 
-// Interface for FFmpeg processing
 interface FfmpegProcessor {
-    fun processVideo(selectedFile: File, segmentTimeSeconds: Long)
+    fun processVideo(
+        selectedFile: File,
+        bitrateCalculator: BitrateCalculator =
+            FfmpegBitrateCalculator(),
+        segmentTimeCalculator: SegmentTimeCalculator = DefaultSegmentTimeCalculator(),
+    )
 }
