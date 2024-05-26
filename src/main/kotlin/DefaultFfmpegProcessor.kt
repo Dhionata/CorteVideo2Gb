@@ -11,16 +11,9 @@ class DefaultFfmpegProcessor : FfmpegProcessor {
         bitrateCalculator: BitrateCalculator,
         segmentTimeCalculator: SegmentTimeCalculator,
     ) {
-
-        val bitrate = bitrateCalculator.calculateBitrate(selectedFile) // 'file' é o arquivo de vídeo
-        val segmentTimeSeconds = segmentTimeCalculator.calculateSegmentTime(bitrate)
-        val segmentTimeString = segmentTimeSeconds.toString()
-        Logger.getGlobal().log(INFO, "Tempo de segmento calculado: $segmentTimeString segundos")
-
         val fileName = selectedFile.nameWithoutExtension
         val parentDir = selectedFile.parentFile
 
-        // Check if the selected file is MKV and convert it to MP4
         val inputFilePath = selectedFile.absolutePath
         val outputFilePath = if (selectedFile.extension == "mkv") {
             Logger.getGlobal().log(INFO, "Arquivo MKV detectado, convertendo para MP4...")
@@ -44,6 +37,11 @@ class DefaultFfmpegProcessor : FfmpegProcessor {
         }
 
         val outputFilePattern = outputDir.absolutePath + "/${fileName}_part%0d.mp4"
+
+        val bitrate = bitrateCalculator.calculateBitrate(mp4File)
+        val segmentTimeSeconds = segmentTimeCalculator.calculateSegmentTime(bitrate)
+        val segmentTimeString = segmentTimeSeconds.toString()
+        Logger.getGlobal().log(INFO, "Tempo de segmento calculado: $segmentTimeString segundos")
 
         val ffmpegCommand = arrayOf(
             "ffmpeg", "-i", outputFilePath,
