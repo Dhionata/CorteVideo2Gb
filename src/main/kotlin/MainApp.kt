@@ -1,6 +1,7 @@
 import interfaces.BitrateCalculator
 import interfaces.FfmpegProcessor
 import interfaces.VideoFileSelector
+import ui.JFileChooserVideoFileSelector
 import ui.JOptionPaneUserNotifier
 import ui.UserNotifier
 import javax.swing.UIManager
