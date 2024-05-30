@@ -46,6 +46,8 @@ class DefaultFfmpegProcessor : FfmpegProcessor {
         val ffmpegCommand = arrayOf(
             "ffmpeg", "-i", outputFilePath,
             "-c", "copy",
+            "-map", "0:v", // Mapear o vídeo
+            "-map", "0:a", // Mapear todas as faixas de áudio
             "-f", "segment",
             "-segment_time", segmentTimeString,
             "-reset_timestamps", "1",
@@ -81,6 +83,7 @@ class DefaultFfmpegProcessor : FfmpegProcessor {
         val ffmpegCommand = arrayOf(
             "ffmpeg", "-i", inputFile.absolutePath,
             "-c", "copy",
+            "-sn", // Remover legendas embutidas
             finalOutputFile.absolutePath
         )
 
