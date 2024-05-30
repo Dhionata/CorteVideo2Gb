@@ -22,6 +22,6 @@ class MainApp(
                 ffmpegProcessor.processVideo(selectedFile)
                 userNotifier.showInfo("Processo concluído com sucesso!")
             }
-        } while (!userNotifier.again())
+        } while (userNotifier.again())
     }
 }
