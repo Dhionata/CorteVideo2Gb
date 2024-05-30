@@ -1,5 +1,5 @@
 package interfaces
 
 interface SegmentTimeCalculator {
-    fun calculateSegmentTime(bitrate: Long): Long
+    fun calculateSegmentTime(bitrate: Double): Double
 }
