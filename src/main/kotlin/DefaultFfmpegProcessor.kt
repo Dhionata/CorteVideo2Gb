@@ -2,10 +2,11 @@ import interfaces.BitrateCalculator
 import interfaces.FfmpegProcessor
 import interfaces.SegmentTimeCalculator
 import java.io.File
-import java.util.logging.Level.INFO
 import java.util.logging.Logger
 
 class DefaultFfmpegProcessor : FfmpegProcessor {
+    private val logger = Logger.getLogger(this.javaClass.name)
+
     override fun processVideo(
         selectedFile: File,
         bitrateCalculator: BitrateCalculator,
@@ -14,86 +15,81 @@ class DefaultFfmpegProcessor : FfmpegProcessor {
         val fileName = selectedFile.nameWithoutExtension
         val parentDir = selectedFile.parentFile
 
-        val inputFilePath = selectedFile.absolutePath
-        val outputFilePath = if (selectedFile.extension == "mkv") {
-            Logger.getGlobal().log(INFO, "Arquivo MKV detectado, convertendo para MP4...")
-            val mp4File = File(parentDir, "$fileName.mp4")
-            convertMkvToMp4(selectedFile, mp4File)
-            mp4File.absolutePath
-        } else {
-            inputFilePath
-        }
+        val outputFilePath = handleMkvConversion(selectedFile, parentDir, fileName)
 
         val mp4File = File(parentDir, "$fileName.mp4")
-
         if (mp4File.length() < 2_000_000_000L) {
             return
         }
 
         val outputDir = File(parentDir, fileName)
-
         if (!outputDir.exists()) {
             outputDir.mkdir()
         }
 
-        val outputFilePattern = outputDir.absolutePath + "/${fileName}_part%0d.mp4"
+        val outputFilePattern = "${outputDir.absolutePath}/${fileName}_part%0d.mp4"
 
         val bitrate = bitrateCalculator.calculateBitrate(mp4File)
-        val segmentTimeSeconds = segmentTimeCalculator.calculateSegmentTime(bitrate)
-        val segmentTimeString = segmentTimeSeconds.toString()
-        Logger.getGlobal().log(INFO, "Tempo de segmento calculado: $segmentTimeString segundos")
+        val segmentTimeSeconds = segmentTimeCalculator.calculateSegmentTime(bitrate).toString()
 
         val ffmpegCommand = arrayOf(
             "ffmpeg", "-i", outputFilePath,
             "-c", "copy",
-            "-map", "0:v", // Mapear o vídeo
-            "-map", "0:a", // Mapear todas as faixas de áudio
+            "-map", "0",
             "-f", "segment",
-            "-segment_time", segmentTimeString,
+            "-segment_time", segmentTimeSeconds,
             "-reset_timestamps", "1",
             outputFilePattern
         )
 
-        try {
-            val process = ProcessBuilder(*ffmpegCommand).redirectErrorStream(true).start()
-            process.inputStream.bufferedReader()
-                .use { it.lines().forEach { line -> Logger.getGlobal().log(INFO, line) } }
-            val exitCode = process.waitFor()
-            if (exitCode != 0) {
-                throw RuntimeException("Processo do FFmpeg falhou com código de saída: $exitCode")
-            }
-        } catch (e: Exception) {
-            e.printStackTrace()
-            throw e
+        runFfmpegCommand(ffmpegCommand)
+    }
+
+    private fun handleMkvConversion(selectedFile: File, parentDir: File, fileName: String): String {
+        return if (selectedFile.extension == "mkv") {
+            logger.info("Arquivo MKV detectado, convertendo para MP4...")
+            val mp4File = File(parentDir, "$fileName.mp4")
+            convertMkvToMp4(selectedFile, mp4File)
+            mp4File.absolutePath
+        } else {
+            selectedFile.absolutePath
         }
     }
 
     private fun convertMkvToMp4(inputFile: File, outputFile: File) {
-
-        var finalOutputFile = outputFile
-        var counter = 1
-
-        while (finalOutputFile.exists()) {
-            val name = outputFile.nameWithoutExtension + "_" + counter
-            val parent = outputFile.parentFile
-            finalOutputFile = File(parent, "$name.mp4")
-            counter++
-        }
-
+        val finalOutputFile = generateUniqueFileName(outputFile)
         val ffmpegCommand = arrayOf(
             "ffmpeg", "-i", inputFile.absolutePath,
             "-c", "copy",
-            "-sn", // Remover legendas embutidas
+            "-sn",
+            "-map", "0",
             finalOutputFile.absolutePath
         )
+        runFfmpegCommand(ffmpegCommand)
+    }
 
+    private fun generateUniqueFileName(file: File): File {
+        var finalOutputFile = file
+        var counter = 1
+
+        while (finalOutputFile.exists()) {
+            val name = "${file.nameWithoutExtension}_$counter"
+            finalOutputFile = File(file.parentFile, "$name.mp4")
+            counter++
+        }
+
+        return finalOutputFile.also { logger.info("Generated unique file $finalOutputFile") }
+    }
+
+    private fun runFfmpegCommand(command: Array<String>) {
         try {
-            val process = ProcessBuilder(*ffmpegCommand).redirectErrorStream(true).start()
-            process.inputStream.bufferedReader()
-                .use { it.lines().forEach { line -> Logger.getGlobal().log(INFO, line) } }
+            val process = ProcessBuilder(*command).redirectErrorStream(true).start()
+            process.inputStream.bufferedReader().use { reader ->
+                reader.lines().forEach { line -> logger.info(line) }
+            }
             val exitCode = process.waitFor()
             if (exitCode != 0) {
-                throw RuntimeException("Conversão MKV para MP4 falhou com código de saída: $exitCode")
+                throw RuntimeException("Processo do FFmpeg falhou com código de saída: $exitCode")
             }
         } catch (e: Exception) {
             e.printStackTrace()
