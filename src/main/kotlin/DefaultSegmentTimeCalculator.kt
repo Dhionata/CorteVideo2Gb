@@ -1,9 +1,13 @@
 import interfaces.SegmentTimeCalculator
-import kotlin.math.ceil
+import java.util.logging.Logger
+import kotlin.math.pow
 
 class DefaultSegmentTimeCalculator : SegmentTimeCalculator {
-    override fun calculateSegmentTime(bitrate: Long): Long {
-        val targetSizeBits = 1.8 * 1024 * 1024 * 1024 * 8
-        return ceil(targetSizeBits / bitrate).toLong()
+    private val logger = Logger.getLogger(this.javaClass.name)
+
+    override fun calculateSegmentTime(bitrate: Double): Double {
+        val targetSizeBits = 1.7 * 8 * 1024.0.pow(3)
+        val segmentTime = targetSizeBits / bitrate
+        return segmentTime.also { logger.info("Calculated segment time: $it") }
     }
 }
