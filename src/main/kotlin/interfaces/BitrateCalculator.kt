@@ -3,5 +3,5 @@ package interfaces
 import java.io.File
 
 interface BitrateCalculator {
-    fun calculateBitrate(file: File): Long
+    fun calculateBitrate(file: File): Double
 }
