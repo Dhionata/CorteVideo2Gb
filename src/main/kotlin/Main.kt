@@ -4,6 +4,6 @@ fun main() {
     try {
         MainApp().run()
     } catch (e: Exception) {
-        JOptionPaneUserNotifier().showError("Programa teve o seguinte desfecho\n${e.message}")
+        JOptionPaneUserNotifier().showError("Programa teve o seguinte desfecho\n$e")
     }
 }
