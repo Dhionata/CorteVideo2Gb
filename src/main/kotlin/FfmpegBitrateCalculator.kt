@@ -26,13 +26,9 @@ class FfmpegBitrateCalculator : BitrateCalculator {
     }
 
     private fun executeFfprobeCommand(command: Array<String>): Double {
-        return try {
-            val process = ProcessBuilder(*command).redirectErrorStream(true).start()
-            val output = process.inputStream.bufferedReader().readText().trim()
-            val bitrate = output.toDouble()
-            bitrate
-        } catch (e: Exception) {
-            throw RuntimeException(e)
-        }
+        val process = ProcessBuilder(*command).redirectErrorStream(true).start()
+        val output = process.inputStream.bufferedReader().readText().trim()
+        val bitrate = output.toDouble()
+        return bitrate
     }
 }
