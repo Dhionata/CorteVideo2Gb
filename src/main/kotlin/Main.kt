@@ -1,4 +1,5 @@
 import ffmpeg.FfmpegProcessorImp
+import ffprobe.FfprobeAudioMerger
 import interfaces.FfmpegProcessor
 import interfaces.VideoFileSelector
 import ui.JFileChooserVideoFileSelector
@@ -11,6 +12,7 @@ fun main() {
         val fileSelector: VideoFileSelector = JFileChooserVideoFileSelector()
         val ffmpegProcessor: FfmpegProcessor = FfmpegProcessorImp()
         val userNotifier: UserNotifier = JOptionPaneUserNotifier()
+        val ffprobeAudioMerger: FfprobeAudioMerger = FfprobeAudioMerger()
         UIManager.setLookAndFeel(UIManager.getSystemLookAndFeelClassName())
 
         do {
@@ -22,7 +24,7 @@ fun main() {
             } else if (option == 1) {
                 val selectedFile1 = fileSelector.selectFile()
                 val selectedFile2 = fileSelector.selectFile()
-                ffmpegProcessor.merge(selectedFile1, selectedFile2)
+                ffprobeAudioMerger.merge(selectedFile1, selectedFile2)
                 userNotifier.showInfo("Processo de mesclagem concluído com sucesso!")
             }
         } while (userNotifier.again())
