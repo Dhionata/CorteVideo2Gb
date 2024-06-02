@@ -1,7 +1,12 @@
 package ui
 
+import java.io.File
 import java.util.logging.Logger
+import javax.swing.BoxLayout
+import javax.swing.JCheckBox
 import javax.swing.JOptionPane
+import javax.swing.JPanel
+import kotlin.system.exitProcess
 
 class JOptionPaneUserNotifier : UserNotifier {
     private val logger = Logger.getLogger(this.javaClass.name)
@@ -24,7 +29,7 @@ class JOptionPaneUserNotifier : UserNotifier {
     override fun again(): Boolean {
         val option = JOptionPane.showConfirmDialog(
             null,
-            "Deseja converter/cortar mais algum vídeo?",
+            "Deseja cortar/mescar mais algum vídeo?",
             "Executar novamente",
             JOptionPane.YES_NO_OPTION,
             JOptionPane.QUESTION_MESSAGE,
@@ -32,5 +37,101 @@ class JOptionPaneUserNotifier : UserNotifier {
         return option == 0.also {
             logger.info("Opção: ${if (option == 0) "true" else if (option == 1) "false" else "X"}")
         }
+    }
+
+
+    override fun divideOrMerge(): Int {
+        val options = arrayOf("Dividir", "Mesclar")
+        val option = JOptionPane.showOptionDialog(
+            null,
+            "Deseja dividir ou mesclar?",
+            "Escolha",
+            JOptionPane.DEFAULT_OPTION,
+            JOptionPane.QUESTION_MESSAGE,
+            null,
+            options,
+            options[0]
+        )
+        if (option == -1) exitProcess(0)
+
+        return option.also {
+            logger.info(
+                "Opção escolhida: ${
+                    if (option == 0) {
+                        "Dividir"
+                    } else if (option == 1) {
+                        "Mesclar"
+                    } else {
+                        "X"
+                    }
+                }"
+            )
+        }
+    }
+
+    override fun selectAudioStreams(
+        audioStreams1: List<Map<String, String>>,
+        audioStreams2: List<Map<String, String>>,
+        file1: File,
+        file2: File,
+    ): List<Pair<File, Map<String, String>>> {
+        val panel1 = JPanel()
+        val panel2 = JPanel()
+        panel1.layout = BoxLayout(panel1, BoxLayout.Y_AXIS)
+        panel2.layout = BoxLayout(panel2, BoxLayout.Y_AXIS)
+
+        val checkboxes1 = audioStreams1.map { stream ->
+            val checkbox = createCheckbox(stream)
+            panel1.add(checkbox)
+            checkbox
+        }
+
+        val checkboxes2 = audioStreams2.map { stream ->
+            val checkbox = createCheckbox(stream)
+            panel2.add(checkbox)
+            checkbox
+        }
+
+        JOptionPane.showMessageDialog(
+            null,
+            panel1,
+            "Selecione as streams de áudio do primeiro arquivo: ${file1.name}",
+            JOptionPane.PLAIN_MESSAGE
+        )
+
+        JOptionPane.showMessageDialog(
+            null,
+            panel2,
+            "Selecione as streams de áudio do segundo arquivo: ${file2.name}",
+            JOptionPane.PLAIN_MESSAGE
+        )
+
+        val selectedStreams = mutableListOf<Pair<File, Map<String, String>>>()
+
+        checkboxes1.forEachIndexed { index, checkbox ->
+            if (checkbox.isSelected) {
+                selectedStreams.add(file1 to audioStreams1[index])
+            }
+        }
+
+        checkboxes2.forEachIndexed { index, checkbox ->
+            if (checkbox.isSelected) {
+                selectedStreams.add(file2 to audioStreams2[index])
+            }
+        }
+
+        return selectedStreams
+    }
+
+    private fun createCheckbox(stream: Map<String, String>): JCheckBox {
+        val language = stream["language"] ?: "Unknown"
+        val codec = stream["codec_name"] ?: "Unknown"
+        val sampleRate = stream["sample_rate"] ?: "Unknown"
+        val channels = stream["channels"] ?: "Unknown"
+        val bitrate = stream["bit_rate"] ?: "Unknown"
+
+        val checkboxText =
+            "Idioma: $language | Codec: $codec | Taxa de amostragem: $sampleRate Hz | Canais: $channels | Taxa de bits: $bitrate"
+        return JCheckBox("Stream ${stream["index"]} - $checkboxText")
     }
 }
