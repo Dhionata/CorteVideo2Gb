@@ -10,15 +10,15 @@ class FfmpegSegmentProcessor(private val commandRunner: FfmpegCommandRunner = Ff
     SegmentProcessor {
     private val logger = Logger.getLogger(this::class.java.name)
 
-    override fun processSegments(mp4File: File, parentDir: File, fileName: String, segmentTimeSeconds: Double) {
-        val outputDir = File(parentDir, fileName)
+    override fun processSegments(mp4File: File, parentDir: File, segmentTimeSeconds: Double) {
+        val outputDir = File(parentDir, mp4File.nameWithoutExtension)
         if (!outputDir.exists()) {
             outputDir.mkdir()
         }
 
         var segmentTime = segmentTimeSeconds
         while (true) {
-            val outputFilePattern = "${outputDir.absolutePath}/${fileName}_part%0d.mp4"
+            val outputFilePattern = "${outputDir.absolutePath}/${mp4File.nameWithoutExtension}_part%0d.mp4"
             logger.info("outputFilePattern: $outputFilePattern")
 
             val ffmpegCommand = arrayOf(
