@@ -1,7 +1,7 @@
 import java.io.File
 import java.util.logging.Logger
 
-object FileUtilities {
+class FileUtilities {
     private val logger = Logger.getLogger(this::class.java.name)
 
     fun generateUniqueFileName(file: File): File {
