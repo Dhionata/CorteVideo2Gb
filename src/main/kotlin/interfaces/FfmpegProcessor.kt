@@ -1,14 +1,13 @@
 package interfaces
 
 import DefaultSegmentTimeCalculator
-import FfmpegBitrateCalculator
+import ffprobe.FfprobeBitrateCalculator
 import java.io.File
 
 interface FfmpegProcessor {
     fun processVideo(
         selectedFile: File,
-        bitrateCalculator: BitrateCalculator =
-            FfmpegBitrateCalculator(),
+        bitrateCalculator: BitrateCalculator = FfprobeBitrateCalculator(),
         segmentTimeCalculator: SegmentTimeCalculator = DefaultSegmentTimeCalculator(),
     )
 }
