@@ -1,8 +1,10 @@
+package ffprobe
+
 import interfaces.BitrateCalculator
 import java.io.File
 import java.util.logging.Logger
 
-class FfmpegBitrateCalculator : BitrateCalculator {
+class FfprobeBitrateCalculator : BitrateCalculator {
     private val logger = Logger.getLogger(this.javaClass.name)
 
     override fun calculateBitrate(file: File): Double {
@@ -22,7 +24,7 @@ class FfmpegBitrateCalculator : BitrateCalculator {
                     "-show_entries", "stream=bit_rate", "-of", "default=noprint_wrappers=1:nokey=1", file.absolutePath
                 )
             )
-        }.also { logger.info("FfmpegBitrateCalculator result: $it") }
+        }.also { logger.info("FfprobeBitrateCalculator result: $it") }
     }
 
     private fun executeFfprobeCommand(command: Array<String>): Double {

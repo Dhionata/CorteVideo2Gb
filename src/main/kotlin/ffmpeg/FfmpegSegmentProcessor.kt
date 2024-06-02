@@ -1,10 +1,12 @@
-import ffmpeg.FfmpegCommandRunnerImp
+package ffmpeg
+
+import FileUtilities
 import interfaces.FfmpegCommandRunner
 import java.io.File
 import java.io.IOException
 import java.util.logging.Logger
 
-class SegmentProcessor(private val commandRunner: FfmpegCommandRunner = FfmpegCommandRunnerImp()) {
+class FfmpegSegmentProcessor(private val commandRunner: FfmpegCommandRunner = FfmpegCommandRunnerImp()) {
     private val logger = Logger.getLogger(this::class.java.name)
 
     @Throws(IOException::class, InterruptedException::class)
@@ -44,7 +46,7 @@ class SegmentProcessor(private val commandRunner: FfmpegCommandRunner = FfmpegCo
                 break
             } else {
                 segmentTime = segmentTime * 0.9 // Decrease segment time by 10%
-                FileUtilities.clearDirectory(outputDir)
+                FileUtilities().clearDirectory(outputDir)
                 logger.info("Decreased segmentTimeSeconds to $segmentTime")
             }
         }
