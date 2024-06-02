@@ -1,20 +1,18 @@
 package ffprobe
 
+import FileUtilities
 import com.google.gson.JsonParser
 import ffmpeg.FfmpegCommandRunnerImp
 import interfaces.FfmpegCommandRunner
 import ui.JOptionPaneUserNotifier
 import ui.UserNotifier
 import java.io.File
-import java.io.IOException
 
 class FfprobeAudioMerger(
     private val commandRunner: FfmpegCommandRunner = FfmpegCommandRunnerImp(),
-    private val
-    userNotifier: UserNotifier = JOptionPaneUserNotifier(),
+    private val userNotifier: UserNotifier = JOptionPaneUserNotifier(),
 ) {
 
-    @Throws(IOException::class, InterruptedException::class)
     fun merge(file1: File, file2: File) {
         val streams1 = getStreamsInfo(file1)
         val streams2 = getStreamsInfo(file2)
@@ -87,8 +85,9 @@ class FfprobeAudioMerger(
         command.add("-c")
         command.add("copy")
 
-        // Construindo o nome do arquivo de saída com base no arquivo de vídeo original:
-        val outputFile = File(videoFile.parent, "${videoFile.nameWithoutExtension}_merged.mp4")
+        val outputFile = FileUtilities().generateUniqueFileName(
+            File(videoFile.parent, "${videoFile.nameWithoutExtension} merged.mp4")
+        )
         command.add(outputFile.absolutePath)
 
         return command.toTypedArray()
