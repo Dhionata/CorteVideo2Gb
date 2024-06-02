@@ -3,14 +3,16 @@ package ffmpeg
 import ffprobe.FfprobeMkvToMp4
 import interfaces.BitrateCalculator
 import interfaces.FfmpegProcessor
+import interfaces.MkvToMp4
+import interfaces.SegmentProcessor
 import interfaces.SegmentTimeCalculator
 import java.io.File
 import java.util.logging.Logger
 
 class FfmpegProcessorImp : FfmpegProcessor {
     private val logger = Logger.getLogger(this::class.java.name)
-    private val ffprobeMkvToMp4 = FfprobeMkvToMp4()
-    private val ffmpegSegmentProcessor = FfmpegSegmentProcessor()
+    private val mkvToMp4: MkvToMp4 = FfprobeMkvToMp4()
+    private val segmentProcessor: SegmentProcessor = FfmpegSegmentProcessor()
 
     override fun processVideo(
         selectedFile: File,
@@ -20,7 +22,7 @@ class FfmpegProcessorImp : FfmpegProcessor {
         val fileName = selectedFile.nameWithoutExtension
         val parentDir = selectedFile.parentFile
 
-        val outputFilePath = ffprobeMkvToMp4.convertToMp4(selectedFile, parentDir, fileName)
+        val outputFilePath = mkvToMp4.convertToMp4(selectedFile, parentDir)
         logger.info("outputFilePath: $outputFilePath")
 
         val mp4File = File(parentDir, "$fileName.mp4")
@@ -31,6 +33,6 @@ class FfmpegProcessorImp : FfmpegProcessor {
         val bitrate = bitrateCalculator.calculateBitrate(mp4File)
         var segmentTimeSeconds = segmentTimeCalculator.calculateSegmentTime(bitrate)
 
-        ffmpegSegmentProcessor.processSegments(mp4File, parentDir, fileName, segmentTimeSeconds)
+        segmentProcessor.processSegments(mp4File, parentDir, fileName, segmentTimeSeconds)
     }
 }
