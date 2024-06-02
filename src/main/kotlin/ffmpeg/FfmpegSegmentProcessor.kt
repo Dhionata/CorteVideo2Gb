@@ -2,15 +2,15 @@ package ffmpeg
 
 import FileUtilities
 import interfaces.FfmpegCommandRunner
+import interfaces.SegmentProcessor
 import java.io.File
-import java.io.IOException
 import java.util.logging.Logger
 
-class FfmpegSegmentProcessor(private val commandRunner: FfmpegCommandRunner = FfmpegCommandRunnerImp()) {
+class FfmpegSegmentProcessor(private val commandRunner: FfmpegCommandRunner = FfmpegCommandRunnerImp()) :
+    SegmentProcessor {
     private val logger = Logger.getLogger(this::class.java.name)
 
-    @Throws(IOException::class, InterruptedException::class)
-    fun processSegments(mp4File: File, parentDir: File, fileName: String, segmentTimeSeconds: Double) {
+    override fun processSegments(mp4File: File, parentDir: File, fileName: String, segmentTimeSeconds: Double) {
         val outputDir = File(parentDir, fileName)
         if (!outputDir.exists()) {
             outputDir.mkdir()
