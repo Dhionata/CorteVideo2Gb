@@ -107,6 +107,7 @@ class JOptionPaneUserNotifier : UserNotifier {
         )
 
         val selectedStreams = mutableListOf<Pair<File, Map<String, String>>>()
+        logger.info("selectedStreams: $selectedStreams")
 
         checkboxes1.forEachIndexed { index, checkbox ->
             if (checkbox.isSelected) {
@@ -132,6 +133,6 @@ class JOptionPaneUserNotifier : UserNotifier {
 
         val checkboxText =
             "Idioma: $language | Codec: $codec | Taxa de amostragem: $sampleRate Hz | Canais: $channels | Taxa de bits: $bitrate"
-        return JCheckBox("Stream ${stream["index"]} - $checkboxText")
+        return JCheckBox("Stream ${stream["index"]} - $checkboxText").also { logger.info("createCheckbox\n$it") }
     }
 }
