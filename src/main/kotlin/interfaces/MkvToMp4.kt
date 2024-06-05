@@ -1,11 +1,11 @@
 package interfaces
 
-import ffmpeg.FfmpegCommandRunnerImp
+import ffmpeg.CommandRunnerImp
 import java.io.File
 
 interface MkvToMp4 {
     fun convertToMp4(
         inputFile: File, parentDir: File,
-        commandRunner: FfmpegCommandRunner = FfmpegCommandRunnerImp(),
+        commandRunner: CommandRunner = CommandRunnerImp(),
     ): String
 }

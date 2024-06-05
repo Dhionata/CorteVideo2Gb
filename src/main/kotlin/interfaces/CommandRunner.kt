@@ -1,5 +1,5 @@
 package interfaces
 
-interface FfmpegCommandRunner {
+interface CommandRunner {
     fun runCommand(command: Array<String>)
 }

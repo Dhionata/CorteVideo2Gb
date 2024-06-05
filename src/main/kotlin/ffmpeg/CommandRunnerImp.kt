@@ -1,9 +1,9 @@
 package ffmpeg
 
-import interfaces.FfmpegCommandRunner
+import interfaces.CommandRunner
 import java.util.logging.Logger
 
-class FfmpegCommandRunnerImp : FfmpegCommandRunner {
+class CommandRunnerImp : CommandRunner {
     private val logger = Logger.getLogger(this::class.java.name)
 
     override fun runCommand(command: Array<String>) {

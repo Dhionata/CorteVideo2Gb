@@ -1,7 +1,7 @@
 package ffprobe
 
 import FileUtilities
-import interfaces.FfmpegCommandRunner
+import interfaces.CommandRunner
 import interfaces.MkvToMp4
 import java.io.File
 import java.util.logging.Logger
@@ -11,7 +11,7 @@ class FfprobeMkvToMp4() : MkvToMp4 {
 
     override fun convertToMp4(
         inputFile: File, parentDir: File,
-        commandRunner: FfmpegCommandRunner,
+        commandRunner: CommandRunner,
     ): String {
         return if (inputFile.extension.equals("mkv", ignoreCase = true)) {
             logger.info("MKV file detected, converting to MP4…")

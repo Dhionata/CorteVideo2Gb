@@ -1,6 +1,6 @@
 package interfaces
 
-import ffmpeg.FfmpegCommandRunnerImp
+import ffmpeg.CommandRunnerImp
 import java.io.File
 
 interface SegmentProcessor {
@@ -8,6 +8,6 @@ interface SegmentProcessor {
         mp4File: File,
         parentDir: File,
         segmentTimeSeconds: Double,
-        commandRunner: FfmpegCommandRunner = FfmpegCommandRunnerImp(),
+        commandRunner: CommandRunner = CommandRunnerImp(),
     )
 }

@@ -3,7 +3,7 @@ package ffprobe
 import FileUtilities
 import com.google.gson.JsonParser
 import interfaces.AudioMerger
-import interfaces.FfmpegCommandRunner
+import interfaces.CommandRunner
 import ui.UserNotifier
 import java.io.File
 import java.util.logging.Logger
@@ -11,7 +11,7 @@ import java.util.logging.Logger
 class FfprobeAudioMerger : AudioMerger {
     private val logger = Logger.getLogger(this.javaClass.name)
 
-    override fun merge(file1: File, file2: File, commandRunner: FfmpegCommandRunner, userNotifier: UserNotifier) {
+    override fun merge(file1: File, file2: File, commandRunner: CommandRunner, userNotifier: UserNotifier) {
         val streams1 = getStreamsInfo(file1)
         val streams2 = getStreamsInfo(file2)
 

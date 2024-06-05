@@ -1,7 +1,7 @@
 package ffmpeg
 
 import FileUtilities
-import interfaces.FfmpegCommandRunner
+import interfaces.CommandRunner
 import interfaces.SegmentProcessor
 import java.io.File
 import java.util.logging.Logger
@@ -13,7 +13,7 @@ class FfmpegSegmentProcessor : SegmentProcessor {
         mp4File: File,
         parentDir: File,
         segmentTimeSeconds: Double,
-        commandRunner: FfmpegCommandRunner,
+        commandRunner: CommandRunner,
     ) {
         val outputDir = File(parentDir, mp4File.nameWithoutExtension)
         if (!outputDir.exists()) {
