@@ -4,7 +4,7 @@ import FileUtilities
 import com.google.gson.JsonParser
 import interfaces.AudioMerger
 import interfaces.CommandRunner
-import ui.UserNotifier
+import ui.interfaces.UserNotifier
 import java.io.File
 import java.util.logging.Logger
 

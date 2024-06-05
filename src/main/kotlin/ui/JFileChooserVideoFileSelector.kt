@@ -1,6 +1,6 @@
 package ui
 
-import interfaces.VideoFileSelector
+import ui.interfaces.VideoFileSelector
 import java.io.File
 import java.nio.file.Paths
 import java.util.logging.Logger

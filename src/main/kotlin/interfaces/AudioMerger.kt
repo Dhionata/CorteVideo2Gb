@@ -2,7 +2,7 @@ package interfaces
 
 import ffmpeg.CommandRunnerImp
 import ui.JOptionPaneUserNotifier
-import ui.UserNotifier
+import ui.interfaces.UserNotifier
 import java.io.File
 
 interface AudioMerger {

@@ -1,4 +1,4 @@
-package interfaces
+package ui.interfaces
 
 import java.io.File
 

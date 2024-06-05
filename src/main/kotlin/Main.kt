@@ -2,10 +2,10 @@ import ffmpeg.FfmpegProcessorImp
 import ffprobe.FfprobeAudioMerger
 import interfaces.AudioMerger
 import interfaces.Processor
-import interfaces.VideoFileSelector
+import ui.interfaces.VideoFileSelector
 import ui.JFileChooserVideoFileSelector
 import ui.JOptionPaneUserNotifier
-import ui.UserNotifier
+import ui.interfaces.UserNotifier
 import javax.swing.UIManager
 
 fun main() {
