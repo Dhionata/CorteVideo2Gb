@@ -1,7 +1,7 @@
 import ffmpeg.FfmpegProcessorImp
 import ffprobe.FfprobeAudioMerger
 import interfaces.AudioMerger
-import interfaces.FfmpegProcessor
+import interfaces.Processor
 import interfaces.VideoFileSelector
 import ui.JFileChooserVideoFileSelector
 import ui.JOptionPaneUserNotifier
@@ -11,7 +11,7 @@ import javax.swing.UIManager
 fun main() {
     try {
         val fileSelector: VideoFileSelector = JFileChooserVideoFileSelector()
-        val ffmpegProcessor: FfmpegProcessor = FfmpegProcessorImp()
+        val processor: Processor = FfmpegProcessorImp()
         val userNotifier: UserNotifier = JOptionPaneUserNotifier()
         val ffprobeAudioMerger: AudioMerger = FfprobeAudioMerger()
         UIManager.setLookAndFeel(UIManager.getSystemLookAndFeelClassName())
@@ -20,7 +20,7 @@ fun main() {
             val option = userNotifier.divideOrMerge()
             if (option == 0) {
                 val selectedFile = fileSelector.selectFile()
-                ffmpegProcessor.processVideo(selectedFile)
+                processor.processVideo(selectedFile)
                 userNotifier.showInfo("Processo de corte concluído com sucesso!")
             } else if (option == 1) {
                 val selectedFile1 = fileSelector.selectFile()

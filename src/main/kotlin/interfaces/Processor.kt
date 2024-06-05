@@ -6,7 +6,7 @@ import ffprobe.FfprobeBitrateCalculator
 import ffprobe.FfprobeMkvToMp4
 import java.io.File
 
-interface FfmpegProcessor {
+interface Processor {
     fun processVideo(
         selectedFile: File,
         bitrateCalculator: BitrateCalculator = FfprobeBitrateCalculator(),

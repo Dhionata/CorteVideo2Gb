@@ -1,14 +1,14 @@
 package ffmpeg
 
 import interfaces.BitrateCalculator
-import interfaces.FfmpegProcessor
+import interfaces.Processor
 import interfaces.MkvToMp4
 import interfaces.SegmentProcessor
 import interfaces.SegmentTimeCalculator
 import java.io.File
 import java.util.logging.Logger
 
-class FfmpegProcessorImp : FfmpegProcessor {
+class FfmpegProcessorImp : Processor {
     private val logger = Logger.getLogger(this.javaClass.name)
 
     override fun processVideo(
