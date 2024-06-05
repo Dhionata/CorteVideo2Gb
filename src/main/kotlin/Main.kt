@@ -1,5 +1,6 @@
 import ffmpeg.FfmpegProcessorImp
 import ffprobe.FfprobeAudioMerger
+import interfaces.AudioMerger
 import interfaces.FfmpegProcessor
 import interfaces.VideoFileSelector
 import ui.JFileChooserVideoFileSelector
@@ -12,7 +13,7 @@ fun main() {
         val fileSelector: VideoFileSelector = JFileChooserVideoFileSelector()
         val ffmpegProcessor: FfmpegProcessor = FfmpegProcessorImp()
         val userNotifier: UserNotifier = JOptionPaneUserNotifier()
-        val ffprobeAudioMerger: FfprobeAudioMerger = FfprobeAudioMerger()
+        val ffprobeAudioMerger: AudioMerger = FfprobeAudioMerger()
         UIManager.setLookAndFeel(UIManager.getSystemLookAndFeelClassName())
 
         do {

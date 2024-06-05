@@ -2,18 +2,16 @@ package ffprobe
 
 import FileUtilities
 import com.google.gson.JsonParser
-import ffmpeg.FfmpegCommandRunnerImp
+import interfaces.AudioMerger
 import interfaces.FfmpegCommandRunner
-import ui.JOptionPaneUserNotifier
 import ui.UserNotifier
 import java.io.File
+import java.util.logging.Logger
 
-class FfprobeAudioMerger(
-    private val commandRunner: FfmpegCommandRunner = FfmpegCommandRunnerImp(),
-    private val userNotifier: UserNotifier = JOptionPaneUserNotifier(),
-) {
+class FfprobeAudioMerger : AudioMerger {
+    private val logger = Logger.getLogger(this.javaClass.name)
 
-    fun merge(file1: File, file2: File) {
+    override fun merge(file1: File, file2: File, commandRunner: FfmpegCommandRunner, userNotifier: UserNotifier) {
         val streams1 = getStreamsInfo(file1)
         val streams2 = getStreamsInfo(file2)
 
@@ -36,9 +34,14 @@ class FfprobeAudioMerger(
             "-show_streams",
             file.absolutePath
         )
+        logger.info("command: ${command.joinToString()}")
+
         val process = ProcessBuilder(*command).redirectErrorStream(true).start()
         val jsonOutput = process.inputStream.bufferedReader().readText()
+        logger.info("JsonOutput: $jsonOutput")
+
         val exitCode = process.waitFor()
+        logger.info("exitCode: $exitCode")
         if (exitCode != 0) {
             throw RuntimeException("FFprobe failed with exit code: $exitCode")
         }
@@ -60,7 +63,7 @@ class FfprobeAudioMerger(
             streams.add(streamMap)
         }
 
-        return streams
+        return streams.also { logger.info(it.joinToString("\n")) }
     }
 
     private fun buildFfmpegCommand(
@@ -90,6 +93,6 @@ class FfprobeAudioMerger(
         )
         command.add(outputFile.absolutePath)
 
-        return command.toTypedArray()
+        return command.toTypedArray().also { logger.info("command: ${it.joinToString("\n")}") }
     }
 }
