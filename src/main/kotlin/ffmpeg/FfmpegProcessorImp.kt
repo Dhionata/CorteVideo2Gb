@@ -1,8 +1,8 @@
 package ffmpeg
 
 import interfaces.BitrateCalculator
-import interfaces.Processor
 import interfaces.MkvToMp4
+import interfaces.Processor
 import interfaces.SegmentProcessor
 import interfaces.SegmentTimeCalculator
 import java.io.File
