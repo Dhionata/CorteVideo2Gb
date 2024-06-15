@@ -1,4 +1,4 @@
-package ffmpeg
+package data
 
 import interfaces.CommandRunner
 import java.util.logging.Logger
@@ -13,7 +13,7 @@ class CommandRunnerImp : CommandRunner {
         }
         val exitCode = process.waitFor()
         if (exitCode != 0) {
-            throw RuntimeException("FFmpeg process failed with exit code: $exitCode")
+            throw RuntimeException("Process failed with exit code: $exitCode")
         }
     }
 }

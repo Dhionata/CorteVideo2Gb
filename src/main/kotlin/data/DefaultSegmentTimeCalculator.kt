@@ -1,3 +1,5 @@
+package data
+
 import interfaces.SegmentTimeCalculator
 import java.util.logging.Logger
 import kotlin.math.pow
