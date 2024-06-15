@@ -8,7 +8,7 @@ import interfaces.SegmentTimeCalculator
 import java.io.File
 import java.util.logging.Logger
 
-class FfmpegProcessorImp : Processor {
+class FfmpegProcessor : Processor {
     private val logger = Logger.getLogger(this.javaClass.name)
 
     override fun processVideo(
