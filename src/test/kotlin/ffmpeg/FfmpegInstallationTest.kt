@@ -13,7 +13,7 @@ class FfmpegInstallationTest {
 
         val exitCode = process.waitFor()
         assert(exitCode == 0) { "FFmpeg não está instalado." }
-    } catch (_: Exception) {
-        assert(false) { "Erro ao executar o comando FFmpeg." }
+    } catch (e: Exception) {
+        assert(false) { "Erro ao executar o comando FFmpeg.\n$e" }
     }
 }
