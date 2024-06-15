@@ -7,10 +7,15 @@ import javax.swing.BoxLayout
 import javax.swing.JCheckBox
 import javax.swing.JOptionPane
 import javax.swing.JPanel
+import javax.swing.UIManager
 import kotlin.system.exitProcess
 
 class JOptionPaneUserNotifier : UserNotifier {
     private val logger = Logger.getLogger(this.javaClass.name)
+
+    init {
+        UIManager.setLookAndFeel(UIManager.getSystemLookAndFeelClassName())
+    }
 
     override fun showError(message: String) {
         JOptionPane.showMessageDialog(null, message, "Erro", JOptionPane.ERROR_MESSAGE)
@@ -35,9 +40,9 @@ class JOptionPaneUserNotifier : UserNotifier {
             JOptionPane.YES_NO_OPTION,
             JOptionPane.QUESTION_MESSAGE,
         )
-        return option == 0.also {
-            logger.info("Opção: ${if (option == 0) "true" else if (option == 1) "false" else "X"}")
-        }
+        logger.info("Opção: ${if (option == 0) "true" else if (option == 1) "false" else "X"}")
+
+        return option == 0
     }
 
 
@@ -55,19 +60,19 @@ class JOptionPaneUserNotifier : UserNotifier {
         )
         if (option == -1) exitProcess(0)
 
-        return option.also {
-            logger.info(
-                "Opção escolhida: ${
-                    if (option == 0) {
-                        "Dividir"
-                    } else if (option == 1) {
-                        "Mesclar"
-                    } else {
-                        "X"
-                    }
-                }"
-            )
-        }
+        logger.info(
+            "Opção escolhida: ${
+                if (option == 0) {
+                    "Dividir"
+                } else if (option == 1) {
+                    "Mesclar"
+                } else {
+                    "X"
+                }
+            }"
+        )
+
+        return option
     }
 
     override fun selectAudioStreams(
@@ -94,17 +99,11 @@ class JOptionPaneUserNotifier : UserNotifier {
         }
 
         JOptionPane.showMessageDialog(
-            null,
-            panel1,
-            "Selecione as streams de áudio do primeiro arquivo: ${file1.name}",
-            JOptionPane.PLAIN_MESSAGE
+            null, panel1, "Selecione as streams de áudio do primeiro arquivo: ${file1.name}", JOptionPane.PLAIN_MESSAGE
         )
 
         JOptionPane.showMessageDialog(
-            null,
-            panel2,
-            "Selecione as streams de áudio do segundo arquivo: ${file2.name}",
-            JOptionPane.PLAIN_MESSAGE
+            null, panel2, "Selecione as streams de áudio do segundo arquivo: ${file2.name}", JOptionPane.PLAIN_MESSAGE
         )
 
         val selectedStreams = mutableListOf<Pair<File, Map<String, String>>>()
@@ -133,7 +132,7 @@ class JOptionPaneUserNotifier : UserNotifier {
         val bitrate = stream["bit_rate"] ?: "Unknown"
 
         val checkboxText =
-            "Idioma: $language | Codec: $codec | Taxa de amostragem: $sampleRate Hz | Canais: $channels | Taxa de bits: $bitrate"
+            "Idioma: $language | Codec: $codec | Taxa de amostragem: $sampleRate Hz | Canais: $channels | Taxa de bits:$bitrate"
         return JCheckBox("Stream ${stream["index"]} - $checkboxText").also { logger.info("createCheckbox\n$it") }
     }
 }
