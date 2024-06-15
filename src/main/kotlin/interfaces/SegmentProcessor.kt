@@ -1,6 +1,6 @@
 package interfaces
 
-import ffmpeg.CommandRunnerImp
+import data.CommandRunnerImp
 import java.io.File
 
 interface SegmentProcessor {

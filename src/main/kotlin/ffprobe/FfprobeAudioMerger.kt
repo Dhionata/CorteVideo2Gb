@@ -1,7 +1,7 @@
 package ffprobe
 
-import FileUtilities
 import com.google.gson.JsonParser
+import data.FileUtilities
 import interfaces.AudioMerger
 import interfaces.CommandRunner
 import ui.interfaces.UserNotifier

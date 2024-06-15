@@ -1,6 +1,6 @@
 package interfaces
 
-import DefaultSegmentTimeCalculator
+import data.DefaultSegmentTimeCalculator
 import ffmpeg.FfmpegSegmentProcessor
 import ffprobe.FfprobeBitrateCalculator
 import ffprobe.FfprobeMkvToMp4

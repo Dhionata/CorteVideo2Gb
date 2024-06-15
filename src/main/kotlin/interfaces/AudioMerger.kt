@@ -1,6 +1,6 @@
 package interfaces
 
-import ffmpeg.CommandRunnerImp
+import data.CommandRunnerImp
 import ui.JOptionPaneUserNotifier
 import ui.interfaces.UserNotifier
 import java.io.File
