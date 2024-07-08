@@ -21,6 +21,9 @@ class FileUtilities {
     }
 
     fun clearDirectory(dir: File) {
-        dir.listFiles()?.forEach { it.delete() }
+        dir.listFiles()?.forEach {
+            it.delete()
+            logger.info("Deleted ${it.name}")
+        }
     }
 }
