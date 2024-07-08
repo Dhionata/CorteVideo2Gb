@@ -1,7 +1,7 @@
 package ui
 
 import org.junit.jupiter.api.Assertions
-import kotlin.test.Test
+import org.junit.jupiter.api.Test
 
 class JOptionPaneUserNotifierTest {
     private val jOptionPaneUserNotifier = JOptionPaneUserNotifier()
