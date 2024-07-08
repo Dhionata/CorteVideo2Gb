@@ -29,7 +29,6 @@ class CommandRunnerImp : CommandRunner {
             reader.lines().forEach { line ->
                 logger.info(line)
 
-                // Procura pela duração total na saída do FFMPEG (ajuste o regex se necessário)
                 if (totalDuration == 0.0 && line.contains("Duration:")) {
                     val durationRegex = """Duration:\s*([\d:.]+)""".toRegex()
                     val durationMatch = durationRegex.find(line)?.groupValues?.getOrNull(1)
@@ -49,25 +48,19 @@ class CommandRunnerImp : CommandRunner {
                     logger.info("Time Match: $timeMatch")
                     logger.info("Speed Match: $speedMatch")
 
-                    if (timeMatch != null && speedMatch != null && totalDuration > 0) { // Verifica se totalDuration foi definido
+                    if (timeMatch != null && speedMatch != null && totalDuration > 0) {
                         val currentTime = segmentTimeCalculator.parseTimeToSeconds(timeMatch)
                         val speed = speedMatch.toDouble()
 
-                        val progress = (currentTime / totalDuration * 100).coerceAtMost(100.0)
+                        val progress = (currentTime / totalDuration * 100).coerceAtLeast(0.0).coerceAtMost(100.0)
                         val estimatedTimeRemaining = ((totalDuration - currentTime) / speed).coerceAtLeast(0.0)
 
-                        val progressText = "Tempo restante: ${
-                            "%.2f".format(
-                                estimatedTimeRemaining
-                            )
-                        }s"
+                        val progressText = "Tempo restante: ${"%.2f".format(estimatedTimeRemaining)}s"
 
                         progressFrame.updateProgress(progress.toInt())
                         progressFrame.updateStatusLabel(progressText)
 
-                        logger.info(
-                            "progress: $progress seconds remaining: $estimatedTimeRemaining"
-                        )
+                        logger.info("progress: $progress seconds remaining: $estimatedTimeRemaining")
 
                         lastTime = currentTime
                     } else {
