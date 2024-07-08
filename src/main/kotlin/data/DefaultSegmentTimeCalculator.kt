@@ -12,4 +12,15 @@ class DefaultSegmentTimeCalculator : SegmentTimeCalculator {
         val segmentTime = targetSizeBits / bitrate
         return segmentTime.also { logger.info("Calculated segment time: $it") }
     }
+
+    override fun parseTimeToSeconds(timeString: String): Double {
+        val parts = timeString.split(":")
+        if (parts.size != 3) {
+            error("Invalid time string: $timeString")
+        }
+        val hours = parts[0].toDouble()
+        val minutes = parts[1].toDouble()
+        val seconds = parts[2].toDouble()
+        return hours * 3600 + minutes * 60 + seconds
+    }
 }
