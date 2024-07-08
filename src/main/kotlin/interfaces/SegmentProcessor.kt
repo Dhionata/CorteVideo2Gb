@@ -1,6 +1,7 @@
 package interfaces
 
 import data.CommandRunnerImp
+import ffprobe.FfprobeStreams
 import java.io.File
 
 interface SegmentProcessor {
@@ -9,5 +10,6 @@ interface SegmentProcessor {
         parentDir: File,
         segmentTimeSeconds: Double,
         commandRunner: CommandRunner = CommandRunnerImp(),
+        streams: Streams = FfprobeStreams()
     )
 }

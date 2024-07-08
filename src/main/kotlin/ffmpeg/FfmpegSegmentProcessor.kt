@@ -3,6 +3,7 @@ package ffmpeg
 import data.FileUtilities
 import interfaces.CommandRunner
 import interfaces.SegmentProcessor
+import interfaces.Streams
 import java.io.File
 import java.util.logging.Logger
 
@@ -14,6 +15,7 @@ class FfmpegSegmentProcessor : SegmentProcessor {
         parentDir: File,
         segmentTimeSeconds: Double,
         commandRunner: CommandRunner,
+        streams: Streams
     ) {
         val outputDir = File(parentDir, mp4File.nameWithoutExtension)
         if (!outputDir.exists()) {
@@ -44,7 +46,9 @@ class FfmpegSegmentProcessor : SegmentProcessor {
                 outputFilePattern
             )
 
-            commandRunner.runCommand(ffmpegCommand)
+            commandRunner.runCommand(
+                ffmpegCommand, streams.getDuration(mp4File)
+            )
 
             if (areAllSegmentsBelowLimit(outputDir)) {
                 break
