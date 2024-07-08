@@ -5,8 +5,11 @@ import java.io.File
 import java.util.logging.Logger
 import javax.swing.BoxLayout
 import javax.swing.JCheckBox
+import javax.swing.JFrame
+import javax.swing.JLabel
 import javax.swing.JOptionPane
 import javax.swing.JPanel
+import javax.swing.JProgressBar
 import javax.swing.UIManager
 import kotlin.system.exitProcess
 
@@ -134,5 +137,45 @@ class JOptionPaneUserNotifier : UserNotifier {
         val checkboxText =
             "Idioma: $language | Codec: $codec | Taxa de amostragem: $sampleRate Hz | Canais: $channels | Taxa de bits:$bitrate"
         return JCheckBox("Stream ${stream["index"]} - $checkboxText").also { logger.info("createCheckbox\n$it") }
+    }
+
+    inner class ProgressFrame {
+        private val frame: JFrame
+        private val progressBar: JProgressBar = JProgressBar(0, 100)
+        private val statusLabel = JLabel("Tempo restante")
+
+        init {
+            logger.info("ProgressFrame called")
+
+            progressBar.value = 0
+            progressBar.isStringPainted = true
+
+            val panel = JPanel()
+
+            panel.layout = BoxLayout(panel, BoxLayout.Y_AXIS) // Layout vertical
+
+            panel.add(statusLabel)
+            panel.add(progressBar)
+
+            frame = JFrame("Progresso do Comando")
+            frame.defaultCloseOperation = JFrame.DISPOSE_ON_CLOSE
+            frame.isResizable = false
+            frame.contentPane.add(panel)
+            frame.setLocationRelativeTo(null)
+            frame.pack()
+            frame.isVisible = true
+        }
+
+        fun updateProgress(progress: Int) {
+            progressBar.value = progress
+        }
+
+        fun updateStatusLabel(status: String) {
+            statusLabel.text = status
+        }
+
+        fun close() {
+            frame.dispose()
+        }
     }
 }
