@@ -16,8 +16,8 @@ class FfprobeMkvToMp4() : MkvToMp4 {
         commandRunner: CommandRunner,
         streams: Streams
     ): String {
-        return if (inputFile.extension.equals("mkv", ignoreCase = true)) {
-            logger.info("MKV file detected, converting to MP4…")
+        return if (!inputFile.extension.equals("mp4", true)) {
+            logger.info("${inputFile.extension.lowercase()} file detected, converting to MP4…")
 
             val mp4File = File(parentDir, "${inputFile.nameWithoutExtension}.mp4")
             logger.info("$mp4File")
