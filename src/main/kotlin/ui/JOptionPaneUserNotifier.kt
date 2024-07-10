@@ -48,12 +48,10 @@ class JOptionPaneUserNotifier : UserNotifier {
         return option == 0
     }
 
-
-    override fun divideOrMerge(): Int {
-        val options = arrayOf("Dividir", "Mesclar")
+    private fun showOptionDialog(message: String, options: Array<String>): Int {
         val option = JOptionPane.showOptionDialog(
             null,
-            "Deseja dividir ou mesclar?",
+            message,
             "Escolha",
             JOptionPane.DEFAULT_OPTION,
             JOptionPane.QUESTION_MESSAGE,
@@ -65,17 +63,28 @@ class JOptionPaneUserNotifier : UserNotifier {
 
         logger.info(
             "Opção escolhida: ${
-                if (option == 0) {
-                    "Dividir"
-                } else if (option == 1) {
-                    "Mesclar"
-                } else {
-                    "X"
+                when (option) {
+                    0 -> options[0]
+                    1 -> options[1]
+                    else -> "X"
                 }
             }"
         )
 
         return option
+    }
+
+    override fun divideOrMerge(): Int {
+        val options = arrayOf("Dividir", "Mesclar")
+        return showOptionDialog("Deseja dividir ou mesclar?", options)
+    }
+
+    override fun smallFile(): Int {
+        val options = arrayOf("Outro Arquivo", "Encerrar")
+        return showOptionDialog(
+            "Arquivo selecionado tem menos de 2Gb\nDeseja selecionar outro arquivo ou encerrar o " +
+                    "programa?", options
+        )
     }
 
     override fun selectAudioStreams(
@@ -140,7 +149,7 @@ class JOptionPaneUserNotifier : UserNotifier {
     }
 
     inner class ProgressFrame {
-        private val frame: JFrame
+        val frame: JFrame
         private val progressBar: JProgressBar = JProgressBar(0, 100)
         private val statusLabel = JLabel("Tempo restante")
 
@@ -163,7 +172,6 @@ class JOptionPaneUserNotifier : UserNotifier {
             frame.contentPane.add(panel)
             frame.setLocationRelativeTo(null)
             frame.pack()
-            frame.isVisible = true
         }
 
         fun updateProgress(progress: Int) {

@@ -14,4 +14,6 @@ interface UserNotifier {
         file1: File,
         file2: File,
     ): List<Pair<File, Map<String, String>>>
+
+    fun smallFile(): Int
 }
