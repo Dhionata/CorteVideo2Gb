@@ -22,9 +22,11 @@ class FfmpegSegmentProcessor : SegmentProcessor {
             outputDir.mkdir()
         }
 
+        FileUtilities().openOnExit(outputDir)
+
         var segmentTime = segmentTimeSeconds
         while (true) {
-            val outputFilePattern = "${outputDir.absolutePath}/${mp4File.nameWithoutExtension}_part%0d.mp4"
+            val outputFilePattern = "${outputDir.absolutePath}/${mp4File.nameWithoutExtension} part %0d.mp4"
             logger.info("outputFilePattern: $outputFilePattern")
 
             val ffmpegCommand = arrayOf(
