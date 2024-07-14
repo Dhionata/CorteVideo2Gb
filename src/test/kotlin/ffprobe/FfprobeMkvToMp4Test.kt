@@ -10,7 +10,7 @@ class FfprobeMkvToMp4Test {
     @Test
     fun convertToMp4() {
         Assertions.assertDoesNotThrow {
-            FfprobeMkvToMp4().convertToMp4(file1, file1.parentFile)
+            FfprobeMkvToMp4().convertToMp4(file1)
         }
     }
 }

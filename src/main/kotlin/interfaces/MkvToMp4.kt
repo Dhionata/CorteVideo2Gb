@@ -6,7 +6,7 @@ import java.io.File
 
 interface MkvToMp4 {
     fun convertToMp4(
-        inputFile: File, parentDir: File,
+        inputFile: File,
         commandRunner: CommandRunner = CommandRunnerImp(),
         streams: Streams = FfprobeStreams()
     ): String

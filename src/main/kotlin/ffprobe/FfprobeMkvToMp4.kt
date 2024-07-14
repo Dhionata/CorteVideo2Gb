@@ -12,14 +12,13 @@ class FfprobeMkvToMp4() : MkvToMp4 {
 
     override fun convertToMp4(
         inputFile: File,
-        parentDir: File,
         commandRunner: CommandRunner,
         streams: Streams
     ): String {
         return if (!inputFile.extension.equals("mp4", true)) {
             logger.info("${inputFile.extension.lowercase()} file detected, converting to MP4…")
 
-            val mp4File = File(parentDir, "${inputFile.nameWithoutExtension}.mp4")
+            val mp4File = File(inputFile.parentFile, "${inputFile.nameWithoutExtension}.mp4")
             logger.info("$mp4File")
 
             val finalOutputFile = FileUtilities().generateUniqueFileName(mp4File)
