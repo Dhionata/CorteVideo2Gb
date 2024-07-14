@@ -18,13 +18,12 @@ class FfmpegProcessor : Processor {
         mkvToMp4: MkvToMp4,
         segmentProcessor: SegmentProcessor,
     ) {
-        val fileName = selectedFile.nameWithoutExtension
         val parentDir = selectedFile.parentFile
 
-        val outputFilePath = mkvToMp4.convertToMp4(selectedFile, parentDir)
+        val outputFilePath = mkvToMp4.convertToMp4(selectedFile)
         logger.info("outputFilePath: $outputFilePath")
 
-        val mp4File = File(parentDir, "$fileName.mp4")
+        val mp4File = File(parentDir, "${selectedFile.nameWithoutExtension}.mp4")
         if (mp4File.length() < 2_000_000_000L) {
             return
         }
