@@ -27,4 +27,8 @@ class JOptionPaneUserNotifierTest {
         Assertions.assertDoesNotThrow { jOptionPaneUserNotifier.again() }
     }
 
+    @Test
+    fun smallFile() {
+        Assertions.assertDoesNotThrow { jOptionPaneUserNotifier.smallFile() }
+    }
 }
