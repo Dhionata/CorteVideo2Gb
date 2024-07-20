@@ -16,4 +16,5 @@ interface UserNotifier {
     ): List<Pair<File, Map<String, String>>>
 
     fun smallFile(): Int
+    fun noFreeSpace()
 }

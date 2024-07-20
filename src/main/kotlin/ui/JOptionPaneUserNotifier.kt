@@ -82,8 +82,17 @@ class JOptionPaneUserNotifier : UserNotifier {
     override fun smallFile(): Int {
         val options = arrayOf("Outro Arquivo", "Encerrar")
         return showOptionDialog(
-            "Arquivo selecionado tem menos de 2Gb\nDeseja selecionar outro arquivo ou encerrar o " +
-                    "programa?", options
+            "Arquivo selecionado tem menos de 2Gb\nDeseja selecionar outro arquivo ou encerrar o programa?", options
+        )
+    }
+
+    override fun noFreeSpace() {
+        JOptionPane.showMessageDialog(
+            null,
+            "O tamanho do(s) arquivo(s) selecionado(s) é maior\ndo que o espaço aproximadamente necessário " +
+                    "no\narmazenamento interno.",
+            "Sem espaço",
+            JOptionPane.WARNING_MESSAGE
         )
     }
 

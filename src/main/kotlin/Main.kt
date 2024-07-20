@@ -6,6 +6,7 @@ import ui.JFileChooserVideoFileSelector
 import ui.JOptionPaneUserNotifier
 import ui.interfaces.UserNotifier
 import ui.interfaces.VideoFileSelector
+import java.io.File
 
 fun main() {
     val fileSelector: VideoFileSelector = JFileChooserVideoFileSelector()
@@ -18,13 +19,22 @@ fun main() {
             val option = userNotifier.divideOrMerge()
             if (option == 0) {
                 val selectedFile = fileSelector.selectFile()
-                processor.processVideo(selectedFile)
-                userNotifier.showInfo("Processo de corte concluído com sucesso!")
+                if (selectedFile.length() * 2 < File("/").freeSpace) {
+                    processor.processVideo(selectedFile)
+                    userNotifier.showInfo("Processo de corte concluído com sucesso!")
+                } else {
+                    userNotifier.noFreeSpace()
+                }
+
             } else if (option == 1) {
                 val selectedFile1 = fileSelector.selectFile()
                 val selectedFile2 = fileSelector.selectFile()
-                audioMerger.merge(selectedFile1, selectedFile2)
-                userNotifier.showInfo("Processo de mesclagem concluído com sucesso!")
+                if ((selectedFile1.length() + selectedFile2.length()) < File("/").freeSpace) {
+                    audioMerger.merge(selectedFile1, selectedFile2)
+                    userNotifier.showInfo("Processo de mesclagem concluído com sucesso!")
+                } else {
+                    userNotifier.noFreeSpace()
+                }
             }
         } while (userNotifier.again())
 
