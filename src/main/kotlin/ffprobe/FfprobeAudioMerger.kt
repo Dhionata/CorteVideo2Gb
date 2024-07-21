@@ -29,7 +29,7 @@ class FfprobeAudioMerger : AudioMerger {
         val selectedAudioStreams = userNotifier.selectAudioStreams(audioStreams1, audioStreams2, file1, file2)
 
         val ffmpegCommand = buildFfmpegCommand(videoFile, selectedAudioStreams)
-        commandRunner.runCommand(ffmpegCommand, streamTime = streamsInfo.getDuration(videoFile))
+        commandRunner.runCommand(ffmpegCommand, streamsInfo.getDuration(videoFile))
     }
 
     private fun buildFfmpegCommand(

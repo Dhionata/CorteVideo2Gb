@@ -12,6 +12,7 @@ class CommandRunnerImp(
 ) : CommandRunner {
     private val logger = Logger.getLogger(this.javaClass.name)
     private lateinit var progressFrame: JOptionPaneUserNotifier.ProgressFrame
+    private val messages = Message().messages
 
     override fun runCommand(
         command: Array<String>,
@@ -70,7 +71,7 @@ class CommandRunnerImp(
                 val progress = (currentTime / totalDuration * 100).coerceAtLeast(0.0).coerceAtMost(100.0)
                 val estimatedTimeRemaining = ((totalDuration - currentTime) / speed).coerceAtLeast(0.0)
 
-                val progressText = "Tempo restante: ${"%.2f".format(estimatedTimeRemaining)}s"
+                val progressText = "${messages.getString("tempo_restante")}: ${"%.2f".format(estimatedTimeRemaining)}s"
 
                 progressFrame.frame.isVisible = true
                 progressFrame.updateProgress(progress.toInt())

@@ -1,3 +1,4 @@
+import data.Message
 import ffmpeg.FfmpegProcessor
 import ffprobe.FfprobeAudioMerger
 import interfaces.AudioMerger
@@ -13,25 +14,26 @@ fun main() {
     val processor: Processor = FfmpegProcessor()
     val userNotifier: UserNotifier = JOptionPaneUserNotifier()
     val audioMerger: AudioMerger = FfprobeAudioMerger()
+    val messages = Message().messages
 
     try {
         do {
             val option = userNotifier.divideOrMerge()
             if (option == 0) {
-                val selectedFile = fileSelector.selectFile()
+                val selectedFile = fileSelector.selectVideoFile()
                 if (selectedFile.length() * 2 < File("/").freeSpace) {
                     processor.processVideo(selectedFile)
-                    userNotifier.showInfo("Processo de corte concluído com sucesso!")
+                    userNotifier.showInfo(messages.getString("corte_concluido"))
                 } else {
                     userNotifier.noFreeSpace()
                 }
 
             } else if (option == 1) {
-                val selectedFile1 = fileSelector.selectFile()
-                val selectedFile2 = fileSelector.selectFile()
+                val selectedFile1 = fileSelector.selectVideoFile()
+                val selectedFile2 = fileSelector.selectVideoFile()
                 if ((selectedFile1.length() + selectedFile2.length()) < File("/").freeSpace) {
                     audioMerger.merge(selectedFile1, selectedFile2)
-                    userNotifier.showInfo("Processo de mesclagem concluído com sucesso!")
+                    userNotifier.showInfo(messages.getString("mesclagem_concluida"))
                 } else {
                     userNotifier.noFreeSpace()
                 }
@@ -39,6 +41,6 @@ fun main() {
         } while (userNotifier.again())
 
     } catch (e: Exception) {
-        userNotifier.showError("Programa teve o seguinte desfecho\n$e")
+        userNotifier.showError(messages.getString("desfecho") + "\n$e")
     }
 }
