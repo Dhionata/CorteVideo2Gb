@@ -21,11 +21,11 @@ class CommandRunnerImp(
         if (notifier is JOptionPaneUserNotifier) {
             logger.info("notifier is JoptionPaneUserNotifier")
 
-            progressFrame = notifier.ProgressFrame()
-
             var totalDuration = streamTime
 
             val process = ProcessBuilder(*command).redirectErrorStream(true).start()
+            progressFrame = notifier.ProgressFrame(process)
+
             val reader = process.inputStream.bufferedReader()
 
             reader.lines().forEach { line ->
@@ -45,7 +45,7 @@ class CommandRunnerImp(
             progressFrame.close()
 
             val exitCode = process.waitFor()
-            if (exitCode != 0) {
+            if (exitCode != 0 && !progressFrame.userCancelled) {
                 notifier.showError("Process failed with exit code: $exitCode")
                 throw RuntimeException("Process failed with exit code: $exitCode")
             }

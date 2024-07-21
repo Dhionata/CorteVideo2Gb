@@ -2,6 +2,8 @@ package ui
 
 import data.Message
 import ui.interfaces.UserNotifier
+import java.awt.event.WindowAdapter
+import java.awt.event.WindowEvent
 import java.io.File
 import java.text.MessageFormat
 import java.util.logging.Logger
@@ -168,10 +170,11 @@ class JOptionPaneUserNotifier : UserNotifier {
         return JCheckBox("Stream ${stream["index"]} - $checkboxText").also { logger.info("createCheckbox\n$it") }
     }
 
-    inner class ProgressFrame {
+    inner class ProgressFrame(private val process: Process?) {
         val frame: JFrame
         private val progressBar: JProgressBar = JProgressBar(0, 100)
         private val statusLabel = JLabel(messages.getString("tempo_restante"))
+        var userCancelled = false
 
         init {
             logger.info("ProgressFrame called")
@@ -180,9 +183,7 @@ class JOptionPaneUserNotifier : UserNotifier {
             progressBar.isStringPainted = true
 
             val panel = JPanel()
-
             panel.layout = BoxLayout(panel, BoxLayout.Y_AXIS) // Layout vertical
-
             panel.add(statusLabel)
             panel.add(progressBar)
 
@@ -192,6 +193,14 @@ class JOptionPaneUserNotifier : UserNotifier {
             frame.contentPane.add(panel)
             frame.setLocationRelativeTo(null)
             frame.pack()
+
+            frame.addWindowListener(object : WindowAdapter() {
+                override fun windowClosing(e: WindowEvent?) {
+                    process?.destroy()
+                    userCancelled = true
+                    logger.info("Process destroyed because window was closed.\n$e")
+                }
+            })
         }
 
         fun updateProgress(progress: Int) {
