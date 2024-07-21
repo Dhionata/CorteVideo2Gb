@@ -15,7 +15,7 @@ class JFileChooserVideoFileSelector(private val notifier: UserNotifier = JOption
     private lateinit var fileSelected: File
     private var lastDirectory: File = File(Paths.get(System.getProperty("user.home"), "Videos").toString())
 
-    override fun selectFile(): File {
+    override fun selectVideoFile(): File {
         val fileChooser = JFileChooser().apply {
             currentDirectory = lastDirectory
             fileSelectionMode = JFileChooser.FILES_ONLY
@@ -28,7 +28,7 @@ class JFileChooserVideoFileSelector(private val notifier: UserNotifier = JOption
             logger.info("Arquivo selecionado: ${fileSelected.absolutePath} tem ${fileSelected.length()} de tamanho")
             if (fileSelected.length() <= 2_000_000_000) {
                 if (notifier.smallFile() == 0) {
-                    selectFile()
+                    selectVideoFile()
                 } else {
                     logger.info("Usuário optou por não prosseguir.")
                     exitProcess(0)

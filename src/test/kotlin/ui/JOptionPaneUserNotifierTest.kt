@@ -2,9 +2,10 @@ package ui
 
 import org.junit.jupiter.api.Assertions
 import org.junit.jupiter.api.Test
+import ui.interfaces.UserNotifier
 
 class JOptionPaneUserNotifierTest {
-    private val jOptionPaneUserNotifier = JOptionPaneUserNotifier()
+    private val jOptionPaneUserNotifier: UserNotifier = JOptionPaneUserNotifier()
     private val message = "test"
 
     @Test
@@ -30,5 +31,24 @@ class JOptionPaneUserNotifierTest {
     @Test
     fun smallFile() {
         Assertions.assertDoesNotThrow { jOptionPaneUserNotifier.smallFile() }
+    }
+
+    @Test
+    fun noFreeSpace() {
+        Assertions.assertDoesNotThrow { jOptionPaneUserNotifier.noFreeSpace() }
+    }
+
+    @Test
+    fun divideOrMerge() {
+        Assertions.assertDoesNotThrow { jOptionPaneUserNotifier.divideOrMerge() }
+    }
+
+    @Test
+    fun progressFrame() {
+        Assertions.assertDoesNotThrow {
+            val progressFrame = JOptionPaneUserNotifier().ProgressFrame()
+            progressFrame.updateProgress(50)
+            progressFrame.updateStatusLabel("")
+        }
     }
 }

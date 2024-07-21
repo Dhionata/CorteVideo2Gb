@@ -15,7 +15,7 @@ class FileUtilities {
         if (!finalOutputFile.parentFile.canWrite()) {
             finalOutputFile = File(Paths.get(System.getProperty("user.home"), "Videos").toString())
             logger.info(
-                "Caminho para o arquivo original não pode ser escrito, definido-o para ${finalOutputFile.parent}"
+                "Path to original file cannot be written, set it to ${finalOutputFile.parent}"
             )
         }
 
