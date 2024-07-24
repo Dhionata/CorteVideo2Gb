@@ -9,5 +9,5 @@ interface MkvToMp4 {
         inputFile: File,
         commandRunner: CommandRunner = CommandRunnerImp(),
         streams: Streams = FfprobeStreams()
-    ): String
+    ): File
 }
