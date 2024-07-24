@@ -12,12 +12,11 @@ class FfmpegSegmentProcessor : SegmentProcessor {
 
     override fun processSegments(
         mp4File: File,
-        parentDir: File,
         segmentTimeSeconds: Double,
         commandRunner: CommandRunner,
         streams: Streams
     ) {
-        val outputDir = File(parentDir, mp4File.nameWithoutExtension)
+        val outputDir = File(mp4File.parent, mp4File.nameWithoutExtension)
         if (!outputDir.exists()) {
             outputDir.mkdir()
         }
