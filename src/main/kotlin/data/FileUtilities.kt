@@ -26,9 +26,7 @@ class FileUtilities {
         }
 
         logger.info("Generated unique file $finalOutputFile")
-        return finalOutputFile.also {
-            openOnExit(it)
-        }
+        return finalOutputFile
     }
 
     fun clearDirectory(dir: File) {
@@ -40,7 +38,7 @@ class FileUtilities {
 
     fun openOnExit(file: File) {
         Runtime.getRuntime().addShutdownHook(Thread {
-            Desktop.getDesktop().open(file)
+            if (file.isDirectory) Desktop.getDesktop().open(file)
         })
     }
 }
