@@ -15,4 +15,18 @@ class FfprobeStreamsTest {
             ffprobeStreams.getStreamsInfo(file)
         }
     }
+
+    @Test
+    fun getDuration() {
+        Assertions.assertDoesNotThrow {
+            ffprobeStreams.getDuration(file)
+        }
+    }
+
+    @Test
+    fun getTrueHDStreams() {
+        Assertions.assertDoesNotThrow {
+            ffprobeStreams.getTrueHDStreams(file)
+        }
+    }
 }
