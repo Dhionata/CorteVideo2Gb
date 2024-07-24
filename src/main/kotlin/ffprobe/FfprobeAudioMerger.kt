@@ -53,6 +53,8 @@ class FfprobeAudioMerger : AudioMerger {
 
         command.add("-c")
         command.add("copy")
+        command.add("-strict")
+        command.add("-2")
 
         val outputFile = FileUtilities().generateUniqueFileName(
             File(videoFile.parent, "${videoFile.nameWithoutExtension} merged.mp4")

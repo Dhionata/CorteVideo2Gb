@@ -37,8 +37,6 @@ class FfmpegSegmentProcessor : SegmentProcessor {
                 "copy",
                 "-map",
                 "0",
-                "-strict",
-                "-2",
                 "-f",
                 "segment",
                 "-segment_time",

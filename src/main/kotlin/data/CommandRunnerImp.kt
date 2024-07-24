@@ -18,8 +18,10 @@ class CommandRunnerImp(
         command: Array<String>,
         streamTime: Double,
     ) {
+        logger.info("command: ${command.joinToString(" ")}")
+
         if (notifier is JOptionPaneUserNotifier) {
-            logger.info("notifier is JoptionPaneUserNotifier")
+            logger.info("notifier is JOptionPaneUserNotifier")
 
             var totalDuration = streamTime
 
@@ -46,7 +48,6 @@ class CommandRunnerImp(
 
             val exitCode = process.waitFor()
             if (exitCode != 0 && !progressFrame.userCancelled) {
-                notifier.showError("Process failed with exit code: $exitCode")
                 throw RuntimeException("Process failed with exit code: $exitCode")
             }
         } else {
@@ -56,7 +57,6 @@ class CommandRunnerImp(
             }
             val exitCode = process.waitFor()
             if (exitCode != 0) {
-                notifier.showError("Process failed with exit code: $exitCode")
                 throw RuntimeException("Process failed with exit code: $exitCode")
             }
         }
@@ -73,14 +73,11 @@ class CommandRunnerImp(
 
                 val progressText = "${messages.getString("tempo_restante")}: ${"%.2f".format(estimatedTimeRemaining)}s"
 
-                progressFrame.frame.isVisible = true
                 progressFrame.updateProgress(progress.toInt())
                 progressFrame.updateStatusLabel(progressText)
 
                 logger.info("progress: $progress seconds remaining: $estimatedTimeRemaining")
             }
-        } else {
-            progressFrame.frame.isVisible = false
         }
     }
 
@@ -106,5 +103,4 @@ class CommandRunnerImp(
             null
         }
     }
-
 }

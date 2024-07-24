@@ -21,7 +21,7 @@ class FileUtilities {
 
         while (finalOutputFile.exists()) {
             val name = "${finalOutputFile.nameWithoutExtension}_$counter"
-            finalOutputFile = File(finalOutputFile.parentFile, "$name.mp4")
+            finalOutputFile = File(finalOutputFile.parentFile, "$name.${finalOutputFile.extension}")
             counter++
         }
 
