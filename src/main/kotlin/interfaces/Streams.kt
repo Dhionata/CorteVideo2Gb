@@ -5,4 +5,6 @@ import java.io.File
 interface Streams {
     fun getStreamsInfo(file: File): List<Map<String, String>>
     fun getDuration(file: File): Double
+    fun getTrueHDStreams(file: File): List<Pair<Int, Map<String, String>>>
+    fun getAudioStreamIndexes(file: File): List<Int>
 }

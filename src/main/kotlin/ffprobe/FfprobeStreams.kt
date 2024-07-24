@@ -42,7 +42,8 @@ class FfprobeStreams : Streams {
             streamMap["channels"] = stream.get("channels")?.asString ?: "Unknown"
             streamMap["bit_rate"] = stream.get("bit_rate")?.asString ?: "Unknown"
             streamMap["language"] = stream.getAsJsonObject("tags")?.get("language")?.asString ?: "Unknown"
-            streamMap["duration"] = stream.get("duration")?.asString ?: "Unknown"
+            streamMap["duration"] = stream.getAsJsonObject("tags")?.get("DURATION-eng")?.asString ?: "Unknown"
+            streamMap["title"] = stream.getAsJsonObject("tags")?.get("title")?.asString ?: "Unknown"
             streams.add(streamMap)
         }
 
@@ -52,5 +53,24 @@ class FfprobeStreams : Streams {
     override fun getDuration(file: File): Double {
         val streams = getStreamsInfo(file)
         return streams.firstOrNull { it["codec_type"] == "video" }?.get("duration")?.toDoubleOrNull() ?: 0.0
+    }
+
+    override fun getTrueHDStreams(file: File): List<Pair<Int, Map<String, String>>> {
+        val allStreams = getStreamsInfo(file)
+        return allStreams
+            .filter { it["codec_name"] == "truehd" && it["codec_type"] == "audio" }
+            .map { stream ->
+                val index = stream["index"]?.toIntOrNull() ?: -1
+                Pair(index, stream)
+            }
+            .filter { it.first >= 0 }
+    }
+
+    // Na sua classe FfprobeStreams
+    override fun getAudioStreamIndexes(file: File): List<Int> {
+        return getStreamsInfo(file)
+            .filter { it["codec_type"] == "audio" }
+            .map { it["index"]?.toIntOrNull() ?: -1 } // Retorna -1 se o índice não for um inteiro válido
+            .filter { it >= 0 } // Remove índices inválidos
     }
 }

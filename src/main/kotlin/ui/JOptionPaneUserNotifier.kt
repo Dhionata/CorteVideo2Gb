@@ -204,11 +204,17 @@ class JOptionPaneUserNotifier : UserNotifier {
         }
 
         fun updateProgress(progress: Int) {
-            progressBar.value = progress
+            if (frame.extendedState != JFrame.ICONIFIED) {
+                frame.isVisible = true
+                progressBar.value = progress
+            }
         }
 
         fun updateStatusLabel(status: String) {
-            statusLabel.text = status
+            if (frame.extendedState != JFrame.ICONIFIED) {
+                frame.isVisible = true
+                statusLabel.text = status
+            }
         }
 
         fun close() {
