@@ -7,43 +7,62 @@ import interfaces.Streams
 import java.io.File
 import java.util.logging.Logger
 
-class FfprobeMkvToMp4 : MkvToMp4 {
+class FfprobeMkvToMp4(
+) : MkvToMp4 {
     private val logger = Logger.getLogger(this.javaClass.name)
 
-    override fun convertToMp4(
-        inputFile: File, commandRunner: CommandRunner, streams: Streams
-    ): String {
-        if (inputFile.extension.equals("mp4", true)) {
-            return inputFile.absolutePath
+    override fun convertToMp4(inputFile: File, commandRunner: CommandRunner, streams: Streams): File {
+        if (inputFile.extension == "mp4") {
+            return inputFile.also { logger.info("the file extension is already ${inputFile.extension}") }
         }
 
         logger.info("${inputFile.extension.lowercase()} file detected, converting to MP4…")
 
-        val mp4File = File(inputFile.parentFile, "${inputFile.nameWithoutExtension}.mp4")
-        val finalOutputFile = FileUtilities().generateUniqueFileName(mp4File)
-        logger.info("Final output file: $finalOutputFile")
+        val finalOutputFile = prepareOutputFile(inputFile)
+        val flacFiles = convertTrueHDToFLAC(inputFile, commandRunner, streams)
 
+        val ffmpegCommand = buildFfmpegCommand(inputFile, flacFiles, streams, finalOutputFile)
+        commandRunner.runCommand(ffmpegCommand, streams.getDuration(inputFile))
+
+        flacFiles.forEach { it.delete() }
+
+        return finalOutputFile
+    }
+
+    private fun prepareOutputFile(inputFile: File): File {
+        val mp4File = File(inputFile.parentFile, "${inputFile.nameWithoutExtension}.mp4")
+        return FileUtilities().generateUniqueFileName(mp4File).also {
+            logger.info("Final output file: $it")
+        }
+    }
+
+    private fun convertTrueHDToFLAC(inputFile: File, commandRunner: CommandRunner, streams: Streams): List<File> {
         val trueHDStreams = streams.getTrueHDStreams(inputFile)
         val flacFiles = mutableListOf<File>()
 
-        // Convert TrueHD streams to FLAC
         trueHDStreams.forEachIndexed { index, (streamIndex, _) ->
             val flacFile = FileUtilities().generateUniqueFileName(
                 File(inputFile.parentFile, "${inputFile.nameWithoutExtension}_${index}.flac")
             )
             flacFiles.add(flacFile)
-
-            val ffmpegFlacCommand = arrayOf(
-                "ffmpeg", "-i", inputFile.absolutePath, "-map", "0:$streamIndex", "-c:a", "flac", flacFile.absolutePath
-            )
-            logger.info("FFmpeg FLAC command: ${ffmpegFlacCommand.joinToString(" ")}")
-            commandRunner.runCommand(ffmpegFlacCommand, streams.getDuration(inputFile))
+            commandRunner.runCommand(buildFlacCommand(inputFile, streamIndex, flacFile), streams.getDuration(inputFile))
         }
 
-        // Build the FFmpeg command to convert MKV to MP4 and include FLAC audio
-        val ffmpegCommand = mutableListOf(
-            "ffmpeg", "-i", inputFile.absolutePath
-        ).apply {
+        return flacFiles
+    }
+
+    private fun buildFlacCommand(inputFile: File, streamIndex: Int, flacFile: File): Array<String> {
+        return arrayOf(
+            "ffmpeg", "-i", inputFile.absolutePath, "-map", "0:$streamIndex", "-c:a", "flac", flacFile.absolutePath
+        ).also {
+            logger.info("FFmpeg FLAC command: ${it.joinToString(" ")}")
+        }
+    }
+
+    private fun buildFfmpegCommand(
+        inputFile: File, flacFiles: List<File>, streams: Streams, finalOutputFile: File
+    ): Array<String> {
+        val ffmpegCommand = mutableListOf("ffmpeg", "-i", inputFile.absolutePath).apply {
             flacFiles.forEach { file ->
                 add("-i")
                 add(file.absolutePath)
@@ -51,25 +70,24 @@ class FfprobeMkvToMp4 : MkvToMp4 {
             add("-map")
             add("0:v") // Map video stream
 
-            // Map audio streams, replacing TrueHD with FLAC
-            val audioStreams = streams.getStreamsInfo(inputFile).filter { it["codec_type"] == "audio" }
+            val trueHDStreams = streams.getTrueHDStreams(inputFile)
+            val audioStreams = streams.getAudioStreams(inputFile)
+
             audioStreams.forEachIndexed { index, stream ->
                 val trueHDIndex = trueHDStreams.indexOfFirst { it.second["index"] == stream["index"] }
+                add("-map")
                 if (trueHDIndex != -1) {
-                    add("-map")
-                    add("${trueHDIndex + 1}:a") // Map corresponding FLAC
-                    add("-metadata:s:a:$index")
-                    add("language=${trueHDStreams[trueHDIndex].second["language"] ?: "unk"}") // Definir idioma
-                    add("-metadata:s:a:$index")
-                    add("title=${stream["title"] ?: ""}") // Definir título
+                    // Map corresponding FLAC and set metadata
+                    add("${trueHDIndex + 1}:a")
                 } else {
-                    add("-map")
-                    add("0:${stream["index"]}") // Map original audio stream
-                    add("-metadata:s:a:$index")
-                    add("language=${stream["language"] ?: "unk"}") // Definir idioma
-                    add("-metadata:s:a:$index")
-                    add("title=${stream["title"] ?: ""}") // Definir título
+                    add("0:${stream["index"]}")
                 }
+                val language = stream["tags.language"] ?: "unk"
+                val title = stream["tags.title"] ?: ""
+                add("-metadata:s:a:$index")
+                add("language=$language")
+                add("-metadata:s:a:$index")
+                add("title=$title")
             }
 
             add("-c:v")
@@ -79,16 +97,9 @@ class FfprobeMkvToMp4 : MkvToMp4 {
                 add("copy") // Copy audio codec for all audio streams
             }
             add("-sn") // Remove subtitles
-        } + arrayOf(
-            finalOutputFile.absolutePath
-        )
-
+            add(finalOutputFile.absolutePath)
+        }
         logger.info("FFmpeg command: ${ffmpegCommand.joinToString(" ")}")
-        commandRunner.runCommand(ffmpegCommand.toTypedArray(), streams.getDuration(inputFile))
-
-        // Clean up FLAC files after conversion
-        flacFiles.forEach { it.delete() }
-
-        return finalOutputFile.absolutePath
+        return ffmpegCommand.toTypedArray()
     }
 }
