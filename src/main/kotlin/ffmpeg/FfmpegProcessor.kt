@@ -18,12 +18,9 @@ class FfmpegProcessor : Processor {
         mkvToMp4: MkvToMp4,
         segmentProcessor: SegmentProcessor,
     ) {
-        val parentDir = selectedFile.parentFile
+        val mp4File = mkvToMp4.convertToMp4(selectedFile)
+        logger.info("output .mp4 file path: ${mp4File.absolutePath}")
 
-        val outputFilePath = mkvToMp4.convertToMp4(selectedFile)
-        logger.info("outputFilePath: $outputFilePath")
-
-        val mp4File = File(parentDir, "${selectedFile.nameWithoutExtension}.mp4")
         if (mp4File.length() < 2_000_000_000L) {
             return
         }
@@ -31,6 +28,6 @@ class FfmpegProcessor : Processor {
         val bitrate = bitrateCalculator.calculateBitrate(mp4File)
         var segmentTimeSeconds = segmentTimeCalculator.calculateSegmentTime(bitrate)
 
-        segmentProcessor.processSegments(mp4File, parentDir, segmentTimeSeconds)
+        segmentProcessor.processSegments(mp4File, segmentTimeSeconds)
     }
 }
