@@ -16,20 +16,17 @@ class FfprobeAudioMerger : AudioMerger {
         file2: File,
         commandRunner: CommandRunner,
         userNotifier: UserNotifier,
-        streamsInfo: Streams,
+        streams: Streams,
     ) {
-        val streams1 = streamsInfo.getStreamsInfo(file1)
-        val streams2 = streamsInfo.getStreamsInfo(file2)
-
         val videoFile = if (file1.length() >= file2.length()) file1 else file2
 
-        val audioStreams1 = streams1.filter { it["codec_type"] == "audio" }
-        val audioStreams2 = streams2.filter { it["codec_type"] == "audio" }
+        val audioStreams1 = streams.getAudioStreams(file1)
+        val audioStreams2 = streams.getAudioStreams(file2)
 
         val selectedAudioStreams = userNotifier.selectAudioStreams(audioStreams1, audioStreams2, file1, file2)
 
         val ffmpegCommand = buildFfmpegCommand(videoFile, selectedAudioStreams)
-        commandRunner.runCommand(ffmpegCommand, streamsInfo.getDuration(videoFile))
+        commandRunner.runCommand(ffmpegCommand, streams.getDuration(videoFile))
     }
 
     private fun buildFfmpegCommand(
@@ -59,6 +56,9 @@ class FfprobeAudioMerger : AudioMerger {
         val outputFile = FileUtilities().generateUniqueFileName(
             File(videoFile.parent, "${videoFile.nameWithoutExtension} merged.mp4")
         )
+
+        FileUtilities().openOnExit(outputFile)
+
         command.add(outputFile.absolutePath)
 
         return command.toTypedArray().also { logger.info("command: ${it.joinToString("\n")}") }
