@@ -133,7 +133,7 @@ class JOptionPaneUserNotifier : UserNotifier {
         val option2 = JOptionPane.showConfirmDialog(
             null,
             panel2,
-            MessageFormat.format(messages.getString("selecione_streams_audio2"), file1.name),
+            MessageFormat.format(messages.getString("selecione_streams_audio2"), file2.name),
             JOptionPane.PLAIN_MESSAGE
         )
 
@@ -158,11 +158,11 @@ class JOptionPaneUserNotifier : UserNotifier {
     }
 
     private fun createCheckbox(stream: Map<String, String>): JCheckBox {
-        val language = stream["language"] ?: "Unknown"
+        val language = stream["language"] ?: stream["tags.language"] ?: "Unknown"
         val codec = stream["codec_name"] ?: "Unknown"
         val sampleRate = stream["sample_rate"] ?: "Unknown"
         val channels = stream["channels"] ?: "Unknown"
-        val bitrate = stream["bit_rate"] ?: "Unknown"
+        val bitrate = stream["bit_rate"] ?: stream["tags.BPS"] ?: "Unknown"
 
         val checkboxText = "${messages.getString("idioma")}: $language | ${messages.getString("codec")}: $codec | " +
                 "${messages.getString("taxa_amostragem")}: $sampleRate Hz | ${messages.getString("canais")}: $channels | " +
