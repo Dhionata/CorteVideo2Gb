@@ -3,5 +3,5 @@ package ui.interfaces
 import java.io.File
 
 interface VideoFileSelector {
-    fun selectVideoFile(): File
+    fun selectVideoFile(split: Boolean = false): File
 }

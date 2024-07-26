@@ -17,11 +17,11 @@ class JFileChooserVideoFileSelector(
     private var lastDirectory: File = File(Paths.get(System.getProperty("user.home"), "Videos").toString())
 ) : VideoFileSelector {
 
-    override fun selectVideoFile(): File {
+    override fun selectVideoFile(split: Boolean): File {
         val fileChooser = createFileChooser()
         val userSelection = fileChooser.showOpenDialog(null)
         return if (userSelection == JFileChooser.APPROVE_OPTION) {
-            handleFileSelection(fileChooser.selectedFile)
+            handleFileSelection(fileChooser.selectedFile, split)
         } else {
             exitProcess(0)
         }
@@ -35,9 +35,9 @@ class JFileChooserVideoFileSelector(
         }
     }
 
-    private fun handleFileSelection(file: File): File {
+    private fun handleFileSelection(file: File, split: Boolean): File {
         logger.info("Selected file: ${file.absolutePath} is ${file.length()} in size")
-        if (file.length() <= 2_000_000_000 && file.extension == "mp4") {
+        if (file.length() <= 2_000_000_000 && file.extension == "mp4" && split) {
             if (notifier.smallFile() == 0) {
                 return selectVideoFile()
             } else {

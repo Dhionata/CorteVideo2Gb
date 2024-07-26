@@ -20,7 +20,7 @@ fun main() {
         do {
             val option = userNotifier.divideOrMerge()
             if (option == 0) {
-                val selectedFile = fileSelector.selectVideoFile()
+                val selectedFile = fileSelector.selectVideoFile(true)
                 if (selectedFile.length() * 2 < File("/").freeSpace) {
                     processor.processVideo(selectedFile)
                     userNotifier.showInfo(messages.getString("corte_concluido"))
