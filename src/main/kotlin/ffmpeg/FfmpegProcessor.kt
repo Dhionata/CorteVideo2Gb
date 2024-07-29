@@ -26,7 +26,7 @@ class FfmpegProcessor : Processor {
         }
 
         val bitrate = bitrateCalculator.calculateBitrate(mp4File)
-        var segmentTimeSeconds = segmentTimeCalculator.calculateSegmentTime(bitrate)
+        val segmentTimeSeconds = segmentTimeCalculator.calculateSegmentTime(bitrate)
 
         segmentProcessor.processSegments(mp4File, segmentTimeSeconds)
     }
