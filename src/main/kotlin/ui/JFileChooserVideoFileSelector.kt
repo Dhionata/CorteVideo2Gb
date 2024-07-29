@@ -17,35 +17,46 @@ class JFileChooserVideoFileSelector(
     private var lastDirectory: File = File(Paths.get(System.getProperty("user.home"), "Videos").toString())
 ) : VideoFileSelector {
 
-    override fun selectVideoFile(split: Boolean): File {
-        val fileChooser = createFileChooser()
+    override fun selectVideoFiles(split: Boolean): List<File> {
+        val fileChooser = createFileChooser(split)
         val userSelection = fileChooser.showOpenDialog(null)
         return if (userSelection == JFileChooser.APPROVE_OPTION) {
-            handleFileSelection(fileChooser.selectedFile, split)
+            if (fileChooser.selectedFiles.isNotEmpty()) {
+                handleFileSelection(fileChooser.selectedFiles.toList(), split)
+            } else if (fileChooser.selectedFile != null) {
+                handleFileSelection(listOf(fileChooser.selectedFile), split)
+            } else {
+                throw RuntimeException("Can't define the file(s) in fileChooser!")
+            }
         } else {
             exitProcess(0)
         }
     }
 
-    private fun createFileChooser(): JFileChooser {
+    private fun createFileChooser(split: Boolean): JFileChooser {
         return JFileChooser().apply {
             currentDirectory = lastDirectory
             fileSelectionMode = JFileChooser.FILES_ONLY
+            if (split) {
+                isMultiSelectionEnabled = true
+            }
             dialogTitle = messages.getString("dialogTitle")
         }
     }
 
-    private fun handleFileSelection(file: File, split: Boolean): File {
-        logger.info("Selected file: ${file.absolutePath} is ${file.length()} in size")
-        if (file.length() <= 2_000_000_000 && file.extension == "mp4" && split) {
-            if (notifier.smallFile() == 0) {
-                return selectVideoFile()
-            } else {
-                logger.info("User chose not to proceed.")
-                exitProcess(0)
+    private fun handleFileSelection(files: List<File>, split: Boolean): List<File> {
+        files.forEach { file ->
+            logger.info("Selected file: ${file.absolutePath} is ${file.length()} in size")
+            if (file.length() <= 2_000_000_000 && file.extension == "mp4" && split) {
+                if (notifier.smallFile() == 0) {
+                    return selectVideoFiles(split)
+                } else {
+                    logger.info("User chose not to proceed.")
+                    exitProcess(0)
+                }
             }
         }
-        lastDirectory = file.parentFile
-        return file
+        lastDirectory = files.first().parentFile
+        return files
     }
 }

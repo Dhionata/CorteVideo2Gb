@@ -20,19 +20,28 @@ fun main() {
         do {
             val option = userNotifier.divideOrMerge()
             if (option == 0) {
-                val selectedFile = fileSelector.selectVideoFile(true)
-                if (selectedFile.length() * 2 < File("/").freeSpace) {
-                    processor.processVideo(selectedFile)
+                val selectedFiles = fileSelector.selectVideoFiles(true)
+                if (selectedFiles.sumOf { it.length() } * 2 < File("/").freeSpace) {
+                    selectedFiles.forEach {
+                        processor.processVideo(it)
+                    }
                     userNotifier.showInfo(messages.getString("corte_concluido"))
                 } else {
                     userNotifier.noFreeSpace()
                 }
 
             } else if (option == 1) {
-                val selectedFile1 = fileSelector.selectVideoFile()
-                val selectedFile2 = fileSelector.selectVideoFile()
-                if ((selectedFile1.length() + selectedFile2.length()) < File("/").freeSpace) {
-                    audioMerger.merge(selectedFile1, selectedFile2)
+                val selectedFile1 = fileSelector.selectVideoFiles()
+                val selectedFile2 = fileSelector.selectVideoFiles()
+                if ((selectedFile1.sumOf { it.length() } + selectedFile2.sumOf { it.length() }) < File("/").freeSpace) {
+                    selectedFile1.forEach { file1 ->
+                        selectedFile2.forEach { file2 ->
+                            audioMerger.merge(
+                                file1,
+                                file2
+                            )
+                        }
+                    }
                     userNotifier.showInfo(messages.getString("mesclagem_concluida"))
                 } else {
                     userNotifier.noFreeSpace()
