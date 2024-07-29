@@ -164,9 +164,12 @@ class JOptionPaneUserNotifier : UserNotifier {
         val channels = stream["channels"] ?: "Unknown"
         val bitrate = stream["bit_rate"] ?: stream["tags.BPS"] ?: stream["tags.BPS-eng"] ?: "Unknown"
 
-        val checkboxText = "${messages.getString("idioma")}: $language | ${messages.getString("codec")}: $codec | " +
-                "${messages.getString("taxa_amostragem")}: $sampleRate Hz | ${messages.getString("canais")}: $channels | " +
-                "${messages.getString("taxa_bits")}: $bitrate"
+        val checkboxText =
+            "${messages.getString("idioma")}: $language | " +
+                    "${messages.getString("codec")}: $codec | " +
+                    "${messages.getString("taxa_amostragem")}: $sampleRate Hz | " +
+                    "${messages.getString("canais")}: $channels | " +
+                    "${messages.getString("taxa_bits")}: $bitrate"
         return JCheckBox("Stream ${stream["index"]} - $checkboxText").also { logger.info("createCheckbox\n$it") }
     }
 
@@ -183,7 +186,7 @@ class JOptionPaneUserNotifier : UserNotifier {
             progressBar.isStringPainted = true
 
             val panel = JPanel()
-            panel.layout = BoxLayout(panel, BoxLayout.Y_AXIS) // Layout vertical
+            panel.layout = BoxLayout(panel, BoxLayout.Y_AXIS)
             panel.add(statusLabel)
             panel.add(progressBar)
 
