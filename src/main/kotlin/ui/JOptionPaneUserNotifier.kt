@@ -162,7 +162,7 @@ class JOptionPaneUserNotifier : UserNotifier {
         val codec = stream["codec_name"] ?: "Unknown"
         val sampleRate = stream["sample_rate"] ?: "Unknown"
         val channels = stream["channels"] ?: "Unknown"
-        val bitrate = stream["bit_rate"] ?: stream["tags.BPS"] ?: "Unknown"
+        val bitrate = stream["bit_rate"] ?: stream["tags.BPS"] ?: stream["tags.BPS-eng"] ?: "Unknown"
 
         val checkboxText = "${messages.getString("idioma")}: $language | ${messages.getString("codec")}: $codec | " +
                 "${messages.getString("taxa_amostragem")}: $sampleRate Hz | ${messages.getString("canais")}: $channels | " +
