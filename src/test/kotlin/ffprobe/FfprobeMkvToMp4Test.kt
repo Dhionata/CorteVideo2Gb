@@ -5,12 +5,12 @@ import org.junit.jupiter.api.Test
 import java.io.File
 
 class FfprobeMkvToMp4Test {
-    private val file1: File = TODO("Implement your")
+    private val file: File = TODO("Implement your")
 
     @Test
     fun convertToMp4() {
         Assertions.assertDoesNotThrow {
-            FfprobeMkvToMp4().convertToMp4(file1)
+            FfprobeMkvToMp4().convertToMp4(file)
         }
     }
 }
