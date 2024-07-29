@@ -43,8 +43,8 @@ class FfprobeStreams : Streams {
     }
 
     override fun getTrueHDStreams(file: File): List<Pair<Int, Map<String, String>>> {
-        val allStreams = getAudioStreams(file)
-        return allStreams.filter { it["codec_name"] == "truehd" }.map { stream ->
+        val allAudioStreams = getAudioStreams(file)
+        return allAudioStreams.filter { it["codec_name"] == "truehd" }.map { stream ->
             val index = stream["index"]?.toIntOrNull() ?: -1
             Pair(index, stream)
         }.filter { it.first >= 0 }
