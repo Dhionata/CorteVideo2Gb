@@ -57,20 +57,21 @@ class JOptionPaneUserNotifier : UserNotifier {
         val option = JOptionPane.showOptionDialog(
             null,
             message,
-            messages.getString("dividir_ou_mesclar"),
+            messages.getString("opcoes"),
             JOptionPane.DEFAULT_OPTION,
             JOptionPane.QUESTION_MESSAGE,
             null,
             options,
             options[0]
         )
-        if (option == -1) exitProcess(0)
+        if (option == JOptionPane.CLOSED_OPTION) exitProcess(0)
 
         logger.info(
             "Chosen option: ${
                 when (option) {
                     0 -> options[0]
                     1 -> options[1]
+                    2 -> options[2]
                     else -> "X"
                 }
             }"
@@ -80,7 +81,7 @@ class JOptionPaneUserNotifier : UserNotifier {
     }
 
     override fun divideOrMerge(): Int {
-        val options = arrayOf(messages.getString("dividir"), messages.getString("mesclar"))
+        val options = arrayOf(messages.getString("dividir"), messages.getString("mesclar"), messages.getString("unir"))
         return showOptionDialog(messages.getString("dividir_ou_mesclar"), options)
     }
 
