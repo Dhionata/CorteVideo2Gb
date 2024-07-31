@@ -1,7 +1,9 @@
 import data.Message
+import ffmpeg.FfmpegJoin
 import ffmpeg.FfmpegProcessor
 import ffprobe.FfprobeAudioMerger
 import interfaces.AudioMerger
+import interfaces.Join
 import interfaces.Processor
 import ui.JFileChooserVideoFileSelector
 import ui.JOptionPaneUserNotifier
@@ -11,15 +13,14 @@ import java.io.File
 
 fun main() {
     val fileSelector: VideoFileSelector = JFileChooserVideoFileSelector()
-    val processor: Processor = FfmpegProcessor()
     val userNotifier: UserNotifier = JOptionPaneUserNotifier()
-    val audioMerger: AudioMerger = FfprobeAudioMerger()
     val messages = Message().messages
 
     try {
         do {
             val option = userNotifier.divideOrMerge()
             if (option == 0) {
+                val processor: Processor = FfmpegProcessor()
                 val selectedFiles = fileSelector.selectVideoFiles(true)
                 if (selectedFiles.sumOf { it.length() } * 2 < File("/").freeSpace) {
                     selectedFiles.forEach {
@@ -31,6 +32,7 @@ fun main() {
                 }
 
             } else if (option == 1) {
+                val audioMerger: AudioMerger = FfprobeAudioMerger()
                 val selectedFile1 = fileSelector.selectVideoFiles()
                 val selectedFile2 = fileSelector.selectVideoFiles()
                 if ((selectedFile1.sumOf { it.length() } + selectedFile2.sumOf { it.length() }) < File("/").freeSpace) {
@@ -46,6 +48,10 @@ fun main() {
                 } else {
                     userNotifier.noFreeSpace()
                 }
+            } else if (option == 2) {
+                val join: Join = FfmpegJoin()
+                val selectedFiles = fileSelector.selectVideoFiles(true)
+                join.joinFiles(selectedFiles)
             }
         } while (userNotifier.again())
 
