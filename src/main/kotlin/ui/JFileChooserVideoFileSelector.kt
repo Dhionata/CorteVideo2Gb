@@ -17,14 +17,14 @@ class JFileChooserVideoFileSelector(
     private var lastDirectory: File = File(Paths.get(System.getProperty("user.home"), "Videos").toString())
 ) : VideoFileSelector {
 
-    override fun selectVideoFiles(split: Boolean): List<File> {
-        val fileChooser = createFileChooser(split)
+    override fun selectVideoFiles(many: Boolean): List<File> {
+        val fileChooser = createFileChooser(many)
         val userSelection = fileChooser.showOpenDialog(null)
         return if (userSelection == JFileChooser.APPROVE_OPTION) {
             if (fileChooser.selectedFiles.isNotEmpty()) {
-                handleFileSelection(fileChooser.selectedFiles.toList(), split)
+                handleFileSelection(fileChooser.selectedFiles.toList(), many)
             } else if (fileChooser.selectedFile != null) {
-                handleFileSelection(listOf(fileChooser.selectedFile), split)
+                handleFileSelection(listOf(fileChooser.selectedFile), many)
             } else {
                 throw RuntimeException("Can't define the file(s) in fileChooser!")
             }
@@ -45,14 +45,16 @@ class JFileChooserVideoFileSelector(
     }
 
     private fun handleFileSelection(files: List<File>, split: Boolean): List<File> {
-        files.forEach { file ->
-            logger.info("Selected file: ${file.absolutePath} is ${file.length()} in size")
-            if (file.length() <= 2_000_000_000 && file.extension == "mp4" && split) {
-                if (notifier.smallFile() == 0) {
-                    return selectVideoFiles(split)
-                } else {
-                    logger.info("User chose not to proceed.")
-                    exitProcess(0)
+        if (files.size < 2) {
+            files.forEach { file ->
+                logger.info("Selected file: ${file.absolutePath} is ${file.length()} in size")
+                if (file.length() <= 2_000_000_000 && file.extension == "mp4" && split) {
+                    if (notifier.smallFile() == 0) {
+                        return selectVideoFiles(split)
+                    } else {
+                        logger.info("User chose not to proceed.")
+                        exitProcess(0)
+                    }
                 }
             }
         }
