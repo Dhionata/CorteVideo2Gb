@@ -7,4 +7,5 @@ interface Streams {
     fun getDuration(file: File): Double
     fun getTrueHDStreams(file: File): List<Pair<Int, Map<String, String>>>
     fun getAudioStreams(file: File): List<Map<String, String>>
+    fun getTotalVideoDuration(files: List<File>): Double
 }
