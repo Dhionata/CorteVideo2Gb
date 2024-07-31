@@ -54,6 +54,10 @@ class FfprobeStreams : Streams {
         return getStreamsInfo(file).filter { it["codec_type"] == "audio" }
     }
 
+    override fun getTotalVideoDuration(files: List<File>): Double {
+        return files.sumOf { getDuration(it) }
+    }
+
     private fun flattenJson(element: JsonElement, parentKey: String = ""): Map<String, String> {
         val map = mutableMapOf<String, String>()
 
