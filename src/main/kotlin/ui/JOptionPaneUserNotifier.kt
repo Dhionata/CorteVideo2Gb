@@ -2,13 +2,17 @@ package ui
 
 import data.Message
 import ui.interfaces.UserNotifier
+import java.awt.BorderLayout
+import java.awt.FlowLayout
 import java.awt.event.WindowAdapter
 import java.awt.event.WindowEvent
 import java.io.File
 import java.text.MessageFormat
 import java.util.logging.Logger
 import javax.swing.BoxLayout
+import javax.swing.JButton
 import javax.swing.JCheckBox
+import javax.swing.JDialog
 import javax.swing.JFrame
 import javax.swing.JLabel
 import javax.swing.JOptionPane
@@ -92,10 +96,7 @@ class JOptionPaneUserNotifier : UserNotifier {
 
     override fun noFreeSpace() {
         JOptionPane.showMessageDialog(
-            null,
-            messages.getString("sem_espaco"),
-            messages.getString("sem_espaco"),
-            JOptionPane.WARNING_MESSAGE
+            null, messages.getString("sem_espaco"), messages.getString("sem_espaco"), JOptionPane.WARNING_MESSAGE
         )
     }
 
@@ -105,10 +106,14 @@ class JOptionPaneUserNotifier : UserNotifier {
         file1: File,
         file2: File,
     ): List<Pair<File, Map<String, String>>> {
-        val panel1 = JPanel()
-        val panel2 = JPanel()
-        panel1.layout = BoxLayout(panel1, BoxLayout.Y_AXIS)
-        panel2.layout = BoxLayout(panel2, BoxLayout.Y_AXIS)
+        val selectedStreams = mutableListOf<Pair<File, Map<String, String>>>()
+
+        val panel1 = JPanel().apply {
+            layout = BoxLayout(this, BoxLayout.Y_AXIS)
+        }
+        val panel2 = JPanel().apply {
+            layout = BoxLayout(this, BoxLayout.Y_AXIS)
+        }
 
         val checkboxes1 = audioStreams1.map { stream ->
             val checkbox = createCheckbox(stream)
@@ -122,38 +127,60 @@ class JOptionPaneUserNotifier : UserNotifier {
             checkbox
         }
 
-        val option1 = JOptionPane.showConfirmDialog(
-            null,
-            panel1,
-            MessageFormat.format(messages.getString("selecione_streams_audio1"), file1.name),
-            JOptionPane.PLAIN_MESSAGE
-        )
+        val panelHolder = JPanel(BorderLayout())
+        val dialog = JDialog(null as JFrame?, true).apply {
+            layout = BorderLayout()
+            isResizable = false
+            setLocationRelativeTo(null)
+            pack()
 
-        if (option1 == JOptionPane.CLOSED_OPTION) exitProcess(0)
-
-        val option2 = JOptionPane.showConfirmDialog(
-            null,
-            panel2,
-            MessageFormat.format(messages.getString("selecione_streams_audio2"), file2.name),
-            JOptionPane.PLAIN_MESSAGE
-        )
-
-        if (option2 == JOptionPane.CLOSED_OPTION) exitProcess(0)
-
-        val selectedStreams = mutableListOf<Pair<File, Map<String, String>>>()
-        logger.info("selectedStreams: $selectedStreams")
-
-        checkboxes1.forEachIndexed { index, checkbox ->
-            if (checkbox.isSelected) {
-                selectedStreams.add(file1 to audioStreams1[index])
-            }
+            addWindowListener(object : WindowAdapter() {
+                override fun windowClosing(e: WindowEvent) {
+                    exitProcess(0)
+                }
+            })
         }
 
-        checkboxes2.forEachIndexed { index, checkbox ->
-            if (checkbox.isSelected) {
-                selectedStreams.add(file2 to audioStreams2[index])
-            }
+        dialog.add(panelHolder, BorderLayout.CENTER)
+
+        fun showFirstPanel() {
+            showPanel(
+                dialog,
+                panelHolder,
+                panel1,
+                file1,
+                messages.getString("selecione_streams_audio"),
+                nextButtonText = messages.getString("avancar"),
+                nextButtonAction = {
+                    showPanel(
+                        dialog,
+                        panelHolder,
+                        panel2,
+                        file2,
+                        messages.getString("selecione_streams_audio"),
+                        backButtonText = messages.getString("voltar"),
+                        backButtonAction = { showFirstPanel() },
+                        finishButtonText = messages.getString("concluir"),
+                        finishButtonAction = {
+                            checkboxes1.forEachIndexed { index, checkbox ->
+                                if (checkbox.isSelected) {
+                                    selectedStreams.add(file1 to audioStreams1[index])
+                                }
+                            }
+                            checkboxes2.forEachIndexed { index, checkbox ->
+                                if (checkbox.isSelected) {
+                                    selectedStreams.add(file2 to audioStreams2[index])
+                                }
+                            }
+                            dialog.dispose()
+                        }
+                    )
+                }
+            )
         }
+
+        showFirstPanel()
+        dialog.isVisible = true
 
         return selectedStreams
     }
@@ -172,6 +199,48 @@ class JOptionPaneUserNotifier : UserNotifier {
                     "${messages.getString("canais")}: $channels | " +
                     "${messages.getString("taxa_bits")}: $bitrate"
         return JCheckBox("Stream ${stream["index"]} - $checkboxText").also { logger.info("createCheckbox\n$it") }
+    }
+
+    private fun showPanel(
+        dialog: JDialog,
+        panelHolder: JPanel,
+        panel: JPanel,
+        file: File,
+        title: String,
+        nextButtonText: String? = null,
+        nextButtonAction: (() -> Unit)? = null,
+        backButtonText: String? = null,
+        backButtonAction: (() -> Unit)? = null,
+        finishButtonText: String? = null,
+        finishButtonAction: (() -> Unit)? = null
+    ) {
+        dialog.title = MessageFormat.format(title, file.name)
+        panelHolder.removeAll()
+        panelHolder.add(panel, BorderLayout.CENTER)
+
+        val buttonPanel = JPanel(FlowLayout(FlowLayout.RIGHT)).apply {
+            backButtonText?.let {
+                add(JButton(it).apply { addActionListener { backButtonAction?.invoke() } })
+            }
+            nextButtonText?.let {
+                add(JButton(it).apply { addActionListener { nextButtonAction?.invoke() } })
+            }
+            finishButtonText?.let {
+                add(JButton(it).apply { addActionListener { finishButtonAction?.invoke() } })
+            }
+        }
+
+        panelHolder.add(buttonPanel, BorderLayout.SOUTH)
+        panelHolder.revalidate()
+        panelHolder.repaint()
+
+        val maxPanelWidth = panel.preferredSize.width
+        val maxButtonWidth = buttonPanel.preferredSize.width
+        val maxWidth = maxOf(maxPanelWidth, maxButtonWidth)
+
+        dialog.setSize(maxWidth + 20, dialog.preferredSize.height)
+        dialog.pack()
+        dialog.setLocationRelativeTo(null)
     }
 
     inner class ProgressFrame(private val process: Process?) {
