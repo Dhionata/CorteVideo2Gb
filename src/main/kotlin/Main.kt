@@ -6,6 +6,7 @@ import ffprobe.FfprobeAudioMerger
 import interfaces.AudioMerger
 import interfaces.Join
 import interfaces.Processor
+import interfaces.VideoLegend
 import ui.JFileChooserVideoFileSelector
 import ui.JOptionPaneUserNotifier
 import ui.interfaces.UserNotifier
@@ -20,7 +21,7 @@ fun main() {
 
     try {
         do {
-            val option = userNotifier.divideOrMerge()
+            val option = userNotifier.option()
             if (option == 0) {
                 val processor: Processor = FfmpegProcessor()
                 val selectedFiles: List<File> = fileSelector.selectVideoFiles(true)
@@ -53,19 +54,23 @@ fun main() {
                 val selectedFiles: List<File> = fileSelector.selectVideoFiles(true)
                 join.joinFiles(selectedFiles)
             } else if (option == 3) {
-                val videoLegend = FfmpegVideoLegend()
-                val selectedFiles = fileSelector.selectVideoFiles(true)
-                if (selectedFiles.size > 1) {
-                    videoLegend.buildAndRunCommand(
-                        selectedFiles.filterNot { it.extension == "srt" }.first(),
-                        selectedFiles.filter { it.extension == "srt" }.first()
-                    )
-                } else if (selectedFiles.size == 1) {
-                    val file2 = fileSelector.selectVideoFiles()
-                    videoLegend.buildAndRunCommand(
-                        selectedFiles.first(),
-                        file2.first()
-                    )
+                val selectedFiles: List<File> = fileSelector.selectVideoFiles(true)
+                if (selectedFiles.sumOf { it.length() } < File("/").freeSpace) {
+                    val videoLegend: VideoLegend = FfmpegVideoLegend()
+                    if (selectedFiles.size > 1) {
+                        videoLegend.buildAndRunCommand(
+                            selectedFiles.filterNot { it.extension == "srt" }.first(),
+                            selectedFiles.filter { it.extension == "srt" }.first()
+                        )
+                    } else if (selectedFiles.size == 1) {
+                        val file2 = fileSelector.selectVideoFiles()
+                        videoLegend.buildAndRunCommand(
+                            selectedFiles.first(),
+                            file2.first()
+                        )
+                    }
+                } else {
+                    userNotifier.noFreeSpace()
                 }
             }
         } while (userNotifier.again())
