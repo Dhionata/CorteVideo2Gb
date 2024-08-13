@@ -1,6 +1,7 @@
 import data.Message
 import ffmpeg.FfmpegJoin
 import ffmpeg.FfmpegProcessor
+import ffmpeg.FfmpegVideoLegend
 import ffprobe.FfprobeAudioMerger
 import interfaces.AudioMerger
 import interfaces.Join
@@ -39,8 +40,7 @@ fun main() {
                     selectedFile1.forEach { file1 ->
                         selectedFile2.forEach { file2 ->
                             audioMerger.merge(
-                                file1,
-                                file2
+                                file1, file2
                             )
                         }
                     }
@@ -52,6 +52,21 @@ fun main() {
                 val join: Join = FfmpegJoin()
                 val selectedFiles: List<File> = fileSelector.selectVideoFiles(true)
                 join.joinFiles(selectedFiles)
+            } else if (option == 3) {
+                val videoLegend = FfmpegVideoLegend()
+                val selectedFiles = fileSelector.selectVideoFiles(true)
+                if (selectedFiles.size > 1) {
+                    videoLegend.buildAndRunCommand(
+                        selectedFiles.filterNot { it.extension == "srt" }.first(),
+                        selectedFiles.filter { it.extension == "srt" }.first()
+                    )
+                } else if (selectedFiles.size == 1) {
+                    val file2 = fileSelector.selectVideoFiles()
+                    videoLegend.buildAndRunCommand(
+                        selectedFiles.first(),
+                        file2.first()
+                    )
+                }
             }
         } while (userNotifier.again())
 
