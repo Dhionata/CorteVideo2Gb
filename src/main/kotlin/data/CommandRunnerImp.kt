@@ -4,6 +4,7 @@ import interfaces.CommandRunner
 import interfaces.SegmentTimeCalculator
 import ui.JOptionPaneUserNotifier
 import ui.interfaces.UserNotifier
+import java.io.File
 import java.util.logging.Logger
 
 class CommandRunnerImp(
@@ -25,7 +26,8 @@ class CommandRunnerImp(
 
             var totalDuration = streamTime
 
-            val process = ProcessBuilder(*command).redirectErrorStream(true).start()
+            val process =
+                ProcessBuilder(*command).directory(File(command[2]).parentFile).redirectErrorStream(true).start()
             progressFrame = notifier.ProgressFrame(process)
 
             val reader = process.inputStream.bufferedReader()
@@ -45,9 +47,9 @@ class CommandRunnerImp(
                 handleProgressUpdate(line, totalDuration)
             }
             progressFrame.close()
-
             val exitCode = process.waitFor()
             if (exitCode != 0 && !progressFrame.userCancelled) {
+                logger.info("process.errorStream: ${process.errorStream}")
                 throw RuntimeException("Process failed with exit code: $exitCode")
             }
         } else {
