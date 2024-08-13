@@ -22,6 +22,7 @@ class FfprobeStreams : Streams {
         val exitCode = process.waitFor()
         logger.info("exitCode: $exitCode")
         if (exitCode != 0) {
+            logger.info("${process.errorStream}")
             throw RuntimeException("FFprobe failed with exit code: $exitCode")
         }
 
@@ -38,8 +39,7 @@ class FfprobeStreams : Streams {
     }
 
     override fun getDuration(file: File): Double {
-        val streams = getStreamsInfo(file)
-        return streams.firstOrNull { it["codec_type"] == "video" }?.get("duration")?.toDoubleOrNull() ?: 0.0
+        return getVideoStream(file)["duration"]?.toDoubleOrNull() ?: 0.0
     }
 
     override fun getTrueHDStreams(file: File): List<Pair<Int, Map<String, String>>> {
@@ -52,6 +52,14 @@ class FfprobeStreams : Streams {
 
     override fun getAudioStreams(file: File): List<Map<String, String>> {
         return getStreamsInfo(file).filter { it["codec_type"] == "audio" }
+    }
+
+    override fun getVideoStream(file: File): Map<String, String> {
+        return getStreamsInfo(file).first { it["codec_type"] == "video" }
+    }
+
+    override fun getVideoBitrate(file: File): Int {
+        return getVideoStream(file)["bit_rate"]?.toInt() ?: 0
     }
 
     override fun getTotalVideoDuration(files: List<File>): Double {
