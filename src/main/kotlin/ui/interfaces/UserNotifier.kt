@@ -7,7 +7,7 @@ interface UserNotifier {
     fun showWarning(message: String)
     fun showInfo(message: String)
     fun again(): Boolean
-    fun divideOrMerge(): Int
+    fun option(): Int
     fun selectAudioStreams(
         audioStreams1: List<Map<String, String>>,
         audioStreams2: List<Map<String, String>>,
@@ -17,4 +17,5 @@ interface UserNotifier {
 
     fun smallFile(): Int
     fun noFreeSpace()
+    fun codecSelection(availableCodecs: Array<String>): String
 }

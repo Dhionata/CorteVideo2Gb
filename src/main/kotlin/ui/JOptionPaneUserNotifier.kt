@@ -85,7 +85,7 @@ class JOptionPaneUserNotifier : UserNotifier {
         return option
     }
 
-    override fun divideOrMerge(): Int {
+    override fun option(): Int {
         val options = arrayOf(
             messages.getString("dividir"), messages.getString("mesclar"), messages.getString
                 ("unir"), messages.getString("legenda")
@@ -187,6 +187,18 @@ class JOptionPaneUserNotifier : UserNotifier {
         dialog.isVisible = true
 
         return selectedStreams
+    }
+
+    override fun codecSelection(availableCodecs: Array<String>): String {
+        return JOptionPane.showInputDialog(
+            null,
+            "Select a codec to use:",
+            "Codec Selection",
+            JOptionPane.QUESTION_MESSAGE,
+            null,
+            availableCodecs,
+            availableCodecs[0]
+        ) as? String ?: "libx265"
     }
 
     private fun createCheckbox(stream: Map<String, String>): JCheckBox {

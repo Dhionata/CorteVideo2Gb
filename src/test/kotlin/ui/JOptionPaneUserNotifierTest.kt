@@ -40,8 +40,8 @@ class JOptionPaneUserNotifierTest {
     }
 
     @Test
-    fun divideOrMerge() {
-        Assertions.assertDoesNotThrow { jOptionPaneUserNotifier.divideOrMerge() }
+    fun option() {
+        Assertions.assertDoesNotThrow { jOptionPaneUserNotifier.option() }
     }
 
     @Test
