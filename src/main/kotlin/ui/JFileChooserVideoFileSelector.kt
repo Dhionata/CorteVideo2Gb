@@ -33,24 +33,24 @@ class JFileChooserVideoFileSelector(
         }
     }
 
-    private fun createFileChooser(split: Boolean): JFileChooser {
+    private fun createFileChooser(many: Boolean): JFileChooser {
         return JFileChooser().apply {
             currentDirectory = lastDirectory
             fileSelectionMode = JFileChooser.FILES_ONLY
-            if (split) {
+            if (many) {
                 isMultiSelectionEnabled = true
             }
             dialogTitle = messages.getString("dialogTitle")
         }
     }
 
-    private fun handleFileSelection(files: List<File>, split: Boolean): List<File> {
+    private fun handleFileSelection(files: List<File>, many: Boolean): List<File> {
         if (files.size < 2) {
             files.forEach { file ->
                 logger.info("Selected file: ${file.absolutePath} is ${file.length()} in size")
-                if (file.length() <= 2_000_000_000 && file.extension == "mp4" && split) {
+                if (file.length() <= 2_000_000_000 && file.extension == "mp4" && many) {
                     if (notifier.smallFile() == 0) {
-                        return selectVideoFiles(split)
+                        return selectVideoFiles(many)
                     } else {
                         logger.info("User chose not to proceed.")
                         exitProcess(0)
