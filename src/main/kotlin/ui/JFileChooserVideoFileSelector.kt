@@ -14,7 +14,7 @@ class JFileChooserVideoFileSelector(
     private val notifier: UserNotifier = JOptionPaneUserNotifier(),
     private val logger: Logger = Logger.getLogger(JFileChooserVideoFileSelector::class.java.name),
     private val messages: ResourceBundle = Message().messages,
-    private var lastDirectory: File = File(Paths.get(System.getProperty("user.home"), "Videos").toString())
+    private var lastDirectory: File = File(Paths.get(System.getProperty("user.home"), "Downloads").toString())
 ) : VideoFileSelector {
 
     override fun selectVideoFiles(many: Boolean): List<File> {
