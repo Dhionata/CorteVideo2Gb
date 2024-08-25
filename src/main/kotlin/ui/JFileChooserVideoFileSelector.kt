@@ -22,9 +22,9 @@ class JFileChooserVideoFileSelector(
         val userSelection = fileChooser.showOpenDialog(null)
         return if (userSelection == JFileChooser.APPROVE_OPTION) {
             if (fileChooser.selectedFiles.isNotEmpty()) {
-                handleFileSelection(fileChooser.selectedFiles.toList(), many)
+                handleFileSelection(fileChooser.selectedFiles.toList())
             } else if (fileChooser.selectedFile != null) {
-                handleFileSelection(listOf(fileChooser.selectedFile), many)
+                handleFileSelection(listOf(fileChooser.selectedFile))
             } else {
                 throw RuntimeException("Can't define the file(s) in fileChooser!")
             }
@@ -44,15 +44,15 @@ class JFileChooserVideoFileSelector(
         }
     }
 
-    private fun handleFileSelection(files: List<File>, many: Boolean): List<File> {
+    private fun handleFileSelection(files: List<File>): List<File> {
         if (files.size < 2) {
             files.forEach { file ->
                 logger.info("Selected file: ${file.absolutePath} is ${file.length()} in size")
-                if (file.length() <= 2_000_000_000 && file.extension == "mp4" && many) {
+                if (file.length() <= 2_000_000_000 && file.extension == "mp4") {
                     if (notifier.smallFile() == 0) {
-                        return selectVideoFiles(many)
+                        return selectVideoFiles()
                     } else {
-                        logger.info("User chose not to proceed.")
+                        logger.info("User choose not to proceed.")
                         exitProcess(0)
                     }
                 }
