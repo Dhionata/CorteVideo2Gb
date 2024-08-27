@@ -24,9 +24,9 @@ class FfprobeStreamsTest {
     }
 
     @Test
-    fun getTrueHDStreams() {
+    fun getUnsupportedAudioStreams() {
         Assertions.assertDoesNotThrow {
-            ffprobeStreams.getTrueHDStreams(file)
+            ffprobeStreams.getUnsupportedAudioStreams(file)
         }
     }
 }
