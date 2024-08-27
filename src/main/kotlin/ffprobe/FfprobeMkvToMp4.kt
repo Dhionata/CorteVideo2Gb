@@ -1,24 +1,32 @@
 package ffprobe
 
 import data.FileUtilities
+import interfaces.AudioStreamToFlac
 import interfaces.CommandRunner
 import interfaces.MkvToMp4
 import interfaces.Streams
-import interfaces.TrueHDToFlac
+import interfaces.VideoCodec
 import java.io.File
 import java.util.logging.Logger
 
-class FfprobeMkvToMp4(
-) : MkvToMp4 {
+class FfprobeMkvToMp4() : MkvToMp4 {
     private val logger = Logger.getLogger(this.javaClass.name)
 
+    private val unsupportedVideoCodecInMp4 = listOf<String>(
+        "wmv3", "vc1"
+    )
+
     override fun convertToMp4(
-        inputFile: File, commandRunner: CommandRunner, streams: Streams, trueHDToFlac: TrueHDToFlac
+        inputFile: File,
+        commandRunner: CommandRunner,
+        streams: Streams,
+        audioStreamToFlac: AudioStreamToFlac,
+        videoCodec: VideoCodec
     ): File {
-        if (inputFile.extension == "mp4" && streams.getTrueHDStreams(inputFile).isEmpty()) {
+        if (inputFile.extension == "mp4" && streams.getUnsupportedAudioStreams(inputFile).isEmpty()) {
             return inputFile.also {
                 logger.info(
-                    "the file extension is already ${inputFile.extension} and the streams are ok"
+                    "The file extension is already ${inputFile.extension} and the streams are supported"
                 )
             }
         }
@@ -26,12 +34,21 @@ class FfprobeMkvToMp4(
         logger.info("${inputFile.extension.lowercase()} file detected, converting to MP4…")
 
         val finalOutputFile = prepareOutputFile(inputFile)
-        val flacFiles = trueHDToFlac.convertTrueHDToFLAC(inputFile, commandRunner, streams)
+        val flacFiles = audioStreamToFlac.convertToFLAC(inputFile, commandRunner, streams)
 
-        val ffmpegCommand = buildFfmpegCommand(inputFile, flacFiles, streams, finalOutputFile)
-        commandRunner.runCommand(ffmpegCommand, streams.getDuration(inputFile))
+        val finalFile = if (streams.getVideoStream(inputFile).any {
+                it.value in unsupportedVideoCodecInMp4
+            }) {
+            logger.warning("Unsupported Video Codec for ${inputFile.name}")
+            videoCodec.buildAndRunCommand(inputFile, flacFiles)
+        } else {
+            inputFile
+        }
 
-        flacFiles.forEach { it.delete() }
+        val ffmpegCommand = buildFfmpegCommand(finalFile, flacFiles, streams, finalOutputFile)
+        commandRunner.runCommand(ffmpegCommand, streams.getDuration(finalFile))
+
+        flacFiles.forEach { it.deleteOnExit() }
 
         return finalOutputFile
     }
@@ -39,7 +56,7 @@ class FfprobeMkvToMp4(
     private fun prepareOutputFile(inputFile: File): File {
         val mp4File = File(inputFile.parentFile, "${inputFile.nameWithoutExtension}.mp4")
         return FileUtilities().generateUniqueFileName(mp4File).also {
-            logger.info("Final output file: $it")
+            logger.info("Final output file .mp4: $it")
         }
     }
 
@@ -52,17 +69,16 @@ class FfprobeMkvToMp4(
                 add(file.absolutePath)
             }
             add("-map")
-            add("0:v") // Map video stream
+            add("0:v")
 
-            val trueHDStreams = streams.getTrueHDStreams(inputFile)
+            val unsupportedStreams = streams.getUnsupportedAudioStreams(inputFile)
             val audioStreams = streams.getAudioStreams(inputFile)
 
             audioStreams.forEachIndexed { index, stream ->
-                val trueHDIndex = trueHDStreams.indexOfFirst { it.second["index"] == stream["index"] }
+                val unsupportedIndex = unsupportedStreams.indexOfFirst { it.second["index"] == stream["index"] }
                 add("-map")
-                if (trueHDIndex != -1) {
-                    // Map corresponding FLAC and set metadata
-                    add("${trueHDIndex + 1}:a")
+                if (unsupportedIndex != -1) {
+                    add("${unsupportedIndex + 1}:a")
                 } else {
                     add("0:${stream["index"]}")
                 }
@@ -75,12 +91,12 @@ class FfprobeMkvToMp4(
             }
 
             add("-c:v")
-            add("copy") // Copy video codec
+            add("copy")
             audioStreams.forEachIndexed { index, _ ->
                 add("-c:a:$index")
-                add("copy") // Copy audio codec for all audio streams
+                add("copy")
             }
-            add("-sn") // Remove subtitles
+            add("-sn")
             add(finalOutputFile.absolutePath)
         }
         logger.info("FFmpeg command: ${ffmpegCommand.joinToString(" ")}")
