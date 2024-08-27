@@ -1,5 +1,6 @@
 package ui
 
+import data.FileUtilities
 import data.Message
 import ui.interfaces.UserNotifier
 import ui.interfaces.VideoFileSelector
@@ -14,7 +15,8 @@ class JFileChooserVideoFileSelector(
     private val notifier: UserNotifier = JOptionPaneUserNotifier(),
     private val logger: Logger = Logger.getLogger(JFileChooserVideoFileSelector::class.java.name),
     private val messages: ResourceBundle = Message().messages,
-    private var lastDirectory: File = File(Paths.get(System.getProperty("user.home"), "Downloads").toString())
+    private var lastDirectory: File = File(Paths.get(System.getProperty("user.home"), "Downloads").toString()),
+    private val fileUtilities: FileUtilities = FileUtilities()
 ) : VideoFileSelector {
 
     override fun selectVideoFiles(many: Boolean): List<File> {
@@ -22,9 +24,17 @@ class JFileChooserVideoFileSelector(
         val userSelection = fileChooser.showOpenDialog(null)
         return if (userSelection == JFileChooser.APPROVE_OPTION) {
             if (fileChooser.selectedFiles.isNotEmpty()) {
+                fileChooser.selectedFiles.map { !fileUtilities.areItEmpty(it) }
                 handleFileSelection(fileChooser.selectedFiles.toList())
             } else if (fileChooser.selectedFile != null) {
-                handleFileSelection(listOf(fileChooser.selectedFile))
+                if (fileUtilities.areItEmpty(fileChooser.selectedFile)) {
+                    notifier.showWarning(
+                        "Arquivo ${fileChooser.selectedFile.name} está vazio!\nSelecione outro arquivo"
+                    )
+                    selectVideoFiles(many)
+                } else {
+                    handleFileSelection(listOf(fileChooser.selectedFile))
+                }
             } else {
                 throw RuntimeException("Can't define the file(s) in fileChooser!")
             }

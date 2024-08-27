@@ -41,4 +41,13 @@ class FileUtilities {
             if (file.isDirectory) Desktop.getDesktop().open(file)
         })
     }
+
+    fun areItEmpty(file: File): Boolean {
+        return if (file.length() == 0L) {
+            logger.warning("-- O arquivo ${file.name} é vazio! Será ignorado! --")
+            true
+        } else {
+            false
+        }
+    }
 }
