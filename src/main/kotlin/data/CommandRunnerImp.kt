@@ -7,17 +7,15 @@ import ui.interfaces.UserNotifier
 import java.io.File
 import java.util.logging.Logger
 
-class CommandRunnerImp(
-    private val segmentTimeCalculator: SegmentTimeCalculator = DefaultSegmentTimeCalculator(),
-    private val notifier: UserNotifier = JOptionPaneUserNotifier()
-) : CommandRunner {
+class CommandRunnerImp : CommandRunner {
     private val logger = Logger.getLogger(this.javaClass.name)
-    private lateinit var progressFrame: JOptionPaneUserNotifier.ProgressFrame
     private val messages = Message().messages
 
     override fun runCommand(
         command: Array<String>,
         streamTime: Double,
+        segmentTimeCalculator: SegmentTimeCalculator,
+        notifier: UserNotifier
     ) {
         logger.info("command: ${command.joinToString(" ")}")
 
@@ -28,7 +26,9 @@ class CommandRunnerImp(
 
             val process =
                 ProcessBuilder(*command).directory(File(command[2]).parentFile).redirectErrorStream(true).start()
-            progressFrame = notifier.ProgressFrame(process)
+
+            val progressFrame = notifier.progressFrame
+            progressFrame.process = process
 
             val reader = process.inputStream.bufferedReader()
 
@@ -44,7 +44,7 @@ class CommandRunnerImp(
                     }
                 }
 
-                handleProgressUpdate(line, totalDuration)
+                handleProgressUpdate(line, totalDuration, notifier, segmentTimeCalculator)
             }
             progressFrame.close()
             val exitCode = process.waitFor()
@@ -64,8 +64,13 @@ class CommandRunnerImp(
         }
     }
 
-    private fun handleProgressUpdate(line: String, totalDuration: Double) {
-        val result = processLine(line)
+    private fun handleProgressUpdate(
+        line: String,
+        totalDuration: Double,
+        notifier: UserNotifier,
+        segmentTimeCalculator: SegmentTimeCalculator
+    ) {
+        val result = processLine(line, segmentTimeCalculator)
         if (result != null) {
             val (currentTime, speed) = result
 
@@ -75,15 +80,14 @@ class CommandRunnerImp(
 
                 val progressText = "${messages.getString("tempo_restante")}: ${"%.2f".format(estimatedTimeRemaining)}s"
 
-                progressFrame.updateProgress(progress.toInt())
-                progressFrame.updateStatusLabel(progressText)
+                notifier.progressFrame.updateProgress(progress.toInt(), progressText)
 
                 logger.info("progress: $progress seconds remaining: $estimatedTimeRemaining")
             }
         }
     }
 
-    private fun processLine(line: String): Pair<Double, Double>? {
+    private fun processLine(line: String, segmentTimeCalculator: SegmentTimeCalculator): Pair<Double, Double>? {
         return if (line.contains("time=") && line.contains("speed=")) {
             val timeRegex = """time=([\d:.]+)""".toRegex()
             val speedRegex = """speed=\s*([\d.]+)\s*x""".toRegex()

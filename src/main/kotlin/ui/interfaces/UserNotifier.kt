@@ -1,8 +1,10 @@
 package ui.interfaces
 
+import ui.JOptionPaneUserNotifier
 import java.io.File
 
 interface UserNotifier {
+    var progressFrame: JOptionPaneUserNotifier.ProgressFrame
     fun showError(message: String)
     fun showWarning(message: String)
     fun showInfo(message: String)

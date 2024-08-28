@@ -24,6 +24,7 @@ import kotlin.system.exitProcess
 class JOptionPaneUserNotifier : UserNotifier {
     private val logger = Logger.getLogger(this.javaClass.name)
     private val messages = Message().messages
+    override var progressFrame = ProgressFrame()
 
     init {
         UIManager.setLookAndFeel(UIManager.getSystemLookAndFeelClassName())
@@ -259,10 +260,10 @@ class JOptionPaneUserNotifier : UserNotifier {
         dialog.setLocationRelativeTo(null)
     }
 
-    inner class ProgressFrame(private val process: Process?) {
-        val frame: JFrame
+    inner class ProgressFrame(var process: Process? = null) {
         private val progressBar: JProgressBar = JProgressBar(0, 100)
         private val statusLabel = JLabel(messages.getString("tempo_restante"))
+        val frame: JFrame
         var userCancelled = false
 
         init {
@@ -276,34 +277,30 @@ class JOptionPaneUserNotifier : UserNotifier {
             panel.add(statusLabel)
             panel.add(progressBar)
 
-            frame = JFrame(messages.getString("progresso_do_comando"))
-            frame.defaultCloseOperation = JFrame.DISPOSE_ON_CLOSE
-            frame.isResizable = false
-            frame.contentPane.add(panel)
-            frame.setLocationRelativeTo(null)
-            frame.pack()
-
-            frame.addWindowListener(object : WindowAdapter() {
-                override fun windowClosing(e: WindowEvent?) {
-                    process?.destroy()
-                    userCancelled = true
-                    logger.info("Process destroyed because window was closed.\n$e")
-                }
-            })
-        }
-
-        fun updateProgress(progress: Int) {
-            if (frame.extendedState != JFrame.ICONIFIED) {
-                frame.isVisible = true
-                progressBar.value = progress
+            frame = JFrame(messages.getString("progresso_do_comando")).apply {
+                defaultCloseOperation = JFrame.DISPOSE_ON_CLOSE
+                extendedState = JFrame.ICONIFIED
+                isResizable = false
+                contentPane.add(panel)
+                setLocationRelativeTo(null)
+                pack()
+                addWindowListener(object : WindowAdapter() {
+                    override fun windowClosing(e: WindowEvent?) {
+                        process?.destroy()
+                        userCancelled = true
+                        logger.info("Process destroyed because window was closed.\n$e")
+                    }
+                })
             }
         }
 
-        fun updateStatusLabel(status: String) {
-            if (frame.extendedState != JFrame.ICONIFIED) {
+        fun updateProgress(progress: Int, status: String) {
+            if (frame.extendedState == JFrame.ICONIFIED) {
                 frame.isVisible = true
-                statusLabel.text = status
             }
+            progressBar.value = progress
+            statusLabel.text = status
+
         }
 
         fun close() {
