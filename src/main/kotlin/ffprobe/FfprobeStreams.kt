@@ -22,6 +22,7 @@ class FfprobeStreams : Streams {
         "amr_nb",     // Adaptive Multi-Rate Narrow Band
         "amr_wb",     // Adaptive Multi-Rate Wide Band
         "flac",       // Free Lossless Audio Codec
+        "dts",        // Digital Theater Systems
     )
 
     override fun getStreamsInfo(file: File): List<Map<String, String>> {
