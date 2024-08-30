@@ -3,7 +3,7 @@ plugins {
 }
 
 group = "br.com.dhionata"
-version = "1.1.6"
+version = "1.1.6.1"
 
 repositories {
     mavenCentral()
