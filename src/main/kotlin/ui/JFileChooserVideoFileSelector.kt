@@ -24,8 +24,15 @@ class JFileChooserVideoFileSelector(
         val userSelection = fileChooser.showOpenDialog(null)
         return if (userSelection == JFileChooser.APPROVE_OPTION) {
             if (fileChooser.selectedFiles.isNotEmpty()) {
-                fileChooser.selectedFiles.map { !fileUtilities.areItEmpty(it) }
-                handleFileSelection(fileChooser.selectedFiles.toList())
+                val filteredSelectedFiles = fileChooser.selectedFiles.filter { !fileUtilities.areItEmpty(it) }
+                if (filteredSelectedFiles.isNotEmpty()) {
+                    handleFileSelection(filteredSelectedFiles)
+                } else {
+                    notifier.showWarning(
+                        "Todos Arquivos selecionados de ${fileChooser.selectedFiles.first().parentFile} está vazio!\nSelecione outros arquivos"
+                    )
+                    selectVideoFiles(many)
+                }
             } else if (fileChooser.selectedFile != null) {
                 if (fileUtilities.areItEmpty(fileChooser.selectedFile)) {
                     notifier.showWarning(
