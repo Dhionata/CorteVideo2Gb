@@ -88,8 +88,10 @@ class JOptionPaneUserNotifier : UserNotifier {
 
     override fun option(): Int {
         val options = arrayOf(
-            messages.getString("dividir"), messages.getString("mesclar"), messages.getString
-                ("unir"), messages.getString("legenda")
+            messages.getString("dividir"),
+            messages.getString("mesclar"),
+            messages.getString("unir"),
+            messages.getString("legenda")
         )
         return showOptionDialog(messages.getString("dividir_ou_mesclar"), options)
     }
@@ -149,16 +151,14 @@ class JOptionPaneUserNotifier : UserNotifier {
         dialog.add(panelHolder, BorderLayout.CENTER)
 
         fun showFirstPanel() {
-            showPanel(
-                dialog,
+            showPanel(dialog,
                 panelHolder,
                 panel1,
                 file1,
                 messages.getString("selecione_streams_audio"),
                 nextButtonText = messages.getString("avancar"),
                 nextButtonAction = {
-                    showPanel(
-                        dialog,
+                    showPanel(dialog,
                         panelHolder,
                         panel2,
                         file2,
@@ -178,10 +178,8 @@ class JOptionPaneUserNotifier : UserNotifier {
                                 }
                             }
                             dialog.dispose()
-                        }
-                    )
-                }
-            )
+                        })
+                })
         }
 
         showFirstPanel()
@@ -263,7 +261,7 @@ class JOptionPaneUserNotifier : UserNotifier {
     inner class ProgressFrame(var process: Process? = null) {
         private val progressBar: JProgressBar = JProgressBar(0, 100)
         private val statusLabel = JLabel(messages.getString("tempo_restante"))
-        val frame: JFrame
+        private val frame = JFrame(messages.getString("progresso_do_comando"))
         var userCancelled = false
 
         init {
@@ -272,39 +270,41 @@ class JOptionPaneUserNotifier : UserNotifier {
             progressBar.value = 0
             progressBar.isStringPainted = true
 
-            val panel = JPanel()
-            panel.layout = BoxLayout(panel, BoxLayout.Y_AXIS)
-            panel.add(statusLabel)
-            panel.add(progressBar)
+            val panel = JPanel().apply {
+                layout = BoxLayout(this, BoxLayout.Y_AXIS)
+                add(statusLabel)
+                add(progressBar)
+            }
 
-            frame = JFrame(messages.getString("progresso_do_comando")).apply {
+            frame.apply {
                 defaultCloseOperation = JFrame.DISPOSE_ON_CLOSE
-                extendedState = JFrame.ICONIFIED
-                isResizable = false
+                isAutoRequestFocus = false
                 contentPane.add(panel)
                 setLocationRelativeTo(null)
                 pack()
+                isResizable = false
                 addWindowListener(object : WindowAdapter() {
                     override fun windowClosing(e: WindowEvent?) {
                         process?.destroy()
                         userCancelled = true
                         logger.info("Process destroyed because window was closed.\n$e")
+                        exitProcess(0)
                     }
                 })
             }
         }
 
         fun updateProgress(progress: Int, status: String) {
-            if (frame.extendedState == JFrame.ICONIFIED) {
+            if (!frame.isVisible) {
                 frame.isVisible = true
             }
             progressBar.value = progress
             statusLabel.text = status
-
         }
 
         fun close() {
             frame.dispose()
         }
     }
+
 }

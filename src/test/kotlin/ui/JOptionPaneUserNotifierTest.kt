@@ -48,11 +48,10 @@ class JOptionPaneUserNotifierTest {
     fun progressFrame() {
         Assertions.assertDoesNotThrow {
             val progressFrame: UserNotifier = JOptionPaneUserNotifier()
-            progressFrame.progressFrame.frame.isVisible = true
             for (i in 0..100) {
                 Thread.sleep(1000)
                 progressFrame.progressFrame.updateProgress(i, Message().messages.getString("tempo_restante") + " $i")
-                if (!progressFrame.progressFrame.frame.isVisible) break
+                println(i)
             }
         }
     }
