@@ -1,9 +1,9 @@
 plugins {
-    kotlin("jvm") version "2.0.0"
+    kotlin("jvm") version "2.0.20"
 }
 
 group = "br.com.dhionata"
-version = "1.1.6.2"
+version = "1.1.7"
 
 repositories {
     mavenCentral()
