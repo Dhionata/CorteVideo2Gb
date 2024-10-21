@@ -1,8 +1,10 @@
 package ui
 
 import data.Message
+import interfaces.Progress
 import org.junit.jupiter.api.Assertions
 import org.junit.jupiter.api.Test
+import ui.interfaces.ProgressFrame
 import ui.interfaces.UserNotifier
 
 class JOptionPaneUserNotifierTest {
@@ -47,10 +49,10 @@ class JOptionPaneUserNotifierTest {
     @Test
     fun progressFrame() {
         Assertions.assertDoesNotThrow {
-            val progressFrame: UserNotifier = JOptionPaneUserNotifier()
+            val progressFrame: Progress = ProgressFrame()
             for (i in 0..100) {
                 Thread.sleep(1000)
-                progressFrame.progressFrame.updateProgress(i, Message().messages.getString("tempo_restante") + " $i")
+                progressFrame.updateProgress(i, Message().messages.getString("tempo_restante") + " $i")
                 println(i)
             }
         }

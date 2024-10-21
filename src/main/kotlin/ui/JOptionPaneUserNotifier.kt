@@ -14,17 +14,14 @@ import javax.swing.JButton
 import javax.swing.JCheckBox
 import javax.swing.JDialog
 import javax.swing.JFrame
-import javax.swing.JLabel
 import javax.swing.JOptionPane
 import javax.swing.JPanel
-import javax.swing.JProgressBar
 import javax.swing.UIManager
 import kotlin.system.exitProcess
 
 class JOptionPaneUserNotifier : UserNotifier {
     private val logger = Logger.getLogger(this.javaClass.name)
     private val messages = Message().messages
-    override var progressFrame = ProgressFrame()
 
     init {
         UIManager.setLookAndFeel(UIManager.getSystemLookAndFeelClassName())
@@ -256,55 +253,6 @@ class JOptionPaneUserNotifier : UserNotifier {
         dialog.setSize(maxWidth + 20, dialog.preferredSize.height)
         dialog.pack()
         dialog.setLocationRelativeTo(null)
-    }
-
-    inner class ProgressFrame(var process: Process? = null) {
-        private val progressBar: JProgressBar = JProgressBar(0, 100)
-        private val statusLabel = JLabel(messages.getString("tempo_restante"))
-        private val frame = JFrame(messages.getString("progresso_do_comando"))
-        var userCancelled = false
-
-        init {
-            logger.info("ProgressFrame called")
-
-            progressBar.value = 0
-            progressBar.isStringPainted = true
-
-            val panel = JPanel().apply {
-                layout = BoxLayout(this, BoxLayout.Y_AXIS)
-                add(statusLabel)
-                add(progressBar)
-            }
-
-            frame.apply {
-                defaultCloseOperation = JFrame.DISPOSE_ON_CLOSE
-                isAutoRequestFocus = false
-                contentPane.add(panel)
-                setLocationRelativeTo(null)
-                pack()
-                isResizable = false
-                addWindowListener(object : WindowAdapter() {
-                    override fun windowClosing(e: WindowEvent?) {
-                        process?.destroy()
-                        userCancelled = true
-                        logger.info("Process destroyed because window was closed.\n$e")
-                        exitProcess(0)
-                    }
-                })
-            }
-        }
-
-        fun updateProgress(progress: Int, status: String) {
-            if (!frame.isVisible) {
-                frame.isVisible = true
-            }
-            progressBar.value = progress
-            statusLabel.text = status
-        }
-
-        fun close() {
-            frame.dispose()
-        }
     }
 
 }

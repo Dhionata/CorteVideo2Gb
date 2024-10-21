@@ -1,8 +1,10 @@
 package data
 
 import interfaces.CommandRunner
+import interfaces.Progress
 import interfaces.SegmentTimeCalculator
 import ui.JOptionPaneUserNotifier
+import ui.interfaces.ProgressFrame
 import ui.interfaces.UserNotifier
 import java.io.File
 import java.util.logging.Logger
@@ -27,7 +29,7 @@ class CommandRunnerImp : CommandRunner {
             val process =
                 ProcessBuilder(*command).directory(File(command[2]).parentFile).redirectErrorStream(true).start()
 
-            val progressFrame = notifier.progressFrame
+            val progressFrame = ProgressFrame(process)
             progressFrame.process = process
 
             val reader = process.inputStream.bufferedReader()
@@ -44,7 +46,7 @@ class CommandRunnerImp : CommandRunner {
                     }
                 }
 
-                handleProgressUpdate(line, totalDuration, notifier, segmentTimeCalculator)
+                handleProgressUpdate(line, totalDuration, progressFrame, segmentTimeCalculator)
             }
             progressFrame.close()
             val exitCode = process.waitFor()
@@ -67,7 +69,7 @@ class CommandRunnerImp : CommandRunner {
     private fun handleProgressUpdate(
         line: String,
         totalDuration: Double,
-        notifier: UserNotifier,
+        notifier: Progress,
         segmentTimeCalculator: SegmentTimeCalculator
     ) {
         val result = processLine(line, segmentTimeCalculator)
@@ -80,7 +82,7 @@ class CommandRunnerImp : CommandRunner {
 
                 val progressText = "${messages.getString("tempo_restante")}: ${"%.2f".format(estimatedTimeRemaining)}s"
 
-                notifier.progressFrame.updateProgress(progress.toInt(), progressText)
+                notifier.updateProgress(progress.toInt(), progressText)
 
                 logger.info("progress: $progress seconds remaining: $estimatedTimeRemaining")
             }
