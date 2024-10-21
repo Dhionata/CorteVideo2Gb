@@ -2,6 +2,8 @@ package data
 
 import java.awt.Desktop
 import java.io.File
+import java.lang.Runtime
+import java.lang.System
 import java.nio.file.Paths
 import java.util.logging.Logger
 
@@ -37,9 +39,11 @@ class FileUtilities {
     }
 
     fun openOnExit(file: File) {
-        Runtime.getRuntime().addShutdownHook(Thread {
-            if (file.isDirectory) Desktop.getDesktop().open(file)
-        })
+        if (file.isDirectory) {
+            Runtime.getRuntime().addShutdownHook(Thread {
+                Desktop.getDesktop().open(file)
+            })
+        }
     }
 
     fun areItEmpty(file: File): Boolean {
