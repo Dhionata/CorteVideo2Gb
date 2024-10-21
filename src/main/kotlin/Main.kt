@@ -22,28 +22,45 @@ fun main() {
     try {
         do {
             val option = userNotifier.option()
+
             when (option) {
                 0 -> {
                     val processor: Processor = FfmpegProcessor()
+
                     val selectedFiles = fileSelector.selectVideoFiles(true)
+
                     val requiredSpace = selectedFiles.sumOf { it.length() } * 2
+
                     if (requiredSpace < File("/").freeSpace) {
-                        selectedFiles.forEach { processor.processVideo(it) }
+                        selectedFiles.forEach { file ->
+                            try {
+                                processor.processVideo(file)
+                            } catch (e: Exception) {
+                                userNotifier.showError("${messages.getString("erro_processar_arquivo")}\n${e.message}")
+                            }
+                        }
                         userNotifier.showInfo(messages.getString("corte_concluido"))
                     } else {
-                        userNotifier.noFreeSpace()
+                        userNotifier.showWarning(messages.getString("sem_espaco_livre"))
                     }
                 }
 
                 1 -> {
                     val audioMerger: AudioMerger = FfprobeAudioMerger()
+
                     val selectedFile1 = fileSelector.selectVideoFiles()
                     val selectedFile2 = fileSelector.selectVideoFiles()
+
                     val requiredSpace = (selectedFile1.sumOf { it.length() } + selectedFile2.sumOf { it.length() })
+
                     if (requiredSpace < File("/").freeSpace) {
                         selectedFile1.forEach { file1 ->
                             selectedFile2.forEach { file2 ->
-                                audioMerger.merge(file1, file2)
+                                try {
+                                    audioMerger.merge(file1, file2)
+                                } catch (e: Exception) {
+                                    userNotifier.showError("${messages.getString("erro_mesclar_arquivos")}\n${e.message}")
+                                }
                             }
                         }
                         userNotifier.showInfo(messages.getString("mesclagem_concluida"))
@@ -54,31 +71,47 @@ fun main() {
 
                 2 -> {
                     val join: Join = FfmpegJoin()
+
                     val selectedFiles = fileSelector.selectVideoFiles(true)
-                    join.joinFiles(selectedFiles)
+
+                    try {
+                        join.joinFiles(selectedFiles)
+                        userNotifier.showInfo(messages.getString("arquivos_unidos_sucesso"))
+                    } catch (e: Exception) {
+                        userNotifier.showError("${messages.getString("erro_unir_arquivos")}\n${e.message}")
+                    }
                 }
 
                 3 -> {
-                    val selectedFiles = fileSelector.selectVideoFiles(true)
-                    val requiredSpace = selectedFiles.sumOf { it.length() }
-                    if (requiredSpace < File("/").freeSpace) {
-                        val videoLegend: VideoLegend = FfmpegVideoLegend()
-                        when (selectedFiles.size) {
-                            1 -> {
-                                val file2 = fileSelector.selectVideoFiles().first()
-                                val videoFile =
-                                    if (selectedFiles.first().extension != "srt") selectedFiles.first() else file2
-                                val subtitleFile = if (file2.extension == "srt") file2 else selectedFiles.first()
-                                videoLegend.buildAndRunCommand(videoFile, subtitleFile)
-                            }
+                    val videoLegend: VideoLegend = FfmpegVideoLegend()
 
-                            else -> {
-                                videoLegend.buildAndRunCommand(
-                                    selectedFiles.first { it.extension != "srt" },
-                                    selectedFiles.first { it.extension == "srt" }
-                                )
+                    val selectedFiles = fileSelector.selectVideoFiles(true)
+
+                    val requiredSpace = selectedFiles.sumOf { it.length() }
+
+                    if (requiredSpace < File("/").freeSpace) {
+                        try {
+                            when (selectedFiles.size) {
+                                1 -> {
+                                    val file2 = fileSelector.selectVideoFiles().first()
+                                    val videoFile = if (selectedFiles.first().extension.lowercase() != "srt") selectedFiles.first() else file2
+                                    val subtitleFile = if (file2.extension.lowercase() == "srt") file2 else selectedFiles.first()
+
+                                    videoLegend.buildAndRunCommand(videoFile, subtitleFile)
+                                }
+
+                                else -> {
+                                    videoLegend.buildAndRunCommand(
+                                        selectedFiles.first { it.extension.lowercase() != "srt" },
+                                        selectedFiles.first { it.extension.lowercase() == "srt" }
+                                    )
+
+                                }
                             }
+                        } catch (e: Exception) {
+                            userNotifier.showError("${messages.getString("erro_adicionar_legendas")}\n${e.message}")
                         }
+                        userNotifier.showInfo(messages.getString("legendas_adicionadas_sucesso"))
                     } else {
                         userNotifier.noFreeSpace()
                     }
