@@ -15,7 +15,7 @@ class FfmpegVideoCodec(
     private val commandRunner: CommandRunner = CommandRunnerImp(),
     private val streams: Streams = FfprobeStreams(),
     private val fileUtilities: FileUtilities = FileUtilities(),
-    private val codecs: Codecs = FfmpegCodecs(),
+    private val codecs: Codecs = FfmpegVideoCodecs(),
     private val userNotifier: UserNotifier = JOptionPaneUserNotifier()
 ) : VideoCodec {
 

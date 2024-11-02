@@ -19,14 +19,14 @@ class JFileChooserVideoFileSelector(
     private val fileUtilities: FileUtilities = FileUtilities()
 ) : VideoFileSelector {
 
-    override fun selectVideoFiles(many: Boolean): List<File> {
+    override fun selectVideoFiles(many: Boolean, ignoreSize: Boolean): List<File> {
         val fileChooser = createFileChooser(many)
         val userSelection = fileChooser.showOpenDialog(null)
         return if (userSelection == JFileChooser.APPROVE_OPTION) {
             if (fileChooser.selectedFiles.isNotEmpty()) {
                 val filteredSelectedFiles = fileChooser.selectedFiles.filter { !fileUtilities.areItEmpty(it) }
                 if (filteredSelectedFiles.isNotEmpty()) {
-                    handleFileSelection(filteredSelectedFiles)
+                    handleFileSelection(filteredSelectedFiles, ignoreSize)
                 } else {
                     notifier.showWarning(
                         "Todos Arquivos selecionados de ${fileChooser.selectedFiles.first().parentFile} está vazio!\nSelecione outros arquivos"
@@ -40,7 +40,7 @@ class JFileChooserVideoFileSelector(
                     )
                     selectVideoFiles(many)
                 } else {
-                    handleFileSelection(listOf(fileChooser.selectedFile))
+                    handleFileSelection(listOf(fileChooser.selectedFile), ignoreSize)
                 }
             } else {
                 throw RuntimeException("Can't define the file(s) in fileChooser!")
@@ -61,11 +61,11 @@ class JFileChooserVideoFileSelector(
         }
     }
 
-    private fun handleFileSelection(files: List<File>): List<File> {
+    private fun handleFileSelection(files: List<File>, ignoreSize: Boolean): List<File> {
         if (files.size < 2) {
             files.forEach { file ->
                 logger.info("Selected file: ${file.absolutePath} is ${file.length()} in size")
-                if (file.length() <= 2_000_000_000 && file.extension == "mp4") {
+                if (file.length() <= 2_000_000_000 && file.extension == "mp4" && ignoreSize == false) {
                     if (notifier.smallFile() == 0) {
                         return selectVideoFiles()
                     } else {

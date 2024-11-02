@@ -12,6 +12,7 @@ repositories {
 dependencies {
     testImplementation(kotlin("test"))
     implementation("com.google.code.gson:gson:+")
+    implementation("com.googlecode.juniversalchardet:juniversalchardet:+")
 
 }
 

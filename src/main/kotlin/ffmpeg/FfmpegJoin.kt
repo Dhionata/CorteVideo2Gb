@@ -10,8 +10,18 @@ import java.io.File
 import java.io.PrintWriter
 
 class FfmpegJoin(
-    private val commandRunner: CommandRunner = CommandRunnerImp(), private val stream: Streams = FfprobeStreams()
+    private val commandRunner: CommandRunner = CommandRunnerImp(),
+    private val stream: Streams = FfprobeStreams()
 ) : Join {
+
+    override fun joinFiles(files: List<File>) {
+        val concatFile = createConcatFile(files)
+        val outputFileBase = FileUtilities().generateUniqueFileName(files.first())
+        val outputFile = File(outputFileBase.parentFile, "${outputFileBase.nameWithoutExtension}.mp4")
+        val ffmpegCommand = generateConcatenatedCommand(concatFile, outputFile)
+        commandRunner.runCommand(ffmpegCommand, stream.getTotalVideoDuration(files))
+        concatFile.delete() // Clean up the temporary concat file
+    }
 
     private fun createConcatFile(files: List<File>): File {
         val concatFile = File.createTempFile("concat", ".txt")
@@ -40,12 +50,4 @@ class FfmpegJoin(
         )
     }
 
-    override fun joinFiles(files: List<File>) {
-        val concatFile = createConcatFile(files)
-        val outputFileBase = FileUtilities().generateUniqueFileName(files.first())
-        val outputFile = File(outputFileBase.parentFile, "${outputFileBase.nameWithoutExtension}.mp4")
-        val ffmpegCommand = generateConcatenatedCommand(concatFile, outputFile)
-        commandRunner.runCommand(ffmpegCommand, stream.getTotalVideoDuration(files))
-        concatFile.delete() // Clean up the temporary concat file
-    }
 }

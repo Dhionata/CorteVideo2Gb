@@ -72,24 +72,31 @@ fun main() {
                 2 -> {
                     val join: Join = FfmpegJoin()
 
-                    val selectedFiles = fileSelector.selectVideoFiles(true)
+                    val selectedFiles = fileSelector.selectVideoFiles(true, true)
 
-                    try {
-                        join.joinFiles(selectedFiles)
-                        userNotifier.showInfo(messages.getString("arquivos_unidos_sucesso"))
-                    } catch (e: Exception) {
-                        userNotifier.showError("${messages.getString("erro_unir_arquivos")}\n${e.message}")
+                    val requiredSpace = selectedFiles.sumOf { it.length() } * 3
+
+                    if (requiredSpace < File("/").freeSpace) {
+                        try {
+                            join.joinFiles(selectedFiles)
+                            userNotifier.showInfo(messages.getString("arquivos_unidos_sucesso"))
+                        } catch (e: Exception) {
+                            userNotifier.showError("${messages.getString("erro_unir_arquivos")}\n${e.message}")
+                        }
+                    } else {
+                        userNotifier.noFreeSpace()
                     }
                 }
 
                 3 -> {
-                    val videoLegend: VideoLegend = FfmpegVideoLegend()
-
-                    val selectedFiles = fileSelector.selectVideoFiles(true)
+                    val selectedFiles = fileSelector.selectVideoFiles(true, true)
 
                     val requiredSpace = selectedFiles.sumOf { it.length() }
 
                     if (requiredSpace < File("/").freeSpace) {
+
+                        val videoLegend: VideoLegend = FfmpegVideoLegend()
+
                         try {
                             when (selectedFiles.size) {
                                 1 -> {
@@ -105,19 +112,20 @@ fun main() {
                                         selectedFiles.first { it.extension.lowercase() != "srt" },
                                         selectedFiles.first { it.extension.lowercase() == "srt" }
                                     )
-
                                 }
                             }
+                            userNotifier.showInfo(messages.getString("legendas_adicionadas_sucesso"))
                         } catch (e: Exception) {
                             userNotifier.showError("${messages.getString("erro_adicionar_legendas")}\n${e.message}")
                         }
-                        userNotifier.showInfo(messages.getString("legendas_adicionadas_sucesso"))
                     } else {
                         userNotifier.noFreeSpace()
                     }
                 }
 
-                else -> userNotifier.showError(messages.getString("opcao_invalida"))
+                else -> {
+                    userNotifier.showError(messages.getString("opcao_invalida"))
+                }
             }
         } while (userNotifier.again())
 

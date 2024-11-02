@@ -188,8 +188,8 @@ class JOptionPaneUserNotifier : UserNotifier {
     override fun codecSelection(availableCodecs: Array<String>): String {
         return JOptionPane.showInputDialog(
             null,
-            "Select a codec to use:",
-            "Codec Selection",
+            "${messages.getString("selecionar_codec")}",
+            "${messages.getString("selecao_de_codec")}",
             JOptionPane.QUESTION_MESSAGE,
             null,
             availableCodecs,
