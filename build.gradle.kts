@@ -3,7 +3,7 @@ plugins {
 }
 
 group = "br.com.dhionata"
-version = "1.1.7"
+version = "1.1.7.1"
 
 repositories {
     mavenCentral()
@@ -12,7 +12,6 @@ repositories {
 dependencies {
     testImplementation(kotlin("test"))
     implementation("com.google.code.gson:gson:+")
-    implementation("com.googlecode.juniversalchardet:juniversalchardet:+")
 
 }
 
