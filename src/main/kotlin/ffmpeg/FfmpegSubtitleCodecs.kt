@@ -4,6 +4,7 @@ import interfaces.SubtitleCodecs
 import org.mozilla.universalchardet.UniversalDetector
 import java.io.File
 import java.nio.charset.Charset
+import java.util.UUID
 import java.util.logging.Logger
 
 class FfmpegSubtitleCodecs(override val universalDetector: UniversalDetector = UniversalDetector(null)) : SubtitleCodecs {
@@ -20,15 +21,18 @@ class FfmpegSubtitleCodecs(override val universalDetector: UniversalDetector = U
     }
 
     override fun convertSubtitleIfNeeded(subtitleFile: File, targetCodec: String, charEncoding: String) {
-        val tempOutputFile = File.createTempFile("converted_subtitle${(-1000000000000000..9999999999999999).random()}", ".srt").also {
+        val tempOutputFile = File(subtitleFile.parentFile, "converted_subtitle${UUID.randomUUID()}.srt").also {
             it.deleteOnExit()
         }
 
         val command = arrayOf(
             "ffmpeg",
-            "-sub_charenc", charEncoding,
-            "-i", subtitleFile.absolutePath,
-            "-c:s", targetCodec,
+            "-sub_charenc",
+            charEncoding,
+            "-i",
+            subtitleFile.absolutePath,
+            "-c:s",
+            targetCodec,
             tempOutputFile.absolutePath
         ).also { logger.info(it.joinToString(" ")) }
 
