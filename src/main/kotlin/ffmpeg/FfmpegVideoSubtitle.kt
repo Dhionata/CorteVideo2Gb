@@ -6,21 +6,19 @@ import ffprobe.FfprobeStreams
 import interfaces.Codecs
 import interfaces.CommandRunner
 import interfaces.Streams
-import interfaces.SubtitleCodecs
-import interfaces.VideoLegend
+import interfaces.VideoSubtitle
 import ui.JOptionPaneUserNotifier
 import ui.interfaces.UserNotifier
 import java.io.File
 import java.util.logging.Logger
 
-class FfmpegVideoLegend(
+class FfmpegVideoSubtitle(
     private val commandRunner: CommandRunner = CommandRunnerImp(),
     private val streams: Streams = FfprobeStreams(),
     private val fileUtilities: FileUtilities = FileUtilities(),
     private val codecs: Codecs = FfmpegVideoCodecs(),
     private val userNotifier: UserNotifier = JOptionPaneUserNotifier(),
-    private val subtitleCodecs: SubtitleCodecs = FfmpegSubtitleCodecs()
-) : VideoLegend {
+) : VideoSubtitle {
     private val logger = Logger.getLogger(this.javaClass.name)
 
     override fun buildAndRunCommand(videoFile: File, subtitleFile: File) {
@@ -32,21 +30,6 @@ class FfmpegVideoLegend(
             File(videoFile.parentFile, "${videoFile.nameWithoutExtension}_with_subs.mp4")
         )
 
-        val targetSubtitleFile = File.createTempFile("videosubtitle${(-1000000000000000..9999999999999999).random()}", ".srt").also {
-            it.deleteOnExit()
-        }
-
-        subtitleFile.copyTo(targetSubtitleFile, true)
-
-        val charset = subtitleCodecs.charset(targetSubtitleFile)
-        logger.info(charset.toString())
-
-        val supportedSubtitleCodecs = subtitleCodecs.getSupportedSubtitleCodecs()
-
-        if (charset.toString() !in supportedSubtitleCodecs) {
-            subtitleCodecs.convertSubtitleIfNeeded(targetSubtitleFile, "srt", charset.toString())
-        }
-
         val selectedCodec = userNotifier.codecSelection(availableCodecs)
         logger.info(selectedCodec)
 
@@ -55,7 +38,7 @@ class FfmpegVideoLegend(
             "-i",
             videoFile.absolutePath,
             "-vf",
-            "${targetSubtitleFile.name}",
+            "subtitles=${subtitleFile.name}",
             "-c:v",
             selectedCodec,
             "-b:v",
@@ -65,7 +48,9 @@ class FfmpegVideoLegend(
             "-c:a",
             "copy",
             outputFile.absolutePath
-        )
+        ).also {
+            logger.info(it.toString())
+        }
 
         commandRunner.runCommand(command, streams.getDuration(videoFile))
     }
