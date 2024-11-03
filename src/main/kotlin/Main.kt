@@ -1,12 +1,12 @@
 import data.Message
 import ffmpeg.FfmpegJoin
 import ffmpeg.FfmpegProcessor
-import ffmpeg.FfmpegVideoLegend
+import ffmpeg.FfmpegVideoSubtitle
 import ffprobe.FfprobeAudioMerger
 import interfaces.AudioMerger
 import interfaces.Join
 import interfaces.Processor
-import interfaces.VideoLegend
+import interfaces.VideoSubtitle
 import ui.JFileChooserVideoFileSelector
 import ui.JOptionPaneUserNotifier
 import ui.interfaces.UserNotifier
@@ -95,7 +95,7 @@ fun main() {
 
                     if (requiredSpace < File("/").freeSpace) {
 
-                        val videoLegend: VideoLegend = FfmpegVideoLegend()
+                        val videoSubtitle: VideoSubtitle = FfmpegVideoSubtitle()
 
                         try {
                             when (selectedFiles.size) {
@@ -104,11 +104,11 @@ fun main() {
                                     val videoFile = if (selectedFiles.first().extension.lowercase() != "srt") selectedFiles.first() else file2
                                     val subtitleFile = if (file2.extension.lowercase() == "srt") file2 else selectedFiles.first()
 
-                                    videoLegend.buildAndRunCommand(videoFile, subtitleFile)
+                                    videoSubtitle.buildAndRunCommand(videoFile, subtitleFile)
                                 }
 
                                 else -> {
-                                    videoLegend.buildAndRunCommand(
+                                    videoSubtitle.buildAndRunCommand(
                                         selectedFiles.first { it.extension.lowercase() != "srt" },
                                         selectedFiles.first { it.extension.lowercase() == "srt" }
                                     )
