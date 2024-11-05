@@ -1,10 +1,11 @@
 package ffmpeg
 
 import data.CommandRunnerImp
-import data.FileUtilities
+import data.FileUtilitiesDefault
 import ffprobe.FfprobeStreams
 import interfaces.Codecs
 import interfaces.CommandRunner
+import interfaces.FileUtilities
 import interfaces.Streams
 import interfaces.VideoSubtitle
 import ui.JOptionPaneUserNotifier
@@ -15,7 +16,7 @@ import java.util.logging.Logger
 class FfmpegVideoSubtitle(
     private val commandRunner: CommandRunner = CommandRunnerImp(),
     private val streams: Streams = FfprobeStreams(),
-    private val fileUtilities: FileUtilities = FileUtilities(),
+    private val fileUtilities: FileUtilities = FileUtilitiesDefault(),
     private val codecs: Codecs = FfmpegVideoCodecs(),
     private val userNotifier: UserNotifier = JOptionPaneUserNotifier(),
 ) : VideoSubtitle {

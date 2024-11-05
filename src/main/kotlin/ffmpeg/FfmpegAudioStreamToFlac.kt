@@ -1,13 +1,14 @@
 package ffmpeg
 
-import data.FileUtilities
+import data.FileUtilitiesDefault
 import interfaces.AudioStreamToFlac
 import interfaces.CommandRunner
+import interfaces.FileUtilities
 import interfaces.Streams
 import java.io.File
 import java.util.logging.Logger
 
-class FfmpegAudioStreamToFlac : AudioStreamToFlac {
+class FfmpegAudioStreamToFlac(private val fileUtilities: FileUtilities = FileUtilitiesDefault()) : AudioStreamToFlac {
     private val logger = Logger.getLogger(this.javaClass.name)
 
     override fun convertToFLAC(inputFile: File, commandRunner: CommandRunner, streams: Streams): List<File> {
@@ -22,34 +23,32 @@ class FfmpegAudioStreamToFlac : AudioStreamToFlac {
 
             logger.info("Original stream size: $originalSize")
 
-            val flacFile = FileUtilities().generateUniqueFileName(
+            val flacFile = fileUtilities.generateUniqueFileName(
                 File(inputFile.parentFile, "${inputFile.nameWithoutExtension}_${index}.flac")
             ).also { it.deleteOnExit() }
 
             flacFiles.add(flacFile)
 
-            commandRunner.runCommand(buildFlacCommand(inputFile, streamIndex, flacFile), streams.getDuration(inputFile))
+            val command = arrayOf(
+                "ffmpeg",
+                "-i",
+                inputFile.absolutePath,
+                "-map",
+                "0:$streamIndex",
+                "-c:a",
+                "flac",
+                "-compression_level",
+                "12",
+                flacFile.absolutePath
+            ).also {
+                logger.info("FFmpeg FLAC command: ${it.joinToString(" ")}")
+            }
+
+            commandRunner.runCommand(command, streams.getDuration(inputFile))
 
             logger.info("Converted FLAC file size: ${flacFile.length()}")
         }
 
         return flacFiles
-    }
-
-    private fun buildFlacCommand(inputFile: File, streamIndex: Int, flacFile: File): Array<String> {
-        return arrayOf(
-            "ffmpeg",
-            "-i",
-            inputFile.absolutePath,
-            "-map",
-            "0:$streamIndex",
-            "-c:a",
-            "flac",
-            "-compression_level",
-            "12",
-            flacFile.absolutePath
-        ).also {
-            logger.info("FFmpeg FLAC command: ${it.joinToString(" ")}")
-        }
     }
 }

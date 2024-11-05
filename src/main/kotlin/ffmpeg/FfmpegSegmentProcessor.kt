@@ -1,13 +1,14 @@
 package ffmpeg
 
-import data.FileUtilities
+import data.FileUtilitiesDefault
 import interfaces.CommandRunner
+import interfaces.FileUtilities
 import interfaces.SegmentProcessor
 import interfaces.Streams
 import java.io.File
 import java.util.logging.Logger
 
-class FfmpegSegmentProcessor : SegmentProcessor {
+class FfmpegSegmentProcessor(private val fileUtilities: FileUtilities = FileUtilitiesDefault()) : SegmentProcessor {
     private val logger = Logger.getLogger(this.javaClass.name)
 
     override fun processSegments(
@@ -21,7 +22,7 @@ class FfmpegSegmentProcessor : SegmentProcessor {
             outputDir.mkdir()
         }
 
-        FileUtilities().openOnExit(outputDir)
+        fileUtilities.openOnExit(outputDir)
 
         var segmentTime = segmentTimeSeconds
         while (true) {
@@ -52,8 +53,8 @@ class FfmpegSegmentProcessor : SegmentProcessor {
             if (areAllSegmentsBelowLimit(outputDir)) {
                 break
             } else {
-                segmentTime = segmentTime * 0.9 // Decrease segment time by 10%
-                FileUtilities().clearDirectory(outputDir)
+                segmentTime = segmentTime * 0.9
+                fileUtilities.clearDirectory(outputDir)
                 logger.info("Decreased segmentTimeSeconds to $segmentTime")
             }
         }

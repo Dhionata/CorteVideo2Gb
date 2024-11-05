@@ -1,7 +1,8 @@
 package ui
 
-import data.FileUtilities
+import data.FileUtilitiesDefault
 import data.Message
+import interfaces.FileUtilities
 import ui.interfaces.UserNotifier
 import ui.interfaces.VideoFileSelector
 import java.io.File
@@ -16,7 +17,7 @@ class JFileChooserVideoFileSelector(
     private val logger: Logger = Logger.getLogger(JFileChooserVideoFileSelector::class.java.name),
     private val messages: ResourceBundle = Message().messages,
     private var lastDirectory: File = File(Paths.get(System.getProperty("user.home"), "Downloads").toString()),
-    private val fileUtilities: FileUtilities = FileUtilities()
+    private val fileUtilities: FileUtilities = FileUtilitiesDefault()
 ) : VideoFileSelector {
 
     override fun selectVideoFiles(many: Boolean, ignoreSize: Boolean): List<File> {

@@ -1,8 +1,9 @@
 package ffprobe
 
-import data.FileUtilities
+import data.FileUtilitiesDefault
 import interfaces.AudioStreamToFlac
 import interfaces.CommandRunner
+import interfaces.FileUtilities
 import interfaces.MkvToMp4
 import interfaces.Streams
 import interfaces.VideoCodec
@@ -53,9 +54,9 @@ class FfprobeMkvToMp4() : MkvToMp4 {
         return finalOutputFile
     }
 
-    private fun prepareOutputFile(inputFile: File): File {
+    private fun prepareOutputFile(inputFile: File, fileUtilities: FileUtilities = FileUtilitiesDefault()): File {
         val mp4File = File(inputFile.parentFile, "${inputFile.nameWithoutExtension}.mp4")
-        return FileUtilities().generateUniqueFileName(mp4File).also {
+        return fileUtilities.generateUniqueFileName(mp4File).also {
             logger.info("Final output file .mp4: $it")
         }
     }

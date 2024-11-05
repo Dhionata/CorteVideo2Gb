@@ -1,10 +1,11 @@
 package ffmpeg
 
 import data.CommandRunnerImp
-import data.FileUtilities
+import data.FileUtilitiesDefault
 import ffprobe.FfprobeStreams
 import interfaces.Codecs
 import interfaces.CommandRunner
+import interfaces.FileUtilities
 import interfaces.Streams
 import interfaces.VideoCodec
 import ui.JOptionPaneUserNotifier
@@ -14,7 +15,7 @@ import java.io.File
 class FfmpegVideoCodec(
     private val commandRunner: CommandRunner = CommandRunnerImp(),
     private val streams: Streams = FfprobeStreams(),
-    private val fileUtilities: FileUtilities = FileUtilities(),
+    private val fileUtilities: FileUtilities = FileUtilitiesDefault(),
     private val codecs: Codecs = FfmpegVideoCodecs(),
     private val userNotifier: UserNotifier = JOptionPaneUserNotifier()
 ) : VideoCodec {
@@ -28,49 +29,44 @@ class FfmpegVideoCodec(
             File(videoFile.parentFile, "${videoFile.nameWithoutExtension}_processed.mp4")
         ).also { it.deleteOnExit() }
 
-        val command = mutableListOf<String>().apply {
+        val audioStreams = streams.getAudioStreams(videoFile)
+
+        val command = buildList<String> {
             add("ffmpeg")
             add("-i")
             add(videoFile.absolutePath)
 
-            flacFiles.forEachIndexed { index, file ->
-                add("-i")
-                add(file.absolutePath)
-            }
+            flacFiles.forEach { addAll(listOf("-i", it.absolutePath)) }
 
             add("-map")
             add("0:v")
 
-            val audioStreams = streams.getAudioStreams(videoFile)
             audioStreams.forEachIndexed { index, stream ->
-                add("-map")
-                if (index < flacFiles.size) {
-                    add("${index + 1}:a")
-                } else {
-                    add("0:${stream["index"]}")
+                val inputIndex = if (index < flacFiles.size) index + 1 else 0
+                val streamSpecifier = if (inputIndex == 0) "0:${stream["index"]}" else "${inputIndex}:a"
+                addAll(listOf("-map", streamSpecifier))
+
+                listOf(
+                    "language=${stream["tags.language"] ?: ""}",
+                    "title=${stream["tags.title"] ?: ""}"
+                ).forEach { metadata ->
+                    addAll(listOf("-metadata:s:a:$index", metadata))
                 }
-                val language = stream["tags.language"] ?: ""
-                val title = stream["tags.title"] ?: ""
-                add("-metadata:s:a:$index")
-                add("language=$language")
-                add("-metadata:s:a:$index")
-                add("title=$title")
             }
 
-            add("-c:v")
-            add(selectedCodec)
-            add("-b:v")
-            add("$videoBitrate")
-            add("-preset")
-            add("slow")
+            addAll(
+                listOf(
+                    "-c:v", selectedCodec,
+                    "-b:v", "$videoBitrate",
+                    "-preset", "slow"
+                )
+            )
 
-            audioStreams.forEachIndexed { index, _ ->
-                add("-c:a:$index")
-                add("copy")
+            audioStreams.indices.forEach { index ->
+                addAll(listOf("-c:a:$index", "copy"))
             }
 
             add("-sn")
-
             add(outputFile.absolutePath)
         }
 

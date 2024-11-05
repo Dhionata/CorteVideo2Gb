@@ -1,8 +1,9 @@
 package ffprobe
 
-import data.FileUtilities
+import data.FileUtilitiesDefault
 import interfaces.AudioMerger
 import interfaces.CommandRunner
+import interfaces.FileUtilities
 import interfaces.Streams
 import ui.interfaces.UserNotifier
 import java.io.File
@@ -32,6 +33,7 @@ class FfprobeAudioMerger : AudioMerger {
     private fun buildFfmpegCommand(
         videoFile: File,
         selectedAudioStreams: List<Pair<File, Map<String, String>>>,
+        fileUtilities: FileUtilities = FileUtilitiesDefault()
     ): Array<String> {
         val command = mutableListOf("ffmpeg", "-i", videoFile.absolutePath)
 
@@ -53,11 +55,11 @@ class FfprobeAudioMerger : AudioMerger {
         command.add("-strict")
         command.add("-2")
 
-        val outputFile = FileUtilities().generateUniqueFileName(
+        val outputFile = fileUtilities.generateUniqueFileName(
             File(videoFile.parent, "${videoFile.nameWithoutExtension} merged.mp4")
         )
 
-        FileUtilities().openOnExit(outputFile)
+        fileUtilities.openOnExit(outputFile)
 
         command.add(outputFile.absolutePath)
 

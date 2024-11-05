@@ -1,5 +1,6 @@
 package data
 
+import interfaces.FileUtilities
 import java.awt.Desktop
 import java.io.File
 import java.lang.Runtime
@@ -7,10 +8,10 @@ import java.lang.System
 import java.nio.file.Paths
 import java.util.logging.Logger
 
-class FileUtilities {
+class FileUtilitiesDefault : FileUtilities {
     private val logger = Logger.getLogger(this::class.java.name)
 
-    fun generateUniqueFileName(file: File): File {
+    override fun generateUniqueFileName(file: File): File {
         var finalOutputFile = file
         var counter = 1
 
@@ -31,22 +32,23 @@ class FileUtilities {
         return finalOutputFile
     }
 
-    fun clearDirectory(dir: File) {
+    override fun clearDirectory(dir: File) {
         dir.listFiles()?.forEach {
             it.delete()
             logger.info("Deleted ${it.name}")
         }
     }
 
-    fun openOnExit(file: File) {
+    override fun openOnExit(file: File) {
         if (file.isDirectory) {
             Runtime.getRuntime().addShutdownHook(Thread {
                 Desktop.getDesktop().open(file)
             })
+            logger.info("opened $file")
         }
     }
 
-    fun areItEmpty(file: File): Boolean {
+    override fun areItEmpty(file: File): Boolean {
         return if (file.length() == 0L) {
             logger.warning("-- O arquivo ${file.name} é vazio! Será ignorado! --")
             true
