@@ -1,22 +1,31 @@
 package ui
 
+import data.AudioAdjustmentData
 import data.Message
 import ui.interfaces.UserNotifier
 import java.awt.BorderLayout
+import java.awt.Component
+import java.awt.Dimension
 import java.awt.FlowLayout
 import java.awt.event.WindowAdapter
 import java.awt.event.WindowEvent
 import java.io.File
 import java.text.MessageFormat
 import java.util.logging.Logger
+import javax.swing.Box
 import javax.swing.BoxLayout
+import javax.swing.ButtonGroup
 import javax.swing.JButton
 import javax.swing.JCheckBox
 import javax.swing.JDialog
 import javax.swing.JFrame
+import javax.swing.JLabel
 import javax.swing.JOptionPane
 import javax.swing.JPanel
+import javax.swing.JRadioButton
+import javax.swing.JTextField
 import javax.swing.UIManager
+import javax.swing.border.EmptyBorder
 import kotlin.system.exitProcess
 
 class JOptionPaneUserNotifier : UserNotifier {
@@ -55,32 +64,71 @@ class JOptionPaneUserNotifier : UserNotifier {
         return option == 0
     }
 
-    private fun showOptionDialog(message: String, options: Array<String>): Int {
-        val option = JOptionPane.showOptionDialog(
-            null,
-            message,
-            messages.getString("opcoes"),
-            JOptionPane.DEFAULT_OPTION,
-            JOptionPane.QUESTION_MESSAGE,
-            null,
-            options,
-            options[0]
-        )
-        if (option == JOptionPane.CLOSED_OPTION) exitProcess(0)
+    private fun showOptionDialog(message: String? = "", options: Array<String>): Int {
+        var selectedOptionIndex = -1
+        val dialog = JDialog(null as JFrame?, messages.getString("opcoes"), true)
+
+        val panel = JPanel()
+        panel.layout = BoxLayout(panel, BoxLayout.Y_AXIS)
+        panel.border = EmptyBorder(10, 10, 10, 10)
+
+        if (message?.isNotBlank() == true) {
+            val messageLabel = JLabel(message)
+            messageLabel.alignmentX = Component.CENTER_ALIGNMENT
+            panel.add(messageLabel)
+            panel.add(Box.createVerticalStrut(10))
+        }
+
+        val buttonsPanel = JPanel()
+        buttonsPanel.layout = BoxLayout(buttonsPanel, BoxLayout.Y_AXIS)
+        buttonsPanel.alignmentX = Component.CENTER_ALIGNMENT
+
+        val buttons = options.mapIndexed { index, optionText ->
+            val button = JButton(optionText)
+            button.alignmentX = Component.CENTER_ALIGNMENT
+            button.addActionListener {
+                selectedOptionIndex = index
+                dialog.dispose()
+            }
+            button
+        }
+
+        val maxWidth = buttons.maxOfOrNull { it.preferredSize.width } ?: 0
+        val maxHeight = buttons.maxOfOrNull { it.preferredSize.height } ?: 0
+
+        buttons.forEach { button ->
+            button.preferredSize = Dimension(maxWidth, maxHeight)
+            button.maximumSize = Dimension(maxWidth, maxHeight)
+        }
+
+        buttons.forEach { button ->
+            buttonsPanel.add(button)
+            buttonsPanel.add(Box.createVerticalStrut(5))
+        }
+
+        panel.add(buttonsPanel)
+        panel.add(Box.createVerticalGlue())
+
+        dialog.contentPane = panel
+        dialog.pack()
+        dialog.setLocationRelativeTo(null)
+
+        dialog.defaultCloseOperation = JDialog.DO_NOTHING_ON_CLOSE
+        dialog.addWindowListener(object : WindowAdapter() {
+            override fun windowClosing(e: WindowEvent?) {
+                exitProcess(0)
+            }
+        })
+
+        dialog.isVisible = true
 
         logger.info(
             "Chosen option: ${
-                when (option) {
-                    0 -> options[0]
-                    1 -> options[1]
-                    2 -> options[2]
-                    3 -> options[3]
-                    else -> "X"
-                }
+                if (selectedOptionIndex in options.indices) options[selectedOptionIndex] else "X"
             }"
         )
 
-        return option
+        return selectedOptionIndex
     }
 
     override fun option(): Int {
@@ -88,9 +136,10 @@ class JOptionPaneUserNotifier : UserNotifier {
             messages.getString("dividir"),
             messages.getString("mesclar"),
             messages.getString("unir"),
-            messages.getString("legenda")
+            messages.getString("legenda"),
+            messages.getString("atrasar/adiantar")
         )
-        return showOptionDialog(messages.getString("dividir_ou_mesclar"), options)
+        return showOptionDialog(options = options)
     }
 
     override fun smallFile(): Int {
@@ -102,6 +151,18 @@ class JOptionPaneUserNotifier : UserNotifier {
         JOptionPane.showMessageDialog(
             null, messages.getString("sem_espaco"), messages.getString("sem_espaco"), JOptionPane.WARNING_MESSAGE
         )
+    }
+
+    override fun codecSelection(availableCodecs: Array<String>): String {
+        return JOptionPane.showInputDialog(
+            null,
+            "${messages.getString("selecionar_codec")}",
+            "${messages.getString("selecao_de_codec")}",
+            JOptionPane.QUESTION_MESSAGE,
+            null,
+            availableCodecs,
+            availableCodecs[0]
+        ) as? String ?: "libx265"
     }
 
     override fun selectAudioStreams(
@@ -185,16 +246,109 @@ class JOptionPaneUserNotifier : UserNotifier {
         return selectedStreams
     }
 
-    override fun codecSelection(availableCodecs: Array<String>): String {
-        return JOptionPane.showInputDialog(
+    override fun adjustAudioStreams(
+        audioStreams: List<Map<String, String>>,
+    ): AudioAdjustmentData? {
+        val selectedStreams = mutableListOf<Map<String, String>>()
+
+        if (audioStreams.isEmpty()) {
+            showError(messages.getString("no_audio_streams_found"))
+            return null
+        }
+
+        val panel = JPanel().apply {
+            layout = BoxLayout(this, BoxLayout.Y_AXIS)
+            alignmentX = Component.LEFT_ALIGNMENT
+        }
+
+        val checkboxes = audioStreams.map { stream ->
+            val checkbox = createCheckbox(stream)
+            checkbox.alignmentX = Component.LEFT_ALIGNMENT
+            panel.add(checkbox)
+            checkbox
+        }
+
+        panel.maximumSize = panel.preferredSize
+
+        val adjustmentField = JTextField(10)
+        adjustmentField.maximumSize = adjustmentField.preferredSize
+
+        val adjustmentPanel = JPanel().apply {
+            layout = BoxLayout(this, BoxLayout.X_AXIS)
+            alignmentX = Component.LEFT_ALIGNMENT
+            add(JLabel(messages.getString("insira_o_valor")))
+            add(Box.createHorizontalStrut(5))
+            add(adjustmentField)
+        }
+
+        val advanceRadio = JRadioButton(messages.getString("adiantar"))
+        val delayRadio = JRadioButton(messages.getString("atrasar")).apply {
+            isSelected = true
+        }
+
+        ButtonGroup().apply {
+            add(advanceRadio)
+            add(delayRadio)
+        }
+
+        val radioPanel = JPanel().apply {
+            layout = BoxLayout(this, BoxLayout.X_AXIS)
+            alignmentX = Component.LEFT_ALIGNMENT
+            add(advanceRadio)
+            add(Box.createHorizontalStrut(10))
+            add(delayRadio)
+            maximumSize = preferredSize
+        }
+
+        val mainPanel = JPanel().apply {
+            layout = BoxLayout(this, BoxLayout.Y_AXIS)
+            add(panel)
+            add(Box.createVerticalStrut(10))
+            add(adjustmentPanel)
+            add(Box.createVerticalStrut(10))
+            add(radioPanel)
+
+            alignmentX = Component.LEFT_ALIGNMENT
+            maximumSize = preferredSize
+        }
+
+        val options = arrayOf(messages.getString("confirmar"), messages.getString("cancelar"))
+
+        val result = JOptionPane.showOptionDialog(
             null,
-            "${messages.getString("selecionar_codec")}",
-            "${messages.getString("selecao_de_codec")}",
-            JOptionPane.QUESTION_MESSAGE,
+            mainPanel,
+            messages.getString("ajustar_fluxos_de_audio"),
+            JOptionPane.DEFAULT_OPTION,
+            JOptionPane.PLAIN_MESSAGE,
             null,
-            availableCodecs,
-            availableCodecs[0]
-        ) as? String ?: "libx265"
+            options,
+            options[0]
+        )
+
+        if (result != JOptionPane.OK_OPTION) {
+            return null
+        }
+
+        checkboxes.forEachIndexed { index, checkbox ->
+            if (checkbox.isSelected) {
+                selectedStreams.add(audioStreams[index])
+            }
+        }
+
+        val adjustmentValue = adjustmentField.text.toDoubleOrNull()
+
+        if (adjustmentValue == null || adjustmentValue <= 0) {
+            showError(messages.getString("valor_valido"))
+            return adjustAudioStreams(audioStreams)
+        }
+
+        val isAdvance = advanceRadio.isSelected
+
+        return AudioAdjustmentData(
+            selectedStreams,
+            adjustmentValue,
+            isAdvance
+        )
     }
 
     private fun createCheckbox(stream: Map<String, String>): JCheckBox {
@@ -224,7 +378,7 @@ class JOptionPaneUserNotifier : UserNotifier {
         backButtonText: String? = null,
         backButtonAction: (() -> Unit)? = null,
         finishButtonText: String? = null,
-        finishButtonAction: (() -> Unit)? = null
+        finishButtonAction: (() -> Unit)? = null,
     ) {
         dialog.title = MessageFormat.format(title, file.name)
         panelHolder.removeAll()
