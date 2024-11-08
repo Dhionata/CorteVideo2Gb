@@ -1,8 +1,10 @@
 import data.Message
+import ffmpeg.FfmpegAudioAdjustment
 import ffmpeg.FfmpegJoin
 import ffmpeg.FfmpegProcessor
 import ffmpeg.FfmpegVideoSubtitle
 import ffprobe.FfprobeAudioMerger
+import interfaces.AudioAdjustment
 import interfaces.AudioMerger
 import interfaces.Join
 import interfaces.Processor
@@ -117,6 +119,23 @@ fun main() {
                             userNotifier.showInfo(messages.getString("legendas_adicionadas_sucesso"))
                         } catch (e: Exception) {
                             userNotifier.showError("${messages.getString("erro_adicionar_legendas")}\n${e.message}")
+                        }
+                    } else {
+                        userNotifier.noFreeSpace()
+                    }
+                }
+
+                4 -> {
+                    val selectedFile = fileSelector.selectVideoFiles(ignoreSize = true)
+                    val requiredSpace = selectedFile.size * 2
+
+                    if (requiredSpace < File("/").freeSpace) {
+                        val audioAdjustment: AudioAdjustment = FfmpegAudioAdjustment()
+
+                        try {
+                            audioAdjustment.audioAdjustment(selectedFile.first())
+                        } catch (e: Exception) {
+                            userNotifier.showError("${messages.getString("erro_ajustar_audio")}\n${e.message}")
                         }
                     } else {
                         userNotifier.noFreeSpace()
