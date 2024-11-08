@@ -40,9 +40,7 @@ class FfmpegAudioStreamToFlac(private val fileUtilities: FileUtilities = FileUti
                 "-compression_level",
                 "12",
                 flacFile.absolutePath
-            ).also {
-                logger.info("FFmpeg FLAC command: ${it.joinToString(" ")}")
-            }
+            )
 
             commandRunner.runCommand(command, streams.getDuration(inputFile))
 

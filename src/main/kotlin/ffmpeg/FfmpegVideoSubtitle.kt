@@ -17,7 +17,7 @@ class FfmpegVideoSubtitle(
     private val commandRunner: CommandRunner = CommandRunnerImp(),
     private val streams: Streams = FfprobeStreams(),
     private val fileUtilities: FileUtilities = FileUtilitiesDefault(),
-    private val codecs: Codecs = FfmpegVideoCodecs(),
+    private val codecs: Codecs = FfmpegCodecs(),
     private val userNotifier: UserNotifier = JOptionPaneUserNotifier(),
 ) : VideoSubtitle {
     private val logger = Logger.getLogger(this.javaClass.name)
@@ -49,9 +49,7 @@ class FfmpegVideoSubtitle(
             "-c:a",
             "copy",
             outputFile.absolutePath
-        ).also {
-            logger.info(it.toString())
-        }
+        )
 
         commandRunner.runCommand(command, streams.getDuration(videoFile))
     }

@@ -37,25 +37,21 @@ class FfprobeStreams : Streams {
 
         val exitCode = process.waitFor()
         logger.info("exitCode: $exitCode")
+
         if (exitCode != 0) {
             logger.info("${process.errorStream}")
             throw RuntimeException("FFprobe failed with exit code: $exitCode")
         }
 
         val jsonObject = JsonParser.parseString(jsonOutput).asJsonObject
-        val streamsArray = jsonObject.getAsJsonArray("streams")
-
         val streams = mutableListOf<Map<String, String>>()
-        for (streamElement in streamsArray) {
-            val stream = flattenJson(streamElement.asJsonObject)
+
+        jsonObject.getAsJsonArray("streams").forEach {
+            val stream = flattenJson(it.asJsonObject)
             streams.add(stream)
         }
 
         return streams
-    }
-
-    override fun getDuration(file: File): Double {
-        return getVideoStream(file)["duration"]?.toDoubleOrNull() ?: 0.0
     }
 
     override fun getAudioStreams(file: File): List<Map<String, String>> {
@@ -64,6 +60,10 @@ class FfprobeStreams : Streams {
 
     override fun getVideoStream(file: File): Map<String, String> {
         return getStreamsInfo(file).first { it["codec_type"] == "video" }
+    }
+
+    override fun getDuration(file: File): Double {
+        return getVideoStream(file)["duration"]?.toDoubleOrNull() ?: 0.0
     }
 
     override fun getVideoBitrate(file: File): Int {

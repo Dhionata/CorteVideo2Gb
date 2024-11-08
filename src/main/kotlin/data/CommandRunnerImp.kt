@@ -40,6 +40,7 @@ class CommandRunnerImp : CommandRunner {
                 if (totalDuration == 0.0 && line.contains("Duration:")) {
                     val durationRegex = """Duration:\s*([\d:.]+)""".toRegex()
                     val durationMatch = durationRegex.find(line)?.groupValues?.getOrNull(1)
+
                     if (durationMatch != null) {
                         totalDuration = segmentTimeCalculator.parseTimeToSeconds(durationMatch)
                         logger.info("Total Processing Duration: $totalDuration seconds")
@@ -49,7 +50,9 @@ class CommandRunnerImp : CommandRunner {
                 handleProgressUpdate(line, totalDuration, progressFrame, segmentTimeCalculator)
             }
             progressFrame.close()
+
             val exitCode = process.waitFor()
+
             if (exitCode != 0 && !progressFrame.userCancelled) {
                 logger.info("process.errorStream: ${process.errorStream}")
                 throw RuntimeException("Process failed with exit code: $exitCode")
@@ -59,7 +62,9 @@ class CommandRunnerImp : CommandRunner {
             process.inputStream.bufferedReader().use { reader ->
                 reader.lines().forEach { logger.info(it) }
             }
+
             val exitCode = process.waitFor()
+
             if (exitCode != 0) {
                 throw RuntimeException("Process failed with exit code: $exitCode")
             }
