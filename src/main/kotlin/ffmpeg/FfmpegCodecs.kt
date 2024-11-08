@@ -1,23 +1,20 @@
 package ffmpeg
 
 import interfaces.Codecs
-import java.io.BufferedReader
-import java.io.InputStreamReader
 import java.util.logging.Logger
 
-class FfmpegVideoCodecs : Codecs {
+class FfmpegCodecs : Codecs {
     private val logger = Logger.getLogger(this.javaClass.name)
 
     override fun getAvailableCodecs(): Array<String> {
         val availableEncoders = mutableListOf<String>()
-        try {
-            val process = ProcessBuilder("ffmpeg", "-encoders")
-                .redirectErrorStream(true)
-                .start()
 
-            BufferedReader(InputStreamReader(process.inputStream)).use { reader ->
+        try {
+            val process = ProcessBuilder("ffmpeg", "-encoders").redirectErrorStream(true).start()
+            process.inputStream.bufferedReader().use { reader ->
                 var line: String?
                 var inListSection = false
+
                 while (reader.readLine().also { line = it } != null) {
                     line = line?.trim() ?: continue
 
@@ -28,6 +25,7 @@ class FfmpegVideoCodecs : Codecs {
 
                     if (inListSection && line.isNotBlank()) {
                         val matchResult = Regex("""^[VASFSXBD\.]{6}\s+(\S+)""").find(line)
+
                         if (matchResult != null) {
                             val encoderName = matchResult.groupValues[1]
                             availableEncoders.add(encoderName)
@@ -35,6 +33,7 @@ class FfmpegVideoCodecs : Codecs {
                     }
                 }
             }
+            process.waitFor()
         } catch (e: Exception) {
             e.printStackTrace()
         }
