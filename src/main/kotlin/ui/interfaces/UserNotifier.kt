@@ -1,5 +1,6 @@
 package ui.interfaces
 
+import data.AudioAdjustmentData
 import java.io.File
 
 interface UserNotifier {
@@ -18,4 +19,7 @@ interface UserNotifier {
     fun smallFile(): Int
     fun noFreeSpace()
     fun codecSelection(availableCodecs: Array<String>): String
+    fun adjustAudioStreams(
+        audioStreams: List<Map<String, String>>
+    ): AudioAdjustmentData?
 }

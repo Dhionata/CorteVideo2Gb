@@ -57,4 +57,11 @@ class JOptionPaneUserNotifierTest {
             }
         }
     }
+
+    @Test
+    fun adjustAudioStreams() {
+        Assertions.assertDoesNotThrow {
+            jOptionPaneUserNotifier.adjustAudioStreams(listOf(mapOf(Pair("Test1", "Test2")), mapOf(Pair("Test3", "Test4"))))
+        }
+    }
 }
