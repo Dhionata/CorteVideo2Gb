@@ -15,11 +15,30 @@ import ui.interfaces.UserNotifier
 import ui.interfaces.VideoFileSelector
 import java.io.File
 import java.util.ResourceBundle
+import kotlin.system.exitProcess
 
 fun main() {
-    val fileSelector: VideoFileSelector = JFileChooserVideoFileSelector()
     val userNotifier: UserNotifier = JOptionPaneUserNotifier()
+
+    val exitCode = try {
+        ProcessBuilder("ffmpeg", "-version")
+            .redirectOutput(ProcessBuilder.Redirect.DISCARD)
+            .redirectError(ProcessBuilder.Redirect.DISCARD)
+            .start()
+            .waitFor()
+    } catch (e: Exception) {
+        userNotifier.showError("${e.message}")
+        -1
+    }
+
     val messages: ResourceBundle = Message().messages
+
+    if (exitCode != 0) {
+        userNotifier.showError(messages.getString("Ffmpeg_nao_instalado"))
+        exitProcess(-22)
+    }
+
+    val fileSelector: VideoFileSelector = JFileChooserVideoFileSelector()
 
     try {
         do {
