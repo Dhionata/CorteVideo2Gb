@@ -86,12 +86,12 @@ class FfmpegAudioAdjustment(
         command.add("-i")
         command.add(inputFile)
 
-        val videoStream = stream.getVideoStream(file)
-        if (videoStream.isEmpty()) {
+        val videoStream = stream.getVideoStream(file).ifEmpty {
             logger.warning("No video stream found in the file.")
             userNotifier.showError(messages.getString("nenhum_fluxo_de_video"))
             return
         }
+
         val videoStreamIndex = videoStream["index"] ?: ""
         if (videoStreamIndex.isNotEmpty()) {
             command.add("-map")
@@ -103,8 +103,7 @@ class FfmpegAudioAdjustment(
         val audioStreams = stream.getAudioStreams(file)
         val allAudioStreamIndexes = audioStreams.map { it["index"] ?: "" }
 
-        val nonAdjustedIndexes = allAudioStreamIndexes.filter { !selectedStreamIndexes.contains(it) }
-        nonAdjustedIndexes.forEach { index ->
+        allAudioStreamIndexes.filter { !selectedStreamIndexes.contains(it) }.forEach { index ->
             if (index.isNotEmpty()) {
                 command.add("-map")
                 command.add("0:$index")
