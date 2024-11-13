@@ -13,18 +13,30 @@ class FileUtilitiesDefault : FileUtilities {
 
     override fun generateUniqueFileName(file: File): File {
         var finalOutputFile = file
-        var counter = 1
 
-        if (!finalOutputFile.parentFile.canWrite()) {
-            finalOutputFile = File(Paths.get(System.getProperty("user.home"), "Videos").toString())
-            logger.info(
-                "Path to original file cannot be written, set it to ${finalOutputFile.parent}"
-            )
+        val parentFile = finalOutputFile.parentFile
+
+        if (!parentFile.canWrite()) {
+            val homeVideosDir = File(Paths.get(System.getProperty("user.home"), "Videos").toString())
+            finalOutputFile = File(homeVideosDir, finalOutputFile.name)
+            logger.info("Path to original file cannot be written, it will set to ${finalOutputFile.parent}")
         }
 
+        var baseName = finalOutputFile.nameWithoutExtension
+        var counter = 1
+
+        val regex = "(.*)_([0-9]+)$".toRegex()
+        val matchResult = regex.matchEntire(baseName)
+        if (matchResult != null) {
+            baseName = matchResult.groupValues[1]
+            counter = matchResult.groupValues[2].toInt() + 1
+        }
+
+        val extension = finalOutputFile.extension
+
         while (finalOutputFile.exists()) {
-            val name = "${finalOutputFile.nameWithoutExtension}_$counter"
-            finalOutputFile = File(finalOutputFile.parentFile, "$name.${finalOutputFile.extension}")
+            val name = "${baseName}_$counter"
+            finalOutputFile = File(finalOutputFile.parentFile, "$name.$extension")
             counter++
         }
 
@@ -33,10 +45,8 @@ class FileUtilitiesDefault : FileUtilities {
     }
 
     override fun clearDirectory(dir: File) {
-        dir.listFiles()?.forEach {
-            it.delete()
-            logger.info("Deleted ${it.name}")
-        }
+        dir.deleteRecursively()
+        logger.info("Deleted ${dir.name}")
     }
 
     override fun openOnExit(file: File) {
