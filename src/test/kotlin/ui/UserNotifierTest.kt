@@ -7,43 +7,43 @@ import org.junit.jupiter.api.Test
 import ui.interfaces.ProgressFrame
 import ui.interfaces.UserNotifier
 
-class JOptionPaneUserNotifierTest {
-    private val jOptionPaneUserNotifier: UserNotifier = JOptionPaneUserNotifier()
+class UserNotifierTest {
+    private val userNotifier: UserNotifier = JOptionPaneUserNotifier()
     private val message = "test"
 
     @Test
     fun showError() {
-        Assertions.assertDoesNotThrow { jOptionPaneUserNotifier.showError(message) }
+        Assertions.assertDoesNotThrow { userNotifier.showError(message) }
     }
 
     @Test
     fun showWarning() {
-        Assertions.assertDoesNotThrow { jOptionPaneUserNotifier.showWarning(message) }
+        Assertions.assertDoesNotThrow { userNotifier.showWarning(message) }
     }
 
     @Test
     fun showInfo() {
-        Assertions.assertDoesNotThrow { jOptionPaneUserNotifier.showInfo(message) }
+        Assertions.assertDoesNotThrow { userNotifier.showInfo(message) }
     }
 
     @Test
     fun again() {
-        Assertions.assertDoesNotThrow { jOptionPaneUserNotifier.again() }
+        Assertions.assertDoesNotThrow { userNotifier.again() }
     }
 
     @Test
     fun smallFile() {
-        Assertions.assertDoesNotThrow { jOptionPaneUserNotifier.smallFile() }
+        Assertions.assertDoesNotThrow { userNotifier.smallFile() }
     }
 
     @Test
     fun noFreeSpace() {
-        Assertions.assertDoesNotThrow { jOptionPaneUserNotifier.noFreeSpace() }
+        Assertions.assertDoesNotThrow { userNotifier.noFreeSpace() }
     }
 
     @Test
     fun option() {
-        Assertions.assertDoesNotThrow { jOptionPaneUserNotifier.option() }
+        Assertions.assertDoesNotThrow { userNotifier.option() }
     }
 
     @Test
@@ -61,7 +61,7 @@ class JOptionPaneUserNotifierTest {
     @Test
     fun adjustAudioStreams() {
         Assertions.assertDoesNotThrow {
-            jOptionPaneUserNotifier.adjustAudioStreams(listOf(mapOf(Pair("Test1", "Test2")), mapOf(Pair("Test3", "Test4"))))
+            userNotifier.adjustAudioStreams(listOf(mapOf(Pair("Test1", "Test2")), mapOf(Pair("Test3", "Test4"))))
         }
     }
 }

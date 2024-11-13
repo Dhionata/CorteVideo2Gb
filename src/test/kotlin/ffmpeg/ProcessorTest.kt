@@ -5,7 +5,7 @@ import org.junit.jupiter.api.Assertions
 import org.junit.jupiter.api.Test
 import java.io.File
 
-class FfmpegProcessorTest {
+class ProcessorTest {
     private val file: File = TODO("Implement Yours")
     private val ffmpegProcessor: Processor = FfmpegProcessor()
 

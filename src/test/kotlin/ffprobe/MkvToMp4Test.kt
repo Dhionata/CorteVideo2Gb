@@ -1,16 +1,18 @@
 package ffprobe
 
+import interfaces.MkvToMp4
 import org.junit.jupiter.api.Assertions
 import org.junit.jupiter.api.Test
 import java.io.File
 
-class FfprobeMkvToMp4Test {
+class MkvToMp4Test {
     private val file: File = TODO("Implement your")
+    private val mkvToMp4: MkvToMp4 = FfprobeMkvToMp4()
 
     @Test
     fun convertToMp4() {
         Assertions.assertDoesNotThrow {
-            FfprobeMkvToMp4().convertToMp4(file)
+            mkvToMp4.convertToMp4(file)
         }
     }
 }
