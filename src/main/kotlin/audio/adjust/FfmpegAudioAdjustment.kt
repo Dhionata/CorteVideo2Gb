@@ -75,7 +75,8 @@ class FfmpegAudioAdjustment(
 
         val videoStream = stream.getVideoStream(file)
 
-        val videoStreamIndex = videoStream["index"] ?: ""
+        val videoStreamIndex = videoStream["index"] ?: videoStream["@typeorder"] ?: ""
+
         if (videoStreamIndex.isNotEmpty()) {
             command.add("-map")
             command.add("0:$videoStreamIndex")
@@ -83,7 +84,7 @@ class FfmpegAudioAdjustment(
             logger.warning("Video stream index is empty.")
         }
 
-        val allAudioStreamIndexes = stream.getAudioStreams(file).mapNotNull { it["index"] }
+        val allAudioStreamIndexes = stream.getAudioStreams(file).mapNotNull { it["index"] ?: it["@typeorder"] }
 
         allAudioStreamIndexes.filter { !selectedStreamIndexes.contains(it) }.forEach { index ->
             if (index.isNotEmpty()) {

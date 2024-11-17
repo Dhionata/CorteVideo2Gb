@@ -15,7 +15,7 @@ class StreamSelector(private val streamsSet: Set<Streams>) {
         val streamsWithUnknownCounts = streamsSet.map { streamsImpl ->
             val totalUnknowns = files.sumOf { file ->
                 streamsImpl.getAudioStreams(file).sumOf { streamMap ->
-                    SimplifiedAudioStream().defaultSelectedStream(streamMap).unknownCount
+                    SimplifiedAudioStream(streamMap).unknownOrNullCount
                 }
             }
             Pair(streamsImpl, totalUnknowns)
@@ -28,8 +28,8 @@ class StreamSelector(private val streamsSet: Set<Streams>) {
             val preferredStream = candidateStreams.find { streamsImpl ->
                 files.any { file ->
                     streamsImpl.getAudioStreams(file).any {
-                        val simplified = SimplifiedAudioStream().defaultSelectedStream(it)
-                        simplified.title != null && simplified.title.isNotBlank()
+                        val simplified = SimplifiedAudioStream(it)
+                        simplified.title != null && simplified.title!!.isNotBlank()
                     }
                 }
             }

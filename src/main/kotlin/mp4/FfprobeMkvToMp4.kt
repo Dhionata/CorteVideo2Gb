@@ -4,6 +4,7 @@ import audio.flac.AudioStreamToFlac
 import data.command.CommandRunner
 import data.fileUtilities.FileUtilities
 import data.fileUtilities.FileUtilitiesDefault
+import data.streams.SimplifiedAudioStream
 import data.streams.Streams
 import video.codecs.VideoCodec
 import java.io.File
@@ -77,21 +78,22 @@ class FfprobeMkvToMp4 : MkvToMp4 {
         val audioStreams = streams.getAudioStreams(inputFile)
 
         audioStreams.forEachIndexed { index, stream ->
-            val unsupportedIndex = unsupportedStreams.indexOfFirst { it.second["index"] == stream["index"] }
+            val unsupportedIndex = unsupportedStreams.indexOfFirst { it.second["index"] == stream["index"] || it.second["@typeorder"] == stream["@typeorder"] }
+
             ffmpegCommand.add("-map")
+
             if (unsupportedIndex != -1) {
                 ffmpegCommand.add("${unsupportedIndex + 1}:permissions")
             } else {
-                ffmpegCommand.add("0:${stream["index"]}")
+                ffmpegCommand.add("0:${stream["index"] ?: stream["@typeorder"]}")
             }
 
-            val language = stream["tags.language"] ?: ""
-            val title = stream["tags.title"] ?: ""
+            val simplifiedAudioStream = SimplifiedAudioStream(stream)
 
             ffmpegCommand.add("-metadata:s:a:$index")
-            ffmpegCommand.add("language=$language")
+            ffmpegCommand.add("language=${simplifiedAudioStream.language}")
             ffmpegCommand.add("-metadata:s:a:$index")
-            ffmpegCommand.add("title=$title")
+            ffmpegCommand.add("title=${simplifiedAudioStream.title}")
         }
 
         ffmpegCommand.add("-c:v")
