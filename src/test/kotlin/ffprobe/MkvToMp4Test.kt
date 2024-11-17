@@ -1,6 +1,7 @@
 package ffprobe
 
-import interfaces.MkvToMp4
+import mp4.FfprobeMkvToMp4
+import mp4.MkvToMp4
 import org.junit.jupiter.api.Assertions
 import org.junit.jupiter.api.Test
 import java.io.File

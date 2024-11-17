@@ -1,18 +1,19 @@
 package ffmpeg
 
-import interfaces.Processor
+import cut.Cutter
+import cut.FfmpegCutter
 import org.junit.jupiter.api.Assertions
 import org.junit.jupiter.api.Test
 import java.io.File
 
 class ProcessorTest {
     private val file: File = TODO("Implement Yours")
-    private val ffmpegProcessor: Processor = FfmpegProcessor()
+    private val ffmpegCutter: Cutter = FfmpegCutter()
 
     @Test
     fun process() {
         Assertions.assertDoesNotThrow {
-            ffmpegProcessor.processVideo(file)
+            ffmpegCutter.cut(file)
         }
     }
 }

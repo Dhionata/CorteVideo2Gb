@@ -1,11 +1,10 @@
 package ui
 
 import data.Message
-import interfaces.Progress
 import org.junit.jupiter.api.Assertions
 import org.junit.jupiter.api.Test
-import ui.interfaces.ProgressFrame
-import ui.interfaces.UserNotifier
+import ui.progress.Progress
+import ui.progress.ProgressFrame
 
 class UserNotifierTest {
     private val userNotifier: UserNotifier = JOptionPaneUserNotifier()

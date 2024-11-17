@@ -1,52 +1,37 @@
+import audio.adjust.AudioAdjustment
+import audio.adjust.FfmpegAudioAdjustment
+import cut.Cutter
+import cut.FfmpegCutter
 import data.Message
-import ffmpeg.FfmpegAudioAdjustment
-import ffmpeg.FfmpegJoin
-import ffmpeg.FfmpegProcessor
-import ffmpeg.FfmpegVideoSubtitle
-import ffprobe.FfprobeAudioMerger
-import interfaces.AudioAdjustment
-import interfaces.AudioMerger
-import interfaces.Join
-import interfaces.Processor
-import interfaces.VideoSubtitle
-import ui.JFileChooserVideoFileSelector
+import dependencies.manager.DependencyManager
+import join.FfmpegJoin
+import join.Join
+import merge.AudioMerger
+import merge.FfprobeAudioMerger
 import ui.JOptionPaneUserNotifier
-import ui.interfaces.UserNotifier
-import ui.interfaces.VideoFileSelector
+import ui.UserNotifier
+import ui.fileSelector.JFileChooserVideoFileSelector
+import ui.fileSelector.VideoFileSelector
+import video.subtitle.FfmpegVideoSubtitle
+import video.subtitle.VideoSubtitle
 import java.io.File
-import java.util.ResourceBundle
-import kotlin.system.exitProcess
+import java.util.*
 
 fun main() {
     val userNotifier: UserNotifier = JOptionPaneUserNotifier()
-
-    val exitCode = try {
-        ProcessBuilder("ffmpeg", "-version")
-            .redirectOutput(ProcessBuilder.Redirect.DISCARD)
-            .redirectError(ProcessBuilder.Redirect.DISCARD)
-            .start()
-            .waitFor()
-    } catch (e: Exception) {
-        userNotifier.showError("${e.message}")
-        -1
-    }
-
     val messages: ResourceBundle = Message().messages
 
-    if (exitCode != 0) {
-        userNotifier.showError(messages.getString("Ffmpeg_nao_instalado"))
-        exitProcess(-22)
-    }
-
-    val fileSelector: VideoFileSelector = JFileChooserVideoFileSelector()
-
     try {
+        DependencyManager().checkAndInstallDependencies()
+
+        val fileSelector: VideoFileSelector = JFileChooserVideoFileSelector()
+
         do {
             val option = userNotifier.option()
 
             when (option) {
                 0 -> {
-                    val processor: Processor = FfmpegProcessor()
+                    val cutter: Cutter = FfmpegCutter()
 
                     val selectedFiles = fileSelector.selectVideoFiles(true)
 
@@ -55,12 +40,12 @@ fun main() {
                     if (requiredSpace < File("/").freeSpace) {
                         selectedFiles.forEach { file ->
                             try {
-                                processor.processVideo(file)
+                                cutter.cut(file)
+                                userNotifier.showInfo(messages.getString("corte_concluido"))
                             } catch (e: Exception) {
                                 userNotifier.showError("${messages.getString("erro_processar_arquivo")}\n${e.message}")
                             }
                         }
-                        userNotifier.showInfo(messages.getString("corte_concluido"))
                     } else {
                         userNotifier.showWarning(messages.getString("sem_espaco_livre"))
                     }
@@ -69,8 +54,8 @@ fun main() {
                 1 -> {
                     val audioMerger: AudioMerger = FfprobeAudioMerger()
 
-                    val selectedFile1 = fileSelector.selectVideoFiles()
-                    val selectedFile2 = fileSelector.selectVideoFiles()
+                    val selectedFile1 = fileSelector.selectVideoFiles(ignoreSize = true)
+                    val selectedFile2 = fileSelector.selectVideoFiles(ignoreSize = true)
 
                     val requiredSpace = (selectedFile1.sumOf { it.length() } + selectedFile2.sumOf { it.length() })
 
@@ -79,12 +64,12 @@ fun main() {
                             selectedFile2.forEach { file2 ->
                                 try {
                                     audioMerger.merge(file1, file2)
+                                    userNotifier.showInfo(messages.getString("mesclagem_concluida"))
                                 } catch (e: Exception) {
                                     userNotifier.showError("${messages.getString("erro_mesclar_arquivos")}\n${e.message}")
                                 }
                             }
                         }
-                        userNotifier.showInfo(messages.getString("mesclagem_concluida"))
                     } else {
                         userNotifier.noFreeSpace()
                     }
@@ -125,14 +110,13 @@ fun main() {
                                     val videoFile = if (selectedFiles.first().extension.lowercase() != "srt") selectedFiles.first() else file2
                                     val subtitleFile = if (file2.extension.lowercase() == "srt") file2 else selectedFiles.first()
 
-                                    videoSubtitle.buildAndRunCommand(videoFile, subtitleFile)
+                                    videoSubtitle.hardSubtitles(videoFile, subtitleFile)
                                 }
 
                                 else -> {
-                                    videoSubtitle.buildAndRunCommand(
+                                    videoSubtitle.hardSubtitles(
                                         selectedFiles.first { it.extension.lowercase() != "srt" },
-                                        selectedFiles.first { it.extension.lowercase() == "srt" }
-                                    )
+                                        selectedFiles.first { it.extension.lowercase() == "srt" })
                                 }
                             }
                             userNotifier.showInfo(messages.getString("legendas_adicionadas_sucesso"))
@@ -152,7 +136,8 @@ fun main() {
                         val audioAdjustment: AudioAdjustment = FfmpegAudioAdjustment()
 
                         try {
-                            audioAdjustment.audioAdjustment(selectedFile.first())
+                            audioAdjustment.adjustAudio(selectedFile.first())
+                            userNotifier.showInfo(messages.getString("audio_ajustado_sucesso"))
                         } catch (e: Exception) {
                             userNotifier.showError("${messages.getString("erro_ajustar_audio")}\n${e.message}")
                         }

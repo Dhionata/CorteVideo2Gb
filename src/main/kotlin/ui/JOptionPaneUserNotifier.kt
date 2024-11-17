@@ -1,8 +1,8 @@
 package ui
 
-import data.AudioAdjustmentData
+import audio.adjust.AudioAdjustmentData
 import data.Message
-import ui.interfaces.UserNotifier
+import data.streams.SimplifiedAudioStream
 import java.awt.BorderLayout
 import java.awt.Component
 import java.awt.Dimension
@@ -65,8 +65,15 @@ class JOptionPaneUserNotifier : UserNotifier {
     }
 
     private fun showOptionDialog(message: String? = "", options: Array<String>): Int {
+        // Cria uma JFrame temporária para servir como proprietário do JDialog
+        val ownerFrame = JFrame()
+        ownerFrame.defaultCloseOperation = JFrame.DISPOSE_ON_CLOSE
+        ownerFrame.setSize(0, 0) // Define um tamanho mínimo
+        ownerFrame.isUndecorated = true // Remove bordas e decoração
+        ownerFrame.isVisible = true // Torna a JFrame visível para aparecer na barra de tarefas
+
         var selectedOptionIndex = -1
-        val dialog = JDialog(null as JFrame?, messages.getString("opcoes"), true)
+        val dialog = JDialog(ownerFrame, messages.getString("opcoes"), true)
 
         val panel = JPanel()
         panel.layout = BoxLayout(panel, BoxLayout.Y_AXIS)
@@ -114,6 +121,7 @@ class JOptionPaneUserNotifier : UserNotifier {
         dialog.setLocationRelativeTo(null)
 
         dialog.defaultCloseOperation = JDialog.DO_NOTHING_ON_CLOSE
+
         dialog.addWindowListener(object : WindowAdapter() {
             override fun windowClosing(e: WindowEvent?) {
                 exitProcess(0)
@@ -122,22 +130,16 @@ class JOptionPaneUserNotifier : UserNotifier {
 
         dialog.isVisible = true
 
-        logger.info(
-            "Chosen option: ${
-                if (selectedOptionIndex in options.indices) options[selectedOptionIndex] else "X"
-            }"
-        )
+        logger.info("Chosen option: ${if (selectedOptionIndex in options.indices) options[selectedOptionIndex] else "X"}")
+
+        ownerFrame.dispose()
 
         return selectedOptionIndex
     }
 
     override fun option(): Int {
         val options = arrayOf(
-            messages.getString("dividir"),
-            messages.getString("mesclar"),
-            messages.getString("unir"),
-            messages.getString("legenda"),
-            messages.getString("atrasar/adiantar")
+            messages.getString("dividir"), messages.getString("mesclar"), messages.getString("unir"), messages.getString("legenda"), messages.getString("atrasar/adiantar")
         )
         return showOptionDialog(options = options)
     }
@@ -155,13 +157,7 @@ class JOptionPaneUserNotifier : UserNotifier {
 
     override fun codecSelection(availableCodecs: Array<String>): String {
         return JOptionPane.showInputDialog(
-            null,
-            "${messages.getString("selecionar_codec")}",
-            "${messages.getString("selecao_de_codec")}",
-            JOptionPane.QUESTION_MESSAGE,
-            null,
-            availableCodecs,
-            availableCodecs[0]
+            null, "${messages.getString("selecionar_codec")}", "${messages.getString("selecao_de_codec")}", JOptionPane.QUESTION_MESSAGE, null, availableCodecs, availableCodecs[0]
         ) as? String ?: "libx265"
     }
 
@@ -209,14 +205,10 @@ class JOptionPaneUserNotifier : UserNotifier {
         dialog.add(panelHolder, BorderLayout.CENTER)
 
         fun showFirstPanel() {
-            showPanel(dialog,
-                panelHolder,
-                panel1,
-                file1,
-                messages.getString("selecione_streams_audio"),
-                nextButtonText = messages.getString("avancar"),
-                nextButtonAction = {
-                    showPanel(dialog,
+            showPanel(
+                dialog, panelHolder, panel1, file1, messages.getString("selecione_streams_audio"), nextButtonText = messages.getString("avancar"), nextButtonAction = {
+                    showPanel(
+                        dialog,
                         panelHolder,
                         panel2,
                         file2,
@@ -315,14 +307,7 @@ class JOptionPaneUserNotifier : UserNotifier {
         val options = arrayOf(messages.getString("confirmar"), messages.getString("cancelar"))
 
         val result = JOptionPane.showOptionDialog(
-            null,
-            mainPanel,
-            messages.getString("ajustar_fluxos_de_audio"),
-            JOptionPane.DEFAULT_OPTION,
-            JOptionPane.PLAIN_MESSAGE,
-            null,
-            options,
-            options[0]
+            null, mainPanel, messages.getString("ajustar_fluxos_de_audio"), JOptionPane.DEFAULT_OPTION, JOptionPane.PLAIN_MESSAGE, null, options, options[0]
         )
 
         if (result != JOptionPane.OK_OPTION) {
@@ -345,26 +330,37 @@ class JOptionPaneUserNotifier : UserNotifier {
         val isAdvance = advanceRadio.isSelected
 
         return AudioAdjustmentData(
-            selectedStreams,
-            adjustmentValue,
-            isAdvance
+            selectedStreams, adjustmentValue, isAdvance
         )
     }
 
-    private fun createCheckbox(stream: Map<String, String>): JCheckBox {
-        val language = stream["language"] ?: stream["tags.language"] ?: "Unknown"
-        val codec = stream["codec_name"] ?: "Unknown"
-        val sampleRate = stream["sample_rate"] ?: "Unknown"
-        val channels = stream["channels"] ?: "Unknown"
-        val bitrate = stream["bit_rate"] ?: stream["tags.BPS"] ?: stream["tags.BPS-eng"] ?: "Unknown"
+    override fun confirmation(message: String): Boolean {
+        val result = JOptionPane.showConfirmDialog(null, message, messages.getString("deseja_instalar"), JOptionPane.YES_NO_OPTION)
 
-        val checkboxText =
-            "${messages.getString("idioma")}: $language | " +
-                    "${messages.getString("codec")}: $codec | " +
-                    "${messages.getString("taxa_amostragem")}: $sampleRate Hz | " +
-                    "${messages.getString("canais")}: $channels | " +
-                    "${messages.getString("taxa_bits")}: $bitrate"
-        return JCheckBox("Stream ${stream["index"]} - $checkboxText").also { logger.info("createCheckbox\n$it") }
+        if (result == JOptionPane.CLOSED_OPTION) {
+            exitProcess(0)
+        }
+
+        return result == JOptionPane.YES_OPTION
+    }
+
+    private fun createCheckbox(streamMap: Map<String, String>): JCheckBox {
+        val simplifiedAudioStream = SimplifiedAudioStream().defaultSelectedStream(streamMap)
+        val intBitrate = simplifiedAudioStream.bitrate.toIntOrNull()
+        val formatedBitRate = if (intBitrate != null && intBitrate > 10000) intBitrate.div(1000).toString() else simplifiedAudioStream.bitrate
+
+        val checkboxText = "${
+            if (simplifiedAudioStream.language == "Unknown") {
+                "${messages.getString("titulo")}: ${simplifiedAudioStream.title}"
+            } else {
+                "${messages.getString("idioma")}: ${simplifiedAudioStream.language}"
+            }
+        } |" + " ${messages.getString("codec")}: ${simplifiedAudioStream.codec} |" +
+                " ${messages.getString("taxa_amostragem")}: ${simplifiedAudioStream.sampleRate} Hz |" +
+                " ${messages.getString("canais")}: ${simplifiedAudioStream.channels} |" +
+                " ${messages.getString("taxa_bits")}: ${formatedBitRate}kbps"
+
+        return JCheckBox("Stream ${simplifiedAudioStream.index} - $checkboxText").also { logger.info("createCheckbox\n$it") }
     }
 
     private fun showPanel(

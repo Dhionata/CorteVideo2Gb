@@ -1,5 +1,5 @@
-import ffprobe.FfprobeAudioMerger
-import interfaces.AudioMerger
+import merge.AudioMerger
+import merge.FfprobeAudioMerger
 import org.junit.jupiter.api.Assertions
 import org.junit.jupiter.api.Test
 import java.io.File

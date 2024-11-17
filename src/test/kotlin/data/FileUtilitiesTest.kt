@@ -1,6 +1,7 @@
 package data
 
-import interfaces.FileUtilities
+import data.fileUtilities.FileUtilities
+import data.fileUtilities.FileUtilitiesDefault
 import org.junit.jupiter.api.Assertions
 import java.io.File
 import java.nio.file.Files
