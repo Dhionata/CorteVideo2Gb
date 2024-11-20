@@ -10,7 +10,7 @@ import video.codecs.FfmpegVideoCodec
 import video.codecs.VideoCodec
 import java.io.File
 
-interface MkvToMp4 {
+interface ConverterMp4 {
     fun convertToMp4(
         inputFile: File,
         commandRunner: CommandRunner = CommandRunnerImp(),

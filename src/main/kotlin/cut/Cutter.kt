@@ -4,8 +4,8 @@ import data.bitrate.BitRateCalculator
 import data.bitrate.FfprobeBitrateCalculator
 import data.segment.DefaultSegmentTimeCalculator
 import data.segment.SegmentTimeCalculator
-import mp4.FfprobeMkvToMp4
-import mp4.MkvToMp4
+import mp4.ConverterMp4
+import mp4.FfprobeConverterMp4
 import java.io.File
 
 interface Cutter {
@@ -13,6 +13,6 @@ interface Cutter {
         selectedFile: File,
         bitRateCalculator: BitRateCalculator = FfprobeBitrateCalculator(),
         segmentTimeCalculator: SegmentTimeCalculator = DefaultSegmentTimeCalculator(),
-        mkvToMp4: MkvToMp4 = FfprobeMkvToMp4(),
+        converterMp4: ConverterMp4 = FfprobeConverterMp4(),
     )
 }

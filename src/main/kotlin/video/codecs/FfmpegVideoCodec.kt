@@ -5,21 +5,25 @@ import data.command.CommandRunnerImp
 import data.fileUtilities.FileUtilities
 import data.fileUtilities.FileUtilitiesDefault
 import data.streams.FfprobeStreams
+import data.streams.MediainfoStreams
+import data.streams.SimplifiedAudioStream
 import data.streams.Streams
+import data.streams.StreamsSelector
 import ui.JOptionPaneUserNotifier
 import ui.UserNotifier
 import java.io.File
 
 class FfmpegVideoCodec(
     private val commandRunner: CommandRunner = CommandRunnerImp(),
-    private val streams: Streams = FfprobeStreams(),
+    private val streams: Set<Streams> = setOf<Streams>(FfprobeStreams(), MediainfoStreams()),
     private val fileUtilities: FileUtilities = FileUtilitiesDefault(),
     private val codecs: Codecs = FfmpegCodecs(),
     private val userNotifier: UserNotifier = JOptionPaneUserNotifier(),
 ) : VideoCodec {
 
     override fun reencode(videoFile: File, flacFiles: List<File>): File {
-        val videoBitrate = streams.getVideoBitRate(videoFile)
+        val selectedStreams = StreamsSelector(streams).whichStreams(listOf(videoFile))
+        val videoBitrate = selectedStreams.getVideoBitRate(videoFile)
         val availableCodecs = codecs.getAvailableCodecs()
         val selectedCodec = userNotifier.codecSelection(availableCodecs)
 
@@ -27,48 +31,55 @@ class FfmpegVideoCodec(
             File(videoFile.parentFile, "${videoFile.nameWithoutExtension}_processed.mp4")
         ).also { it.deleteOnExit() }
 
-        val audioStreams = streams.getAudioStreams(videoFile)
+        val allAudioStreams = selectedStreams.getAudioStreams(videoFile)
+        val unsupportedAudioStreams = selectedStreams.getUnsupportedAudioStreams(videoFile)
 
-        val command = buildList<String> {
-            add("ffmpeg")
-            add("-i")
-            add(videoFile.absolutePath)
+        val streamIndexToFlacFileIndex = unsupportedAudioStreams.mapIndexed { index, (streamIndex, _) ->
+            streamIndex to (index + 1)
+        }.toMap()
 
-            flacFiles.forEach { addAll(listOf("-i", it.absolutePath)) }
+        val command = mutableListOf<String>()
+        command.add("ffmpeg")
+        command.add("-i")
+        command.add(videoFile.absolutePath)
 
-            add("-map")
-            add("0:v")
+        flacFiles.forEach { command.addAll(listOf("-i", it.absolutePath)) }
 
-            audioStreams.forEachIndexed { index, stream ->
-                val inputIndex = if (index < flacFiles.size) index + 1 else 0
-                val streamSpecifier = if (inputIndex == 0) "0:${stream["index"]}" else "${inputIndex}:permissions"
-                addAll(listOf("-map", streamSpecifier))
+        command.add("-map")
+        command.add("0:v")
 
-                listOf(
-                    "language=${stream["tags.language"] ?: ""}",
-                    "title=${stream["tags.title"] ?: ""}"
-                ).forEach { metadata ->
-                    addAll(listOf("-metadata:s:permissions:$index", metadata))
-                }
+        allAudioStreams.forEachIndexed { outputAudioIndex, stream ->
+            val simplifiedAudioStream = SimplifiedAudioStream(stream)
+            val streamIndex = simplifiedAudioStream.index?.toIntOrNull() ?: error("Audio stream index not found")
+            val inputSpecifier = if (streamIndexToFlacFileIndex.containsKey(streamIndex)) {
+                val inputIndex = streamIndexToFlacFileIndex[streamIndex]!!
+                "$inputIndex:a:0"
+            } else {
+                "0:$streamIndex"
             }
-
-            addAll(
-                listOf(
-                    "-c:v", selectedCodec,
-                    "-b:v", "$videoBitrate",
-                    "-preset", "slow"
-                )
-            )
-
-            audioStreams.indices.forEach { index ->
-                addAll(listOf("-c:permissions:$index", "copy"))
-            }
-
-            add("-sn")
-            add(outputFile.absolutePath)
+            command.add("-map")
+            command.add(inputSpecifier)
         }
 
-        commandRunner.runCommand(command.toTypedArray(), streams.getDuration(videoFile))
+        command.add("-c:v")
+        command.add(selectedCodec)
+        command.add("-b:v")
+        command.add("$videoBitrate")
+        command.add("-preset")
+        command.add("slow")
+
+        allAudioStreams.forEachIndexed { index, _ ->
+            command.add("-c:a:$index")
+            command.add("copy")
+        }
+
+        command.add("-map_metadata")
+        command.add("0")
+
+        command.add("-sn")
+        command.add(outputFile.absolutePath)
+
+        commandRunner.runCommand(command.toTypedArray(), selectedStreams.getDuration(videoFile))
         return outputFile
     }
 }

@@ -3,6 +3,7 @@ package audio.flac
 import data.command.CommandRunner
 import data.fileUtilities.FileUtilities
 import data.fileUtilities.FileUtilitiesDefault
+import data.streams.SimplifiedAudioStream
 import data.streams.Streams
 import java.io.File
 import java.util.logging.Logger
@@ -16,8 +17,9 @@ class FfmpegAudioStreamToFlac(private val fileUtilities: FileUtilities = FileUti
 
         unsupportedStreams.forEachIndexed { index, (streamIndex, streamMap) ->
             logger.info("Audio stream don't supported!\nStreamMap:\n$streamMap")
+            val simplifiedAudioStream = SimplifiedAudioStream(streamMap)
 
-            val bitRate = streamMap["bit_rate"]?.toString()?.toLongOrNull() ?: 0L
+            val bitRate = simplifiedAudioStream.bitrate?.toLongOrNull() ?: 0L
             val originalSize = bitRate * streams.getDuration(inputFile)
 
             logger.info("Original stream size: $originalSize")
@@ -34,8 +36,8 @@ class FfmpegAudioStreamToFlac(private val fileUtilities: FileUtilities = FileUti
                 inputFile.absolutePath,
                 "-map",
                 "0:$streamIndex",
-                "-c:permissions",
-                "audio/flac",
+                "-c:a",
+                "flac",
                 "-compression_level",
                 "12",
                 flacFile.absolutePath

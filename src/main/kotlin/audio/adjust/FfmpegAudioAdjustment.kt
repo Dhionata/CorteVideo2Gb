@@ -6,7 +6,11 @@ import data.command.CommandRunnerImp
 import data.fileUtilities.FileUtilities
 import data.fileUtilities.FileUtilitiesDefault
 import data.streams.FfprobeStreams
+import data.streams.MediainfoStreams
 import data.streams.Streams
+import data.streams.StreamsSelector
+import mp4.ConverterMp4
+import mp4.FfprobeConverterMp4
 import ui.JOptionPaneUserNotifier
 import ui.UserNotifier
 import java.io.File
@@ -16,14 +20,19 @@ import java.util.logging.Logger
 class FfmpegAudioAdjustment(
     private val userNotifier: UserNotifier = JOptionPaneUserNotifier(),
     private val messages: ResourceBundle = Message().messages,
-    private val stream: Streams = FfprobeStreams(),
+    private val streams: Set<Streams> = setOf<Streams>(FfprobeStreams(), MediainfoStreams()),
     private val commandRunner: CommandRunner = CommandRunnerImp(),
     private val fileUtilities: FileUtilities = FileUtilitiesDefault(),
+    private val converterMp4: ConverterMp4 = FfprobeConverterMp4(),
 ) : AudioAdjustment {
     private val logger = Logger.getLogger(this.javaClass.name)
 
     override fun adjustAudio(file: File) {
-        val audioStreams = stream.getAudioStreams(file).ifEmpty {
+        val mp4File = converterMp4.convertToMp4(file)
+
+        val streamsSelected = StreamsSelector(streams).whichStreams(listOf(mp4File))
+
+        val audioStreams = streamsSelected.getAudioStreams(mp4File).ifEmpty {
             userNotifier.showError(messages.getString("nenhum_fluxo_de_audio"))
             return
         }
@@ -35,24 +44,21 @@ class FfmpegAudioAdjustment(
             return
         }
 
-        val (selectedStreams, adjustmentValue, isAdvance) = adjustmentData
-
-        if (selectedStreams.isEmpty()) {
+        if (adjustmentData.selectedStreams.isEmpty()) {
             userNotifier.showWarning(messages.getString("nenhum_audio_selecionado"))
             return
         }
 
-        executeAdjustment(stream, selectedStreams, adjustmentValue, isAdvance, file)
+        executeAdjustment(streamsSelected, adjustmentData, mp4File)
     }
 
     private fun executeAdjustment(
-        stream: Streams,
-        selectedStreams: List<Map<String, String>>,
-        adjustmentValue: Double,
-        isAdvance: Boolean,
+        streamsSelected: Streams,
+        adjustmentData: AudioAdjustmentData,
         file: File,
     ) {
-        val selectedStreamIndexes = selectedStreams.mapNotNull { it["index"] }
+        val selectedStreamIndexes = adjustmentData.selectedStreams.mapNotNull { it["index"] ?: it["@typeorder"] }
+
         if (selectedStreamIndexes.isEmpty()) {
             logger.warning("No audio stream selected for adjustment.")
             return
@@ -61,7 +67,7 @@ class FfmpegAudioAdjustment(
         val inputFile = file.absolutePath
         val outputFile = fileUtilities.generateUniqueFileName(file).absolutePath
 
-        val itsOffSetValue = if (isAdvance) -adjustmentValue else adjustmentValue
+        val itsOffSetValue = if (adjustmentData.isAdvance) -adjustmentData.adjustmentValue else adjustmentData.adjustmentValue
 
         val command = mutableListOf<String>()
         command.add("ffmpeg")
@@ -73,20 +79,12 @@ class FfmpegAudioAdjustment(
         command.add("-i")
         command.add(inputFile)
 
-        val videoStream = stream.getVideoStream(file)
+        command.add("-map")
+        command.add("0:v")
 
-        val videoStreamIndex = videoStream["index"] ?: videoStream["@typeorder"] ?: ""
+        val allAudioStreamMaps = streamsSelected.getAudioStreams(file).mapNotNull { it["index"] ?: it["@typeorder"] }
 
-        if (videoStreamIndex.isNotEmpty()) {
-            command.add("-map")
-            command.add("0:$videoStreamIndex")
-        } else {
-            logger.warning("Video stream index is empty.")
-        }
-
-        val allAudioStreamIndexes = stream.getAudioStreams(file).mapNotNull { it["index"] ?: it["@typeorder"] }
-
-        allAudioStreamIndexes.filter { !selectedStreamIndexes.contains(it) }.forEach { index ->
+        allAudioStreamMaps.filter { !selectedStreamIndexes.contains(it) }.forEach { index ->
             if (index.isNotEmpty()) {
                 command.add("-map")
                 command.add("0:$index")
@@ -111,8 +109,6 @@ class FfmpegAudioAdjustment(
 
         command.add(outputFile)
 
-        logger.info("executeAdjustment ffmpeg command: ${command.joinToString(" ")}")
-
-        commandRunner.runCommand(command.toTypedArray(), stream.getDuration(file))
+        commandRunner.runCommand(command.toTypedArray(), streamsSelected.getDuration(file))
     }
 }

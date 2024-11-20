@@ -10,7 +10,7 @@ class SimplifiedAudioStream(
     var title: String? = null,
 ) {
     val unknownOrNullCount: Int
-        get() = listOf(index, language, codec, sampleRate, channels, bitrate, title).count { it == "Unknown" || it == null }
+        get() = listOf(index, language, codec, sampleRate, channels, bitrate, title).count { it == null }
 
     constructor(streamMap: Map<String, String>) : this() {
         val simplifiedAudioStream = defaultSelectedStream(streamMap)
@@ -25,13 +25,13 @@ class SimplifiedAudioStream(
 
     private fun defaultSelectedStream(streamMap: Map<String, String>): SimplifiedAudioStream {
         return SimplifiedAudioStream(
-            streamMap["index"] ?: streamMap["@typeorder"] ?: "Unknown",
-            streamMap["language"] ?: streamMap["tags.language"] ?: streamMap["Language"] ?: "Unknown",
-            streamMap["codec_long_name"] ?: streamMap["codec_name"] ?: streamMap["Format"] ?: streamMap["codec_tag_string"] ?: "Unknown",
-            streamMap["sample_rate"] ?: streamMap["SamplingRate"] ?: "Unknown",
-            streamMap["channels"] ?: streamMap["Channels"] ?: "Unknown",
-            streamMap["bit_rate"] ?: streamMap["tags.BPS"] ?: streamMap["tags.BPS-eng"] ?: streamMap["BitRate"] ?: streamMap["ts_packetsize"] ?: "Unknown",
-            streamMap["Title"] ?: streamMap["Format_Commercial_IfAny"] ?: streamMap["profile"] ?: "Unknown"
+            streamMap["index"] ?: streamMap["@typeorder"],
+            streamMap["language"] ?: streamMap["tags.language"] ?: streamMap["Language"],
+            streamMap["codec_long_name"] ?: streamMap["codec_name"] ?: streamMap["Format"] ?: streamMap["codec_tag_string"],
+            streamMap["sample_rate"] ?: streamMap["SamplingRate"],
+            streamMap["channels"] ?: streamMap["Channels"],
+            streamMap["bit_rate"] ?: streamMap["tags.BPS"] ?: streamMap["tags.BPS-eng"] ?: streamMap["BitRate"] ?: streamMap["ts_packetsize"],
+            streamMap["Title"] ?: streamMap["Format_Commercial_IfAny"] ?: streamMap["profile"]
         )
     }
 

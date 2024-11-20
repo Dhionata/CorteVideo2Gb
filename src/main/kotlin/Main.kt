@@ -12,6 +12,8 @@ import ui.JOptionPaneUserNotifier
 import ui.UserNotifier
 import ui.fileSelector.JFileChooserVideoFileSelector
 import ui.fileSelector.VideoFileSelector
+import video.reencode.FfmpegFileReencoder
+import video.reencode.FileReencoder
 import video.subtitle.FfmpegVideoSubtitle
 import video.subtitle.VideoSubtitle
 import java.io.File
@@ -140,6 +142,26 @@ fun main() {
                             userNotifier.showInfo(messages.getString("audio_ajustado_sucesso"))
                         } catch (e: Exception) {
                             userNotifier.showError("${messages.getString("erro_ajustar_audio")}\n${e.message}")
+                        }
+                    } else {
+                        userNotifier.noFreeSpace()
+                    }
+                }
+
+                5 -> {
+                    val selectedFile = fileSelector.selectVideoFiles(ignoreSize = true).first()
+
+                    if (selectedFile.length() < File("/").freeSpace) {
+                        val fileReencoder: FileReencoder = FfmpegFileReencoder()
+
+                        try {
+                            var expectedSize: Double? = null
+                            do {
+                                expectedSize = userNotifier.espectedSize().toDoubleOrNull()
+                            } while (expectedSize == null || expectedSize.isNaN())
+                            fileReencoder.reencodeFile(selectedFile, expectedSize)
+                        } catch (e: Exception) {
+                            userNotifier.showError("${messages.getString("erro_reencodar")}\n${e.message}")
                         }
                     } else {
                         userNotifier.noFreeSpace()

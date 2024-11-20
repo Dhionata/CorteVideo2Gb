@@ -8,7 +8,7 @@ import data.fileUtilities.FileUtilitiesDefault
 import data.segment.SegmentTimeCalculator
 import data.streams.FfprobeStreams
 import data.streams.Streams
-import mp4.MkvToMp4
+import mp4.ConverterMp4
 import java.io.File
 import java.util.logging.Logger
 
@@ -19,9 +19,9 @@ class FfmpegCutter : Cutter {
         selectedFile: File,
         bitRateCalculator: BitRateCalculator,
         segmentTimeCalculator: SegmentTimeCalculator,
-        mkvToMp4: MkvToMp4,
+        converterMp4: ConverterMp4,
     ) {
-        val mp4File = mkvToMp4.convertToMp4(selectedFile)
+        val mp4File = converterMp4.convertToMp4(selectedFile)
         logger.info("output .mp4 file path: ${mp4File.absolutePath}")
 
         if (mp4File.length() < 2_000_000_000L) {
@@ -42,6 +42,7 @@ class FfmpegCutter : Cutter {
         fileUtilities: FileUtilities = FileUtilitiesDefault(),
     ) {
         val outputDir = File(mp4File.parent, mp4File.nameWithoutExtension)
+
         if (!outputDir.exists()) {
             outputDir.mkdir()
         }
@@ -49,6 +50,7 @@ class FfmpegCutter : Cutter {
         fileUtilities.openOnExit(outputDir)
 
         var segmentTime = segmentTimeSeconds
+
         while (true) {
             val outputFilePattern = "${outputDir.absolutePath}/${mp4File.nameWithoutExtension} part %0d.mp4"
             logger.info("outputFilePattern: $outputFilePattern")
@@ -84,6 +86,7 @@ class FfmpegCutter : Cutter {
 
     private fun areAllSegmentsBelowLimit(outputDir: File, sizeLimit: Long = 2_000_000_000L): Boolean {
         val segmentFiles = outputDir.listFiles()?.filter { it.isFile } ?: emptyList()
+
         return segmentFiles.all { it.length() < sizeLimit }
     }
 }

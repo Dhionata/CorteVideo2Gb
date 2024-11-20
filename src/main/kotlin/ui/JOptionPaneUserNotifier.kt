@@ -138,7 +138,12 @@ class JOptionPaneUserNotifier : UserNotifier {
 
     override fun option(): Int {
         val options = arrayOf(
-            messages.getString("dividir"), messages.getString("mesclar"), messages.getString("unir"), messages.getString("legenda"), messages.getString("atrasar/adiantar")
+            messages.getString("dividir"),
+            messages.getString("mesclar"),
+            messages.getString("unir"),
+            messages.getString("legenda"),
+            messages.getString("atrasar/adiantar"),
+            messages.getString("reencodar")
         )
         return showOptionDialog(options = options)
     }
@@ -343,6 +348,16 @@ class JOptionPaneUserNotifier : UserNotifier {
         return result == JOptionPane.YES_OPTION
     }
 
+    override fun espectedSize(): String {
+        val result = JOptionPane.showInputDialog(null, messages.getString("tamanho_desejado"))
+
+        if (result.isBlank() || result == null) {
+            exitProcess(0)
+        }
+
+        return result
+    }
+
     private fun createCheckbox(streamMap: Map<String, String>): JCheckBox {
         val simplifiedAudioStream = SimplifiedAudioStream(streamMap)
         val intBitrate = simplifiedAudioStream.bitrate?.toIntOrNull()
@@ -354,13 +369,13 @@ class JOptionPaneUserNotifier : UserNotifier {
             } else {
                 "${messages.getString("idioma")}: ${simplifiedAudioStream.language}"
             }
-        } |" +
-                " ${messages.getString("codec")}: ${simplifiedAudioStream.codec} |" +
-                " ${messages.getString("taxa_amostragem")}: ${simplifiedAudioStream.sampleRate} Hz |" +
-                " ${messages.getString("canais")}: ${simplifiedAudioStream.channels} |" +
-                " ${messages.getString("taxa_bits")}: $formatedBitRate kb/s"
+        } |" + " ${messages.getString("codec")}: ${simplifiedAudioStream.codec} |" + " ${messages.getString("taxa_amostragem")}: ${simplifiedAudioStream.sampleRate} Hz |" + " ${
+            messages.getString(
+                "canais"
+            )
+        }: ${simplifiedAudioStream.channels} |" + " ${messages.getString("taxa_bits")}: $formatedBitRate kb/s"
 
-        return JCheckBox("Stream ${simplifiedAudioStream.index} - $checkboxText").also { logger.info("createCheckbox\n$it") }
+        return JCheckBox("Stream ${simplifiedAudioStream.index} - $checkboxText").also { logger.info("createCheckbox\n${it.text}") }
     }
 
     private fun showPanel(

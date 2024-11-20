@@ -3,8 +3,8 @@ package merge
 import data.command.CommandRunner
 import data.fileUtilities.FileUtilities
 import data.fileUtilities.FileUtilitiesDefault
-import data.streams.StreamSelector
 import data.streams.Streams
+import data.streams.StreamsSelector
 import ui.UserNotifier
 import java.io.File
 import java.util.logging.Logger
@@ -21,9 +21,9 @@ class FfprobeAudioMerger : AudioMerger {
     ) {
         val videoFile = if (file1.length() >= file2.length()) file1 else file2
 
-        val streamSelector = StreamSelector(setStreams)
+        val streamsSelector = StreamsSelector(setStreams)
 
-        val selectedStreamsImpl = streamSelector.whichStreams(listOf(file1, file2))
+        val selectedStreamsImpl = streamsSelector.whichStreams(listOf(file1, file2))
 
         val audioStreams1 = selectedStreamsImpl.getAudioStreams(file1)
         val audioStreams2 = selectedStreamsImpl.getAudioStreams(file2)
@@ -71,7 +71,7 @@ class FfprobeAudioMerger : AudioMerger {
         command.add("-2")
 
         val outputFile = fileUtilities.generateUniqueFileName(
-            File(videoFile.parent, "${videoFile.nameWithoutExtension} merged.${videoFile.extension}")
+            File(videoFile.parent, "${videoFile.nameWithoutExtension} merged.mp4")
         )
 
         fileUtilities.openOnExit(outputFile)

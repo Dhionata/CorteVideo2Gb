@@ -2,7 +2,7 @@ package data.streams
 
 import java.io.File
 
-class StreamSelector(private val streamsSet: Set<Streams>) {
+class StreamsSelector(private val streamsSet: Set<Streams>) {
 
     /**
      * Seleciona a implementação de Streams com o menor número total de "Unknown" nos streams de áudio

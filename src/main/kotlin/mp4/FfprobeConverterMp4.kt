@@ -10,7 +10,7 @@ import video.codecs.VideoCodec
 import java.io.File
 import java.util.logging.Logger
 
-class FfprobeMkvToMp4 : MkvToMp4 {
+class FfprobeConverterMp4 : ConverterMp4 {
     private val logger = Logger.getLogger(this.javaClass.name)
 
     private val unsupportedVideoCodecInMp4 = listOf<String>(
@@ -32,7 +32,7 @@ class FfprobeMkvToMp4 : MkvToMp4 {
             }
         }
 
-        logger.info("${inputFile.extension.lowercase()} file detected, converting to MP4…")
+        logger.info("${inputFile.extension} file detected, converting to MP4 with unsupported audio codecs to flac.")
 
         val finalOutputFile = prepareOutputFile(inputFile)
         val flacFiles = audioStreamToFlac.convertToFLAC(inputFile, commandRunner, streams)
@@ -56,6 +56,7 @@ class FfprobeMkvToMp4 : MkvToMp4 {
 
     private fun prepareOutputFile(inputFile: File, fileUtilities: FileUtilities = FileUtilitiesDefault()): File {
         val mp4File = File(inputFile.parentFile, "${inputFile.nameWithoutExtension}.mp4")
+
         return fileUtilities.generateUniqueFileName(mp4File).also {
             logger.info("Final output file .mp4: $it")
         }
@@ -74,26 +75,24 @@ class FfprobeMkvToMp4 : MkvToMp4 {
         ffmpegCommand.add("-map")
         ffmpegCommand.add("0:v")
 
-        val unsupportedStreams = streams.getUnsupportedAudioStreams(inputFile)
         val audioStreams = streams.getAudioStreams(inputFile)
+        val unsupportedAudioStreams = streams.getUnsupportedAudioStreams(inputFile)
+        val streamIndexToFlacFileIndex = unsupportedAudioStreams.mapIndexed { index, (streamIndex, _) ->
+            streamIndex to (index + 1)
+        }.toMap()
 
-        audioStreams.forEachIndexed { index, stream ->
-            val unsupportedIndex = unsupportedStreams.indexOfFirst { it.second["index"] == stream["index"] || it.second["@typeorder"] == stream["@typeorder"] }
-
-            ffmpegCommand.add("-map")
-
-            if (unsupportedIndex != -1) {
-                ffmpegCommand.add("${unsupportedIndex + 1}:permissions")
-            } else {
-                ffmpegCommand.add("0:${stream["index"] ?: stream["@typeorder"]}")
-            }
-
+        audioStreams.forEachIndexed { outputIndex, stream ->
             val simplifiedAudioStream = SimplifiedAudioStream(stream)
+            val streamIndex = simplifiedAudioStream.index?.toIntOrNull() ?: error("Stream index not found")
 
-            ffmpegCommand.add("-metadata:s:a:$index")
-            ffmpegCommand.add("language=${simplifiedAudioStream.language}")
-            ffmpegCommand.add("-metadata:s:a:$index")
-            ffmpegCommand.add("title=${simplifiedAudioStream.title}")
+            val inputSpecifier = if (streamIndexToFlacFileIndex.containsKey(streamIndex)) {
+                val inputIndex = streamIndexToFlacFileIndex[streamIndex]!!
+                "$inputIndex:a:0"
+            } else {
+                "0:$streamIndex"
+            }
+            ffmpegCommand.add("-map")
+            ffmpegCommand.add(inputSpecifier)
         }
 
         ffmpegCommand.add("-c:v")
@@ -104,14 +103,12 @@ class FfprobeMkvToMp4 : MkvToMp4 {
             ffmpegCommand.add("copy")
         }
 
-        ffmpegCommand.add("-sn")
-
         ffmpegCommand.add("-map_metadata")
         ffmpegCommand.add("0")
 
-        ffmpegCommand.add(finalOutputFile.absolutePath)
+        ffmpegCommand.add("-sn")
 
-        logger.info("buildFfmpegCommand ffmpeg command: ${ffmpegCommand.joinToString(" ")}")
+        ffmpegCommand.add(finalOutputFile.absolutePath)
 
         return ffmpegCommand.toTypedArray()
     }
