@@ -10,7 +10,7 @@ import data.streams.MediainfoStreams
 import data.streams.Streams
 import data.streams.StreamsSelector
 import mp4.ConverterMp4
-import mp4.FfprobeConverterMp4
+import mp4.FfmpegConverterMp4
 import ui.JOptionPaneUserNotifier
 import ui.UserNotifier
 import java.io.File
@@ -23,7 +23,7 @@ class FfmpegAudioAdjustment(
     private val streams: Set<Streams> = setOf<Streams>(FfprobeStreams(), MediainfoStreams()),
     private val commandRunner: CommandRunner = CommandRunnerImp(),
     private val fileUtilities: FileUtilities = FileUtilitiesDefault(),
-    private val converterMp4: ConverterMp4 = FfprobeConverterMp4(),
+    private val converterMp4: ConverterMp4 = FfmpegConverterMp4(),
 ) : AudioAdjustment {
     private val logger = Logger.getLogger(this.javaClass.name)
 

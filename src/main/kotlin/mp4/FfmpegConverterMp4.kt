@@ -10,7 +10,7 @@ import video.codecs.VideoCodec
 import java.io.File
 import java.util.logging.Logger
 
-class FfprobeConverterMp4 : ConverterMp4 {
+class FfmpegConverterMp4 : ConverterMp4 {
     private val logger = Logger.getLogger(this.javaClass.name)
 
     private val unsupportedVideoCodecInMp4 = listOf<String>(
@@ -40,16 +40,17 @@ class FfprobeConverterMp4 : ConverterMp4 {
         val finalFile = if (streams.getVideoStream(inputFile).any {
                 it.value in unsupportedVideoCodecInMp4
             }) {
-            logger.warning("Unsupported Video Codec for ${inputFile.name}")
+            logger.warning("Unsupported Video Codec for ${inputFile.name}\nReencoding")
             videoCodec.reencode(inputFile, flacFiles)
         } else {
             inputFile
         }
 
-        val ffmpegCommand = buildFfmpegCommand(finalFile, flacFiles, streams, finalOutputFile)
-        commandRunner.runCommand(ffmpegCommand, streams.getDuration(finalFile))
+        logger.info("finalFile: $finalFile")
 
-        flacFiles.forEach { it.deleteOnExit() }
+        val ffmpegCommand = buildFfmpegCommand(finalFile, flacFiles, streams, finalOutputFile)
+
+        commandRunner.runCommand(ffmpegCommand, streams.getDuration(finalFile))
 
         return finalOutputFile
     }
@@ -77,6 +78,7 @@ class FfprobeConverterMp4 : ConverterMp4 {
 
         val audioStreams = streams.getAudioStreams(inputFile)
         val unsupportedAudioStreams = streams.getUnsupportedAudioStreams(inputFile)
+
         val streamIndexToFlacFileIndex = unsupportedAudioStreams.mapIndexed { index, (streamIndex, _) ->
             streamIndex to (index + 1)
         }.toMap()

@@ -2,6 +2,7 @@ package data.streams
 
 import com.google.gson.JsonElement
 import com.google.gson.JsonParser
+import data.segment.SegmentTimeCalculator
 import java.io.File
 import java.util.logging.Logger
 
@@ -31,6 +32,7 @@ class FfprobeStreams : Streams {
 
         jsonObject.getAsJsonArray("streams").forEach {
             val stream = flattenJson(it.asJsonObject)
+            logger.fine("stream.add($stream)")
             streams.add(stream)
         }
 
@@ -45,12 +47,18 @@ class FfprobeStreams : Streams {
         return getStreamsInfo(file).first { it["codec_type"] == "video" }
     }
 
-    override fun getDuration(file: File): Double {
-        return getVideoStream(file)["duration"]?.toDoubleOrNull() ?: 0.0
+    override fun getDuration(file: File, segmentTimeCalculator: SegmentTimeCalculator): Double {
+        val videoStream = getVideoStream(file)
+        val key = videoStream["tags.DURATION-eng"] ?: videoStream["duration"] ?: ""
+        return segmentTimeCalculator.extractDurationFromKey(key)
     }
 
     override fun getVideoBitRate(file: File): Int {
-        return getVideoStream(file)["bit_rate"]?.toInt() ?: 0
+        val simplifiedAudioStream = SimplifiedAudioStream(getVideoStream(file))
+
+        return (simplifiedAudioStream.bitrate?.toInt() ?: 0).also {
+            logger.info("video bitrate: $it for $file")
+        }
     }
 
     override fun getTotalVideoDuration(files: List<File>): Double {

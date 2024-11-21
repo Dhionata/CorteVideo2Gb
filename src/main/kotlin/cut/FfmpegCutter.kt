@@ -22,9 +22,10 @@ class FfmpegCutter : Cutter {
         converterMp4: ConverterMp4,
     ) {
         val mp4File = converterMp4.convertToMp4(selectedFile)
-        logger.info("output .mp4 file path: ${mp4File.absolutePath}")
+        logger.info("output .mp4 file: $mp4File")
 
         if (mp4File.length() < 2_000_000_000L) {
+            logger.info("${mp4File.name} < 2GB")
             return
         }
 
@@ -45,6 +46,7 @@ class FfmpegCutter : Cutter {
 
         if (!outputDir.exists()) {
             outputDir.mkdir()
+            logger.info("$outputDir created")
         }
 
         fileUtilities.openOnExit(outputDir)
@@ -67,8 +69,6 @@ class FfmpegCutter : Cutter {
                     "-f", "segment", "-segment_time", segmentTime.toString(), "-reset_timestamps", "1", outputFilePattern
                 )
             )
-
-            logger.info("processSegments ffmpeg command: ${ffmpegCommand.joinToString(" ")}")
 
             commandRunner.runCommand(
                 ffmpegCommand.toTypedArray(), streams.getDuration(mp4File)

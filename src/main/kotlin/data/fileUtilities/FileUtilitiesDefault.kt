@@ -12,11 +12,16 @@ class FileUtilitiesDefault : FileUtilities {
         var finalOutputFile = file
 
         val parentFile = finalOutputFile.parentFile
+        logger.info("$parentFile")
 
         if (!parentFile.canWrite()) {
+            logger.warning("$parentFile can't write!")
+
             val homeVideosDir = File(Paths.get(System.getProperty("user.home"), "Videos").toString())
+            logger.fine("homeVideosDir: $homeVideosDir")
             finalOutputFile = File(homeVideosDir, finalOutputFile.name)
-            logger.info("Path to original file cannot be written, it will set to ${finalOutputFile.parent}")
+
+            logger.warning("Path to original file cannot be written, it will set to ${finalOutputFile.parent}")
         }
 
         var baseName = finalOutputFile.nameWithoutExtension
@@ -32,8 +37,12 @@ class FileUtilitiesDefault : FileUtilities {
         val extension = finalOutputFile.extension
 
         while (finalOutputFile.exists()) {
+            logger.fine("finalOutputFile exists!")
+
             val name = "${baseName}_$counter"
             finalOutputFile = File(finalOutputFile.parentFile, "$name.$extension")
+
+            logger.fine("new finalOutputFile: $finalOutputFile")
             counter++
         }
 
@@ -43,19 +52,19 @@ class FileUtilitiesDefault : FileUtilities {
 
     override fun clearDirectory(dir: File) {
         dir.deleteRecursively()
-        logger.info("Deleted ${dir.name}")
+        logger.info("Deleted recursively ${dir.name}")
     }
 
     override fun openOnExit(file: File) {
         Runtime.getRuntime().addShutdownHook(Thread {
+            logger.info("$file will be opened on exit")
             Desktop.getDesktop().open(file)
         })
-        logger.info("opened $file")
     }
 
     override fun areItEmpty(file: File): Boolean {
         return if (file.length() == 0L) {
-            logger.warning("-- O arquivo ${file.name} é vazio! Será ignorado! --")
+            logger.warning("-- The file ${file.name} is empty! It will be ignored! --")
             true
         } else {
             false

@@ -21,7 +21,7 @@ class CommandRunnerImp : CommandRunner {
     ) {
         logger.info("command: ${command.joinToString(" ")}")
 
-        if (notifier is JOptionPaneUserNotifier && streamTime != 0.0) {
+        if (notifier is JOptionPaneUserNotifier) {
             logger.info("notifier is JOptionPaneUserNotifier")
 
             var totalDuration = streamTime
