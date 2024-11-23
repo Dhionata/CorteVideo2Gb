@@ -1,12 +1,12 @@
 package video.reencode
 
 import data.command.CommandRunner
-import data.command.CommandRunnerImp
+import data.command.CommandRunnerDefault
 import data.fileUtilities.FileUtilities
 import data.fileUtilities.FileUtilitiesDefault
 import data.streams.FfprobeStreams
-import data.streams.SimplifiedAudioStream
 import data.streams.Streams
+import data.streams.audio.SimplifiedAudioStream
 import ui.JOptionPaneUserNotifier
 import ui.UserNotifier
 import video.codecs.Codecs
@@ -18,7 +18,7 @@ class FfmpegFileReencoder(
     private val codecs: Codecs = FfmpegCodecs(),
     private val userNotifier: UserNotifier = JOptionPaneUserNotifier(),
     private val streams: Streams = FfprobeStreams(),
-    private val commandRunner: CommandRunner = CommandRunnerImp(),
+    private val commandRunner: CommandRunner = CommandRunnerDefault(),
     private val fileUtilities: FileUtilities = FileUtilitiesDefault(),
 ) : FileReencoder {
     private val logger = Logger.getLogger(this.javaClass.name)
@@ -34,7 +34,7 @@ class FfmpegFileReencoder(
             throw IllegalArgumentException("Nenhum stream de vídeo encontrado no arquivo de entrada.")
         }
 
-        val durationInSeconds = streams.getDuration(inputFile)
+        val durationInSeconds = streams.getVideoDuration(inputFile)
 
         if (durationInSeconds <= 0) {
             throw IllegalArgumentException("Não foi possível obter a duração do vídeo.")

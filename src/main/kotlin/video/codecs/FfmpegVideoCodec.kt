@@ -1,20 +1,20 @@
 package video.codecs
 
 import data.command.CommandRunner
-import data.command.CommandRunnerImp
+import data.command.CommandRunnerDefault
 import data.fileUtilities.FileUtilities
 import data.fileUtilities.FileUtilitiesDefault
 import data.streams.FfprobeStreams
 import data.streams.MediainfoStreams
-import data.streams.SimplifiedAudioStream
 import data.streams.Streams
-import data.streams.StreamsSelector
+import data.streams.audio.SimplifiedAudioStream
+import data.streams.audio.StreamsSelectorForAudio
 import ui.JOptionPaneUserNotifier
 import ui.UserNotifier
 import java.io.File
 
 class FfmpegVideoCodec(
-    private val commandRunner: CommandRunner = CommandRunnerImp(),
+    private val commandRunner: CommandRunner = CommandRunnerDefault(),
     private val streams: Set<Streams> = setOf<Streams>(FfprobeStreams(), MediainfoStreams()),
     private val fileUtilities: FileUtilities = FileUtilitiesDefault(),
     private val codecs: Codecs = FfmpegCodecs(),
@@ -22,7 +22,7 @@ class FfmpegVideoCodec(
 ) : VideoCodec {
 
     override fun reencode(videoFile: File, flacFiles: List<File>): File {
-        val selectedStreams = StreamsSelector(streams).whichStreams(listOf(videoFile))
+        val selectedStreams = StreamsSelectorForAudio(streams).whichStreams(listOf(videoFile))
         val videoBitrate = selectedStreams.getVideoBitRate(videoFile)
         val availableCodecs = codecs.getAvailableCodecs()
         val selectedCodec = userNotifier.codecSelection(availableCodecs)
@@ -79,7 +79,7 @@ class FfmpegVideoCodec(
         command.add("-sn")
         command.add(outputFile.absolutePath)
 
-        commandRunner.runCommand(command.toTypedArray(), selectedStreams.getDuration(videoFile))
+        commandRunner.runCommand(command.toTypedArray(), selectedStreams.getVideoDuration(videoFile))
         return outputFile
     }
 }

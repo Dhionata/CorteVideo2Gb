@@ -4,7 +4,7 @@ import data.command.CommandRunner
 import data.fileUtilities.FileUtilities
 import data.fileUtilities.FileUtilitiesDefault
 import data.streams.Streams
-import data.streams.StreamsSelector
+import data.streams.audio.StreamsSelectorForAudio
 import ui.UserNotifier
 import java.io.File
 import java.util.logging.Logger
@@ -21,9 +21,9 @@ class FfprobeAudioMerger : AudioMerger {
     ) {
         val videoFile = if (file1.length() >= file2.length()) file1 else file2
 
-        val streamsSelector = StreamsSelector(setStreams)
+        val streamsSelectorForAudio = StreamsSelectorForAudio(setStreams)
 
-        val selectedStreamsImpl = streamsSelector.whichStreams(listOf(file1, file2))
+        val selectedStreamsImpl = streamsSelectorForAudio.whichStreams(listOf(file1, file2))
 
         val audioStreams1 = selectedStreamsImpl.getAudioStreams(file1)
         val audioStreams2 = selectedStreamsImpl.getAudioStreams(file2)
@@ -32,7 +32,7 @@ class FfprobeAudioMerger : AudioMerger {
 
         val ffmpegCommand = buildFfmpegCommand(videoFile, selectedAudioStreams)
 
-        commandRunner.runCommand(ffmpegCommand, selectedStreamsImpl.getDuration(videoFile))
+        commandRunner.runCommand(ffmpegCommand, selectedStreamsImpl.getVideoDuration(videoFile))
     }
 
     private fun buildFfmpegCommand(

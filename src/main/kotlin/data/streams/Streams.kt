@@ -27,6 +27,6 @@ interface Streams {
     fun getUnsupportedAudioStreams(file: File): List<Pair<Int, Map<String, String>>>
     fun getVideoStream(file: File): Map<String, String>
     fun getVideoBitRate(file: File): Int
-    fun getDuration(file: File, segmentTimeCalculator: SegmentTimeCalculator = DefaultSegmentTimeCalculator()): Double
-    fun getTotalVideoDuration(files: List<File>): Double
+    fun getVideoDuration(file: File, segmentTimeCalculator: SegmentTimeCalculator = DefaultSegmentTimeCalculator()): Double
+    fun getTotalVideoDurationFromList(files: List<File>): Double
 }

@@ -1,7 +1,7 @@
 package video.subtitle
 
 import data.command.CommandRunner
-import data.command.CommandRunnerImp
+import data.command.CommandRunnerDefault
 import data.fileUtilities.FileUtilities
 import data.fileUtilities.FileUtilitiesDefault
 import data.streams.FfprobeStreams
@@ -14,7 +14,7 @@ import java.io.File
 import java.util.logging.Logger
 
 class FfmpegVideoSubtitle(
-    private val commandRunner: CommandRunner = CommandRunnerImp(),
+    private val commandRunner: CommandRunner = CommandRunnerDefault(),
     private val streams: Streams = FfprobeStreams(),
     private val fileUtilities: FileUtilities = FileUtilitiesDefault(),
     private val codecs: Codecs = FfmpegCodecs(),
@@ -51,6 +51,6 @@ class FfmpegVideoSubtitle(
             outputFile.absolutePath
         )
 
-        commandRunner.runCommand(command, streams.getDuration(videoFile))
+        commandRunner.runCommand(command, streams.getVideoDuration(videoFile))
     }
 }

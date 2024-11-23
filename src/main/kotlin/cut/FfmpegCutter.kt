@@ -2,7 +2,7 @@ package cut
 
 import data.bitrate.BitRateCalculator
 import data.command.CommandRunner
-import data.command.CommandRunnerImp
+import data.command.CommandRunnerDefault
 import data.fileUtilities.FileUtilities
 import data.fileUtilities.FileUtilitiesDefault
 import data.segment.SegmentTimeCalculator
@@ -38,7 +38,7 @@ class FfmpegCutter : Cutter {
     private fun processSegments(
         mp4File: File,
         segmentTimeSeconds: Double,
-        commandRunner: CommandRunner = CommandRunnerImp(),
+        commandRunner: CommandRunner = CommandRunnerDefault(),
         streams: Streams = FfprobeStreams(),
         fileUtilities: FileUtilities = FileUtilitiesDefault(),
     ) {
@@ -71,7 +71,7 @@ class FfmpegCutter : Cutter {
             )
 
             commandRunner.runCommand(
-                ffmpegCommand.toTypedArray(), streams.getDuration(mp4File)
+                ffmpegCommand.toTypedArray(), streams.getVideoDuration(mp4File)
             )
 
             if (areAllSegmentsBelowLimit(outputDir)) {

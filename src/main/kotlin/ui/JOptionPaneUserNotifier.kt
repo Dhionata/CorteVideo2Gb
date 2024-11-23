@@ -2,7 +2,7 @@ package ui
 
 import audio.adjust.AudioAdjustmentData
 import data.Message
-import data.streams.SimplifiedAudioStream
+import data.streams.audio.SimplifiedAudioStream
 import java.awt.BorderLayout
 import java.awt.Component
 import java.awt.Dimension

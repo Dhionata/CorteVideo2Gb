@@ -2,6 +2,7 @@ package ui.progress
 
 
 import data.Message
+import data.segment.SegmentTimeCalculator
 import java.awt.event.WindowAdapter
 import java.awt.event.WindowEvent
 import java.util.logging.Logger
@@ -43,7 +44,7 @@ class ProgressFrame(var process: Process? = null) : Progress {
                 override fun windowClosing(e: WindowEvent?) {
                     process?.destroy()
                     userCancelled = true
-                    logger.info("Process destroyed because window was closed.\n$e")
+                    logger.warning("Process destroyed because window was closed.\n$e")
                     exitProcess(0)
                 }
             })
@@ -60,5 +61,52 @@ class ProgressFrame(var process: Process? = null) : Progress {
 
     override fun close() {
         frame.dispose()
+    }
+
+    override fun handleProgressUpdate(
+        line: String,
+        totalDuration: Double,
+        notifier: Progress,
+        segmentTimeCalculator: SegmentTimeCalculator,
+    ) {
+        val result = processLine(line, segmentTimeCalculator)
+
+        if (result != null) {
+            val (currentTime, speed) = result
+
+            if (totalDuration > 0) {
+                val progress = (currentTime / totalDuration * 100).coerceAtLeast(0.0).coerceAtMost(100.0)
+                val estimatedTimeRemaining = ((totalDuration - currentTime) / speed).coerceAtLeast(0.0)
+
+                val progressText = "${messages.getString("tempo_restante")}: ${"%.2f".format(estimatedTimeRemaining)}s"
+
+                notifier.updateProgress(progress.toInt(), progressText)
+
+                logger.info("progress: $progress seconds remaining: $estimatedTimeRemaining")
+            }
+        }
+    }
+
+    private fun processLine(line: String, segmentTimeCalculator: SegmentTimeCalculator): Pair<Double, Double>? {
+        return if (line.contains("time=") && line.contains("speed=")) {
+            val timeRegex = """time=([\d:.]+)""".toRegex()
+            val speedRegex = """speed=\s*([\d.]+)\s*x""".toRegex()
+
+            val timeMatch = timeRegex.find(line)?.groupValues?.getOrNull(1)
+            val speedMatch = speedRegex.find(line)?.groupValues?.getOrNull(1)
+
+            logger.info("Time Match: $timeMatch")
+            logger.info("Speed Match: $speedMatch")
+
+            if (timeMatch != null && speedMatch != null) {
+                val currentTime = segmentTimeCalculator.parseTimeToSeconds(timeMatch)
+                val speed = speedMatch.toDouble()
+                Pair(currentTime, speed)
+            } else {
+                null
+            }
+        } else {
+            null
+        }
     }
 }
