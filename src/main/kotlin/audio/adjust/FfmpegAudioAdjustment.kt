@@ -2,13 +2,13 @@ package audio.adjust
 
 import data.Message
 import data.command.CommandRunner
-import data.command.CommandRunnerImp
+import data.command.CommandRunnerDefault
 import data.fileUtilities.FileUtilities
 import data.fileUtilities.FileUtilitiesDefault
 import data.streams.FfprobeStreams
 import data.streams.MediainfoStreams
 import data.streams.Streams
-import data.streams.StreamsSelector
+import data.streams.audio.StreamsSelectorForAudio
 import mp4.ConverterMp4
 import mp4.FfmpegConverterMp4
 import ui.JOptionPaneUserNotifier
@@ -21,7 +21,7 @@ class FfmpegAudioAdjustment(
     private val userNotifier: UserNotifier = JOptionPaneUserNotifier(),
     private val messages: ResourceBundle = Message().messages,
     private val streams: Set<Streams> = setOf<Streams>(FfprobeStreams(), MediainfoStreams()),
-    private val commandRunner: CommandRunner = CommandRunnerImp(),
+    private val commandRunner: CommandRunner = CommandRunnerDefault(),
     private val fileUtilities: FileUtilities = FileUtilitiesDefault(),
     private val converterMp4: ConverterMp4 = FfmpegConverterMp4(),
 ) : AudioAdjustment {
@@ -30,7 +30,7 @@ class FfmpegAudioAdjustment(
     override fun adjustAudio(file: File) {
         val mp4File = converterMp4.convertToMp4(file)
 
-        val streamsSelected = StreamsSelector(streams).whichStreams(listOf(mp4File))
+        val streamsSelected = StreamsSelectorForAudio(streams).whichStreams(listOf(mp4File))
 
         val audioStreams = streamsSelected.getAudioStreams(mp4File).ifEmpty {
             userNotifier.showError(messages.getString("nenhum_fluxo_de_audio"))
@@ -109,6 +109,6 @@ class FfmpegAudioAdjustment(
 
         command.add(outputFile)
 
-        commandRunner.runCommand(command.toTypedArray(), streamsSelected.getDuration(file))
+        commandRunner.runCommand(command.toTypedArray(), streamsSelected.getVideoDuration(file))
     }
 }

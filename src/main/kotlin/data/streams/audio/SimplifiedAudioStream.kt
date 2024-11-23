@@ -1,4 +1,4 @@
-package data.streams
+package data.streams.audio
 
 class SimplifiedAudioStream(
     var index: String? = null,

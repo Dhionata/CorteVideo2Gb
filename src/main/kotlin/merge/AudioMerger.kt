@@ -1,7 +1,7 @@
 package merge
 
 import data.command.CommandRunner
-import data.command.CommandRunnerImp
+import data.command.CommandRunnerDefault
 import data.streams.FfprobeStreams
 import data.streams.MediainfoStreams
 import data.streams.Streams
@@ -13,7 +13,7 @@ interface AudioMerger {
     fun merge(
         file1: File,
         file2: File,
-        commandRunner: CommandRunner = CommandRunnerImp(),
+        commandRunner: CommandRunner = CommandRunnerDefault(),
         userNotifier: UserNotifier = JOptionPaneUserNotifier(),
         setStreams: Set<Streams> = setOf<Streams>(FfprobeStreams(), MediainfoStreams()),
     )
