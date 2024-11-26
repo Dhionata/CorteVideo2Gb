@@ -143,7 +143,8 @@ class JOptionPaneUserNotifier : UserNotifier {
             messages.getString("unir"),
             messages.getString("legenda"),
             messages.getString("atrasar/adiantar"),
-            messages.getString("reencodar")
+            messages.getString("reencodar"),
+            ".any -> .mp4"
         )
         return showOptionDialog(options = options)
     }

@@ -9,8 +9,8 @@ import data.streams.FfprobeStreams
 import data.streams.MediainfoStreams
 import data.streams.Streams
 import data.streams.audio.StreamsSelectorForAudio
-import mp4.ConverterMp4
-import mp4.FfmpegConverterMp4
+import mp4.converter.ConverterMp4
+import mp4.converter.FfmpegConverterMp4
 import ui.JOptionPaneUserNotifier
 import ui.UserNotifier
 import java.io.File

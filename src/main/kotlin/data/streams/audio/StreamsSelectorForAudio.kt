@@ -6,10 +6,10 @@ import java.io.File
 class StreamsSelectorForAudio(private val streamsSet: Set<Streams>) {
 
     /**
-     * Seleciona a implementação de Streams com o menor número total de "Unknown" nos streams de áudio
+     * Seleciona extension implementação de Streams com o menor número total de "Unknown" nos streams de áudio
      * para os arquivos fornecidos.
      *
-     * @param files Lista de arquivos de mídia a serem processados.
+     * @param files Lista de arquivos de mídia extension serem processados.
      * @return A implementação de Streams selecionada.
      */
     fun whichStreams(files: List<File>): Streams {

@@ -1,7 +1,7 @@
 package ffprobe
 
-import mp4.ConverterMp4
-import mp4.FfmpegConverterMp4
+import mp4.converter.ConverterMp4
+import mp4.converter.FfmpegConverterMp4
 import org.junit.jupiter.api.Assertions
 import org.junit.jupiter.api.Test
 import java.io.File

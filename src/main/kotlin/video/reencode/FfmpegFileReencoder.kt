@@ -37,7 +37,7 @@ class FfmpegFileReencoder(
         val durationInSeconds = streams.getVideoDurationInSeconds(inputFile)
 
         if (durationInSeconds <= 0) {
-            throw IllegalArgumentException("Não foi possível obter a duração do vídeo.")
+            throw IllegalArgumentException("Não foi possível obter extension duração do vídeo.")
         }
         logger.info("Duração do vídeo: $durationInSeconds segundos")
 
@@ -100,7 +100,7 @@ class FfmpegFileReencoder(
         ffmpegCommand.add("-preset")
         ffmpegCommand.add("slow")
 
-        ffmpegCommand.add("-c:a")
+        ffmpegCommand.add("-c:extension")
         ffmpegCommand.add("copy")
 
         ffmpegCommand.add("-map_metadata")

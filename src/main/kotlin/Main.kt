@@ -8,6 +8,8 @@ import join.FfmpegJoin
 import join.Join
 import merge.AudioMerger
 import merge.FfprobeAudioMerger
+import mp4.extension.ChangeExtension
+import mp4.extension.ChangeExtensionDefault
 import ui.JOptionPaneUserNotifier
 import ui.UserNotifier
 import ui.fileSelector.JFileChooserVideoFileSelector
@@ -165,6 +167,21 @@ fun main() {
                         }
                     } else {
                         userNotifier.noFreeSpace()
+                    }
+                }
+
+                6 -> {
+                    val selectedFiles = fileSelector.selectVideoFiles(true)
+
+                    try {
+                        val changeExtension: ChangeExtension = ChangeExtensionDefault()
+                        selectedFiles.forEach { file ->
+                            if (!changeExtension.changeExtension(file)) {
+                                userNotifier.showError("${file.name} != .mp4")
+                            }
+                        }
+                    } catch (e: Exception) {
+                        userNotifier.showError("${messages.getString("erro_extension")}\n${e.message}")
                     }
                 }
 
