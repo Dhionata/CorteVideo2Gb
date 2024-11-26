@@ -51,6 +51,6 @@ class FfmpegVideoSubtitle(
             outputFile.absolutePath
         )
 
-        commandRunner.runCommand(command, streams.getVideoDuration(videoFile))
+        commandRunner.runCommand(command, streams.getVideoDurationInSeconds(videoFile))
     }
 }

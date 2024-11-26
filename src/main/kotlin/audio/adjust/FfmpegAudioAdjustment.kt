@@ -109,6 +109,6 @@ class FfmpegAudioAdjustment(
 
         command.add(outputFile)
 
-        commandRunner.runCommand(command.toTypedArray(), streamsSelected.getVideoDuration(file))
+        commandRunner.runCommand(command.toTypedArray(), streamsSelected.getVideoDurationInSeconds(file))
     }
 }

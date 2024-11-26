@@ -1,6 +1,6 @@
 package data.command
 
-import data.segment.SegmentTimeCalculator
+import data.segment.TimeCalculator
 import ui.JOptionPaneUserNotifier
 import ui.UserNotifier
 import ui.progress.ProgressFrame
@@ -13,7 +13,7 @@ class CommandRunnerDefault : CommandRunner {
     override fun runCommand(
         command: Array<String>,
         streamTime: Double,
-        segmentTimeCalculator: SegmentTimeCalculator,
+        timeCalculator: TimeCalculator,
         notifier: UserNotifier,
     ) {
         logger.info("command: ${command.joinToString(" ")}")
@@ -38,12 +38,12 @@ class CommandRunnerDefault : CommandRunner {
                     val durationMatch = durationRegex.find(line)?.groupValues?.getOrNull(1)
 
                     if (durationMatch != null) {
-                        totalDuration = segmentTimeCalculator.parseTimeToSeconds(durationMatch)
+                        totalDuration = timeCalculator.parseTimeToSeconds(durationMatch)
                         logger.info("Total Processing Duration: $totalDuration seconds")
                     }
                 }
 
-                progressFrame.handleProgressUpdate(line, totalDuration, progressFrame, segmentTimeCalculator)
+                progressFrame.handleProgressUpdate(line, totalDuration, progressFrame, timeCalculator)
             }
 
             progressFrame.close()

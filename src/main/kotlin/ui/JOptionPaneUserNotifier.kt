@@ -156,13 +156,16 @@ class JOptionPaneUserNotifier : UserNotifier {
     override fun noFreeSpace() {
         JOptionPane.showMessageDialog(
             null, messages.getString("sem_espaco"), messages.getString("sem_espaco"), JOptionPane.WARNING_MESSAGE
-        )
+        ).also { logger.info(messages.getString("sem_espaco")) }
     }
 
     override fun codecSelection(availableCodecs: Array<String>): String {
-        return JOptionPane.showInputDialog(
+        val result = JOptionPane.showInputDialog(
             null, "${messages.getString("selecionar_codec")}", "${messages.getString("selecao_de_codec")}", JOptionPane.QUESTION_MESSAGE, null, availableCodecs, availableCodecs[0]
         ) as? String ?: "libx265"
+        logger.info("codecSelection: $result")
+
+        return result
     }
 
     override fun selectAudioStreams(
@@ -239,7 +242,7 @@ class JOptionPaneUserNotifier : UserNotifier {
         showFirstPanel()
         dialog.isVisible = true
 
-        return selectedStreams
+        return selectedStreams.also { pairs -> logger.info("selectedStreams: ${pairs.joinToString(" ")}") }
     }
 
     override fun adjustAudioStreams(
@@ -335,7 +338,9 @@ class JOptionPaneUserNotifier : UserNotifier {
 
         return AudioAdjustmentData(
             selectedStreams, adjustmentValue, isAdvance
-        )
+        ).also {
+            logger.info("AudioAdjustmentData:\nSelected Streams: ${it.selectedStreams}\nAdjustment Value: ${it.adjustmentValue}\nIs Advance: ${it.isAdvance}")
+        }
     }
 
     override fun confirmation(message: String): Boolean {
@@ -345,17 +350,19 @@ class JOptionPaneUserNotifier : UserNotifier {
             exitProcess(0)
         }
 
-        return result == JOptionPane.YES_OPTION
+        return (result == JOptionPane.YES_OPTION).also {
+            logger.info("result == YES_OPTION == $it")
+        }
     }
 
-    override fun espectedSize(): String {
+    override fun expectedSize(): String {
         val result = JOptionPane.showInputDialog(null, messages.getString("tamanho_desejado"))
 
         if (result.isBlank() || result == null) {
             exitProcess(0)
         }
 
-        return result
+        return result.also { logger.info("expectedSize == $it") }
     }
 
     private fun createCheckbox(streamMap: Map<String, String>): JCheckBox {

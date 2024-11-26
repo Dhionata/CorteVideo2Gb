@@ -2,7 +2,7 @@ package ui.progress
 
 
 import data.Message
-import data.segment.SegmentTimeCalculator
+import data.segment.TimeCalculator
 import java.awt.event.WindowAdapter
 import java.awt.event.WindowEvent
 import java.util.logging.Logger
@@ -67,9 +67,9 @@ class ProgressFrame(var process: Process? = null) : Progress {
         line: String,
         totalDuration: Double,
         notifier: Progress,
-        segmentTimeCalculator: SegmentTimeCalculator,
+        timeCalculator: TimeCalculator,
     ) {
-        val result = processLine(line, segmentTimeCalculator)
+        val result = processLine(line, timeCalculator)
 
         if (result != null) {
             val (currentTime, speed) = result
@@ -87,7 +87,7 @@ class ProgressFrame(var process: Process? = null) : Progress {
         }
     }
 
-    private fun processLine(line: String, segmentTimeCalculator: SegmentTimeCalculator): Pair<Double, Double>? {
+    private fun processLine(line: String, timeCalculator: TimeCalculator): Pair<Double, Double>? {
         return if (line.contains("time=") && line.contains("speed=")) {
             val timeRegex = """time=([\d:.]+)""".toRegex()
             val speedRegex = """speed=\s*([\d.]+)\s*x""".toRegex()
@@ -99,7 +99,7 @@ class ProgressFrame(var process: Process? = null) : Progress {
             logger.info("Speed Match: $speedMatch")
 
             if (timeMatch != null && speedMatch != null) {
-                val currentTime = segmentTimeCalculator.parseTimeToSeconds(timeMatch)
+                val currentTime = timeCalculator.parseTimeToSeconds(timeMatch)
                 val speed = speedMatch.toDouble()
                 Pair(currentTime, speed)
             } else {

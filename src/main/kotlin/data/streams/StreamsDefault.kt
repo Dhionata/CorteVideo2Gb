@@ -2,7 +2,8 @@ package data.streams
 
 
 import com.google.gson.JsonElement
-import data.segment.SegmentTimeCalculator
+import com.google.gson.JsonParser
+import data.segment.TimeCalculator
 import data.streams.audio.SimplifiedAudioStream
 import java.io.File
 import java.util.logging.Logger
@@ -12,15 +13,63 @@ abstract class StreamsDefault : Streams {
 
     abstract override fun getStreamsInfo(file: File): List<Map<String, String>>
 
+    protected fun executeCommand(command: Array<String>): String {
+        logger.info("command: ${command.joinToString(" ")}")
+
+        val process = ProcessBuilder(*command).redirectErrorStream(true).start()
+        val jsonOutput = process.inputStream.bufferedReader().readText()
+        logger.info("JsonOutput: $jsonOutput")
+
+        val exitCode = process.waitFor()
+        logger.info("exitCode: $exitCode")
+
+        if (exitCode != 0) {
+            logger.severe("Process failed with exit code: $exitCode")
+            throw RuntimeException("${command[0]} failed with exit code: $exitCode")
+        }
+
+        return jsonOutput
+    }
+
+    protected fun parseStreams(jsonOutput: String): List<Map<String, String>> {
+        val jsonObject = JsonParser.parseString(jsonOutput).asJsonObject
+        val streams = mutableListOf<Map<String, String>>()
+
+        val media = jsonObject.getAsJsonObject("media")
+        val tracks = media?.getAsJsonArray("track") ?: jsonObject.getAsJsonArray("streams")
+
+        tracks.forEach { trackElement ->
+            val trackObject = trackElement.asJsonObject
+            val trackMap = flattenJson(trackObject)
+            logger.finest("stream.add($trackMap)")
+            streams.add(trackMap)
+        }
+
+        return streams.also { logger.fine(it.joinToString(" ")) }
+    }
+
     override fun getAudioStreams(file: File): List<Map<String, String>> {
-        return getStreamsInfo(file).filter { it["codec_type"] == "audio" }
+        val streamsInfo = getStreamsInfo(file)
+        val audioStreams = streamsInfo.filter { it["codec_type"] == "audio" || it["@type"] == "Audio" }.also {
+            logger.info("audioStreams: ${it.joinToString(" ")}")
+        }
+        return audioStreams
     }
 
     override fun getVideoStream(file: File): Map<String, String> {
-        return getStreamsInfo(file).first { it["codec_type"] == "video" }
+        val streamsInfo = getStreamsInfo(file)
+        val videoStream = streamsInfo.first { it["codec_type"] == "video" || it["@type"] == "Video" }.also {
+            logger.info("videoStream: $it")
+        }
+        return videoStream
     }
 
-    abstract override fun getVideoDuration(file: File, segmentTimeCalculator: SegmentTimeCalculator): Double
+    override fun getVideoDurationInSeconds(file: File, timeCalculator: TimeCalculator): Double {
+        val videoStream = getVideoStream(file)
+        val duration = (videoStream["tags.DURATION-eng"] ?: videoStream["duration"] ?: videoStream["Duration"])?.toDoubleOrNull() ?: 0.0
+        logger.info("duration: $duration")
+        return duration
+    }
 
     override fun getVideoBitRate(file: File): Int {
         val simplifiedAudioStream = SimplifiedAudioStream(getVideoStream(file))
@@ -31,12 +80,23 @@ abstract class StreamsDefault : Streams {
     }
 
     override fun getTotalVideoDurationFromList(files: List<File>): Double {
-        return files.sumOf { getVideoDuration(it) }
+        return files.sumOf { getVideoDurationInSeconds(it) }
     }
 
-    abstract override fun getUnsupportedAudioStreams(file: File): List<Pair<Int, Map<String, String>>>
+    override fun getUnsupportedAudioStreams(file: File): List<Pair<Int, Map<String, String>>> {
+        return getAudioStreams(file).filter { stream ->
+            val simplifiedAudioStream = SimplifiedAudioStream(stream)
+            !supportedAudioCodecs.contains(simplifiedAudioStream.codec)
+        }.map { stream ->
+            val simplifiedAudioStream = SimplifiedAudioStream(stream)
+            val index = simplifiedAudioStream.index?.toIntOrNull() ?: -1
+            Pair(index, stream)
+        }.filter { it.first >= 0 }.also {
+            logger.fine(it.joinToString(" "))
+        }
+    }
 
-    internal fun flattenJson(element: JsonElement, parentKey: String = ""): Map<String, String> {
+    private fun flattenJson(element: JsonElement, parentKey: String = ""): Map<String, String> {
         val map = mutableMapOf<String, String>()
 
         if (element.isJsonObject) {

@@ -1,6 +1,6 @@
 package ui.progress
 
-import data.segment.SegmentTimeCalculator
+import data.segment.TimeCalculator
 
 interface Progress {
     var userCancelled: Boolean
@@ -9,7 +9,7 @@ interface Progress {
         line: String,
         totalDuration: Double,
         notifier: Progress,
-        segmentTimeCalculator: SegmentTimeCalculator,
+        timeCalculator: TimeCalculator,
     )
 
     fun close()

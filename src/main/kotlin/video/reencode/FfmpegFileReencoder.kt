@@ -34,7 +34,7 @@ class FfmpegFileReencoder(
             throw IllegalArgumentException("Nenhum stream de vídeo encontrado no arquivo de entrada.")
         }
 
-        val durationInSeconds = streams.getVideoDuration(inputFile)
+        val durationInSeconds = streams.getVideoDurationInSeconds(inputFile)
 
         if (durationInSeconds <= 0) {
             throw IllegalArgumentException("Não foi possível obter a duração do vídeo.")

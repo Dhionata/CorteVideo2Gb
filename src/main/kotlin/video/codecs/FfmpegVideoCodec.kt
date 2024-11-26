@@ -79,7 +79,7 @@ class FfmpegVideoCodec(
         command.add("-sn")
         command.add(outputFile.absolutePath)
 
-        commandRunner.runCommand(command.toTypedArray(), selectedStreams.getVideoDuration(videoFile))
+        commandRunner.runCommand(command.toTypedArray(), selectedStreams.getVideoDurationInSeconds(videoFile))
         return outputFile
     }
 }

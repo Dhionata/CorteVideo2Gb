@@ -24,6 +24,7 @@ class FfprobeAudioMerger : AudioMerger {
         val streamsSelectorForAudio = StreamsSelectorForAudio(setStreams)
 
         val selectedStreamsImpl = streamsSelectorForAudio.whichStreams(listOf(file1, file2))
+        logger.info("selectedStreamsImpl: ${selectedStreamsImpl.javaClass.name}")
 
         val audioStreams1 = selectedStreamsImpl.getAudioStreams(file1)
         val audioStreams2 = selectedStreamsImpl.getAudioStreams(file2)
@@ -32,7 +33,7 @@ class FfprobeAudioMerger : AudioMerger {
 
         val ffmpegCommand = buildFfmpegCommand(videoFile, selectedAudioStreams)
 
-        commandRunner.runCommand(ffmpegCommand, selectedStreamsImpl.getVideoDuration(videoFile))
+        commandRunner.runCommand(ffmpegCommand, selectedStreamsImpl.getVideoDurationInSeconds(videoFile))
     }
 
     private fun buildFfmpegCommand(
@@ -78,6 +79,6 @@ class FfprobeAudioMerger : AudioMerger {
 
         command.add(outputFile.absolutePath)
 
-        return command.toTypedArray().also { logger.info("command: ${it.joinToString("\n")}") }
+        return command.toTypedArray()
     }
 }

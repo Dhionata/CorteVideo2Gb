@@ -50,7 +50,7 @@ class FfmpegConverterMp4 : ConverterMp4 {
 
         val ffmpegCommand = buildFfmpegCommand(finalFile, flacFiles, streams, finalOutputFile)
 
-        commandRunner.runCommand(ffmpegCommand, streams.getVideoDuration(finalFile))
+        commandRunner.runCommand(ffmpegCommand, streams.getVideoDurationInSeconds(finalFile))
 
         return finalOutputFile
     }

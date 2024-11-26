@@ -50,9 +50,8 @@ class UserNotifierTest {
         Assertions.assertDoesNotThrow {
             val progressFrame: Progress = ProgressFrame()
             for (i in 0..100) {
-                Thread.sleep(1000)
+                Thread.sleep(100)
                 progressFrame.updateProgress(i, Message().messages.getString("tempo_restante") + " $i")
-                println(i)
             }
         }
     }

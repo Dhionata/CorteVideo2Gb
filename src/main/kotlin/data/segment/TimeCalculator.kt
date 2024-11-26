@@ -1,7 +1,7 @@
 package data.segment
 
-interface SegmentTimeCalculator {
+interface TimeCalculator {
     fun calculateSegmentTime(bitrate: Double): Double
     fun parseTimeToSeconds(timeString: String): Double
-    fun extractDurationFromKey(durationKey: String): Double
+    fun extractDurationFromKeyToSeconds(durationKey: String): Double
 }

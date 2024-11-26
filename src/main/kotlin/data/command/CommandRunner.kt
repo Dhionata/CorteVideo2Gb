@@ -1,7 +1,7 @@
 package data.command
 
-import data.segment.DefaultSegmentTimeCalculator
-import data.segment.SegmentTimeCalculator
+import data.segment.DefaultTimeCalculator
+import data.segment.TimeCalculator
 import ui.JOptionPaneUserNotifier
 import ui.UserNotifier
 
@@ -9,7 +9,7 @@ interface CommandRunner {
     fun runCommand(
         command: Array<String>,
         streamTime: Double = 0.0,
-        segmentTimeCalculator: SegmentTimeCalculator = DefaultSegmentTimeCalculator(),
+        timeCalculator: TimeCalculator = DefaultTimeCalculator(),
         notifier: UserNotifier = JOptionPaneUserNotifier(),
     )
 }

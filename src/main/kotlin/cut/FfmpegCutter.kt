@@ -5,7 +5,7 @@ import data.command.CommandRunner
 import data.command.CommandRunnerDefault
 import data.fileUtilities.FileUtilities
 import data.fileUtilities.FileUtilitiesDefault
-import data.segment.SegmentTimeCalculator
+import data.segment.TimeCalculator
 import data.streams.FfprobeStreams
 import data.streams.Streams
 import mp4.ConverterMp4
@@ -18,7 +18,7 @@ class FfmpegCutter : Cutter {
     override fun cut(
         selectedFile: File,
         bitRateCalculator: BitRateCalculator,
-        segmentTimeCalculator: SegmentTimeCalculator,
+        timeCalculator: TimeCalculator,
         converterMp4: ConverterMp4,
     ) {
         val mp4File = converterMp4.convertToMp4(selectedFile)
@@ -30,7 +30,7 @@ class FfmpegCutter : Cutter {
         }
 
         val bitRate = bitRateCalculator.calculateBitRate(mp4File)
-        val segmentTimeSeconds = segmentTimeCalculator.calculateSegmentTime(bitRate)
+        val segmentTimeSeconds = timeCalculator.calculateSegmentTime(bitRate)
 
         processSegments(mp4File, segmentTimeSeconds)
     }
@@ -71,7 +71,7 @@ class FfmpegCutter : Cutter {
             )
 
             commandRunner.runCommand(
-                ffmpegCommand.toTypedArray(), streams.getVideoDuration(mp4File)
+                ffmpegCommand.toTypedArray(), streams.getVideoDurationInSeconds(mp4File)
             )
 
             if (areAllSegmentsBelowLimit(outputDir)) {

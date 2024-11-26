@@ -3,7 +3,7 @@ package data.segment
 import java.util.logging.Logger
 import kotlin.math.pow
 
-class DefaultSegmentTimeCalculator : SegmentTimeCalculator {
+class DefaultTimeCalculator : TimeCalculator {
     private val logger = Logger.getLogger(this.javaClass.name)
 
     override fun calculateSegmentTime(bitrate: Double): Double {
@@ -24,13 +24,13 @@ class DefaultSegmentTimeCalculator : SegmentTimeCalculator {
         return hours * 3600 + minutes * 60 + seconds
     }
 
-    override fun extractDurationFromKey(durationKey: String): Double {
+    override fun extractDurationFromKeyToSeconds(durationKey: String): Double {
         val durationRegex = """(\d{2}:\d{2}:\d{2}(?:\.\d+)?)""".toRegex() // Captura HH:MM:SS.mmm
         val durationMatch = durationRegex.find(durationKey)?.groupValues?.getOrNull(1)
 
         return try {
             if (durationMatch != null) {
-                DefaultSegmentTimeCalculator().parseTimeToSeconds(durationMatch)
+                DefaultTimeCalculator().parseTimeToSeconds(durationMatch)
             } else {
                 throw RuntimeException("Invalid duration format: $durationKey")
             }

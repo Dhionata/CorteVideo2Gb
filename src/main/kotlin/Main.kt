@@ -157,7 +157,7 @@ fun main() {
                         try {
                             var expectedSize: Double? = null
                             do {
-                                expectedSize = userNotifier.espectedSize().toDoubleOrNull()
+                                expectedSize = userNotifier.expectedSize().toDoubleOrNull()
                             } while (expectedSize == null || expectedSize.isNaN())
                             fileReencoder.reencodeFile(selectedFile, expectedSize)
                         } catch (e: Exception) {

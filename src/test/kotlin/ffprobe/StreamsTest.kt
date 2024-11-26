@@ -20,7 +20,7 @@ class StreamsTest {
     @Test
     fun getDuration() {
         Assertions.assertDoesNotThrow {
-            streams.getVideoDuration(file)
+            streams.getVideoDurationInSeconds(file)
         }
     }
 
