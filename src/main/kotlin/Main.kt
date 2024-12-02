@@ -133,14 +133,14 @@ fun main() {
                 }
 
                 4 -> {
-                    val selectedFile = fileSelector.selectVideoFiles(ignoreSize = true)
-                    val requiredSpace = selectedFile.size * 2
+                    val selectedFiles = fileSelector.selectVideoFiles(ignoreSize = true)
+                    val requiredSpace = selectedFiles.size * 2
 
                     if (requiredSpace < File("/").freeSpace) {
                         val audioAdjustment: AudioAdjustment = FfmpegAudioAdjustment()
 
                         try {
-                            audioAdjustment.adjustAudio(selectedFile.first())
+                            selectedFiles.forEach { file -> audioAdjustment.adjustAudio(file) }
                             userNotifier.showInfo(messages.getString("audio_ajustado_sucesso"))
                         } catch (e: Exception) {
                             userNotifier.showError("${messages.getString("erro_ajustar_audio")}\n${e.message}")
@@ -158,9 +158,11 @@ fun main() {
 
                         try {
                             var expectedSize: Double? = null
+
                             do {
                                 expectedSize = userNotifier.expectedSize().toDoubleOrNull()
                             } while (expectedSize == null || expectedSize.isNaN())
+
                             fileReencoder.reencodeFile(selectedFile, expectedSize)
                         } catch (e: Exception) {
                             userNotifier.showError("${messages.getString("erro_reencodar")}\n${e.message}")
@@ -175,6 +177,7 @@ fun main() {
 
                     try {
                         val changeExtension: ChangeExtension = ChangeExtensionDefault()
+
                         selectedFiles.forEach { file ->
                             if (!changeExtension.changeExtension(file)) {
                                 userNotifier.showError("${file.name} != .mp4")
