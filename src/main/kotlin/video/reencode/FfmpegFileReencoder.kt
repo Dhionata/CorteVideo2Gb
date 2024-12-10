@@ -100,7 +100,7 @@ class FfmpegFileReencoder(
         ffmpegCommand.add("-preset")
         ffmpegCommand.add("slow")
 
-        ffmpegCommand.add("-c:extension")
+        ffmpegCommand.add("-c:a")
         ffmpegCommand.add("copy")
 
         ffmpegCommand.add("-map_metadata")

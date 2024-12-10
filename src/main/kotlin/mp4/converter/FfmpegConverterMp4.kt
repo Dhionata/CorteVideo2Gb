@@ -89,7 +89,7 @@ class FfmpegConverterMp4 : ConverterMp4 {
 
             val inputSpecifier = if (streamIndexToFlacFileIndex.containsKey(streamIndex)) {
                 val inputIndex = streamIndexToFlacFileIndex[streamIndex]!!
-                "$inputIndex:extension:0"
+                "$inputIndex:a:0"
             } else {
                 "0:$streamIndex"
             }
@@ -101,7 +101,7 @@ class FfmpegConverterMp4 : ConverterMp4 {
         ffmpegCommand.add("copy")
 
         audioStreams.forEachIndexed { index, _ ->
-            ffmpegCommand.add("-c:extension:$index")
+            ffmpegCommand.add("-c:a:$index")
             ffmpegCommand.add("copy")
         }
 
