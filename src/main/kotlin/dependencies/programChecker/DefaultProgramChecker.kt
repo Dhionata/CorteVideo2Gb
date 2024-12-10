@@ -13,7 +13,7 @@ class DefaultProgramChecker : ProgramChecker {
             val exitCode = process.waitFor()
             exitCode == 0
         } catch (e: Exception) {
-            logger.warning("falha na verificação da instalação!\n${e.message}")
+            logger.warning("Installation verification failed!\n${e.message}")
             false
         }
     }

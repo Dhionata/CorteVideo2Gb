@@ -1,5 +1,6 @@
 package dependencies.manager
 
+import data.Message
 import data.fileUtilities.FileUtilitiesDefault
 import dependencies.installer.ProgramInstaller
 import dependencies.installer.WingetProgramInstaller
@@ -8,6 +9,8 @@ import dependencies.programChecker.ProgramChecker
 import ui.JOptionPaneUserNotifier
 import ui.UserNotifier
 import java.io.File
+import java.text.MessageFormat
+import java.util.*
 import java.util.logging.Logger
 import kotlin.system.exitProcess
 
@@ -15,6 +18,7 @@ class DependencyManager(
     private val programChecker: ProgramChecker = DefaultProgramChecker(),
     private val programInstaller: ProgramInstaller = WingetProgramInstaller(),
     private val userNotifier: UserNotifier = JOptionPaneUserNotifier(),
+    private val messages: ResourceBundle = Message().messages,
 ) {
     private val logger = Logger.getLogger(this.javaClass.name)
     private val dependencies = listOf(
@@ -53,26 +57,29 @@ class DependencyManager(
     fun checkAndInstallDependencies() {
         dependencies.forEach { dependency ->
             if (!programChecker.isProgramInstalled(dependency.command, dependency.version)) {
-                val shouldInstall = userNotifier.confirmation("${dependency.name} não está instalado. Deseja instalá-lo agora?")
+                val shouldInstallText = MessageFormat.format(messages.getString("nao_instalado_deseja_instalar"), dependency.name)
+                val shouldInstall = userNotifier.confirmation(shouldInstallText)
                 if (shouldInstall) {
-                    logger.info("Instalando ${dependency.name}...")
+                    logger.info("installing ${dependency.name}...")
                     val success = programInstaller.installProgram(dependency.installArgs)
                     if (!success) {
-                        userNotifier.showError("Falha ao instalar ${dependency.name}. Por favor, instale manualmente.")
+                        val manualInstallText = MessageFormat.format(messages.getString("instale_manualmente"), dependency.name)
+                        userNotifier.showError(manualInstallText)
                         exitProcess(1)
                     } else {
-                        logger.info("Instalação de ${dependency.name} concluída com sucesso\n")
+                        logger.info("Installation of ${dependency.name} completed successfully\\n")
                         val jar = File(getJarPath())
                         FileUtilitiesDefault().openOnExit(jar)
-                        logger.info("Adicionado ${jar.name} para ser aberto novamente\n'reiniciando'")
+                        logger.info("Added ${jar.name} to be opened again\n'restarting'")
                         exitProcess(0)
                     }
                 } else {
-                    userNotifier.showError("${dependency.name} é necessário para executar este programa. Encerrando.")
+                    val neededToExecutionText = MessageFormat.format(messages.getString("necessario_execusao"), dependency.name)
+                    userNotifier.showError(neededToExecutionText)
                     exitProcess(1)
                 }
             } else {
-                logger.info("${dependency.name} já está instalado.")
+                logger.info("${dependency.name} is already installed.")
             }
         }
     }
