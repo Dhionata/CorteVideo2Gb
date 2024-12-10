@@ -27,7 +27,7 @@ class SimplifiedAudioStream(
         return SimplifiedAudioStream(
             streamMap["index"] ?: streamMap["@typeorder"],
             streamMap["language"] ?: streamMap["tags.language"] ?: streamMap["Language"],
-            streamMap["codec_long_name"] ?: streamMap["codec_name"] ?: streamMap["Format"] ?: streamMap["codec_tag_string"],
+            streamMap["codec_name"] ?: streamMap["codec_long_name"] ?: streamMap["Format"] ?: streamMap["codec_tag_string"],
             streamMap["sample_rate"] ?: streamMap["SamplingRate"],
             streamMap["channels"] ?: streamMap["Channels"],
             streamMap["bit_rate"] ?: streamMap["tags.BPS"] ?: streamMap["tags.BPS-eng"] ?: streamMap["BitRate"] ?: streamMap["ts_packetsize"],

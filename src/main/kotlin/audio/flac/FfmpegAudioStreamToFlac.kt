@@ -27,7 +27,7 @@ class FfmpegAudioStreamToFlac(private val fileUtilities: FileUtilities = FileUti
             flacFiles.add(flacFile)
 
             val command = arrayOf(
-                "ffmpeg", "-i", inputFile.absolutePath, "-map", "0:$streamIndex", "-c:extension", "flac", "-compression_level", "12", flacFile.absolutePath
+                "ffmpeg", "-i", inputFile.absolutePath, "-map", "0:$streamIndex", "-c:a", "flac", "-compression_level", "12", flacFile.absolutePath
             )
 
             commandRunner.runCommand(command, streams.getVideoDurationInSeconds(inputFile))
