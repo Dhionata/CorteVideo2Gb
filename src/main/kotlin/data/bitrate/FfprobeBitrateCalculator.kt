@@ -9,8 +9,7 @@ class FfprobeBitrateCalculator : BitRateCalculator {
     override fun calculateBitRate(file: File): Double {
         val bitrate = executeFfprobeCommand(
             arrayOf(
-                "ffprobe", "-v", "error", "-select_streams", "v:0",
-                "-show_entries", "format=bit_rate", "-of", "default=noprint_wrappers=1:nokey=1", file.absolutePath
+                "ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "format=bit_rate", "-of", "default=noprint_wrappers=1:nokey=1", file.absolutePath
             )
         )
 
@@ -19,11 +18,10 @@ class FfprobeBitrateCalculator : BitRateCalculator {
         } else {
             executeFfprobeCommand(
                 arrayOf(
-                    "ffprobe", "-v", "error", "-select_streams", "v:0",
-                    "-show_entries", "stream=bit_rate", "-of", "default=noprint_wrappers=1:nokey=1", file.absolutePath
+                    "ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=bit_rate", "-of", "default=noprint_wrappers=1:nokey=1", file.absolutePath
                 )
             )
-        }.also { logger.info("FfprobeBitrateCalculator result: $it") }
+        }.also { logger.info("${javaClass.name} result: $it") }
     }
 
     private fun executeFfprobeCommand(command: Array<String>): Double {
