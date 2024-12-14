@@ -35,6 +35,7 @@ class FfmpegJoin(
 
     private fun createConcatFile(files: List<File>): File {
         val concatFile = File.createTempFile("concat", ".txt").also { it.deleteOnExit() }
+
         PrintWriter(concatFile).use { writer ->
             files.forEach { file ->
                 writer.println("file '${file.absolutePath.replace("'", "'\\''")}'")

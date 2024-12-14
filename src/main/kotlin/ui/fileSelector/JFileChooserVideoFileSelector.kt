@@ -23,9 +23,11 @@ class JFileChooserVideoFileSelector(
     override fun selectVideoFiles(many: Boolean, ignoreSize: Boolean): List<File> {
         val fileChooser = createFileChooser(many)
         val userSelection = fileChooser.showOpenDialog(null)
+
         return if (userSelection == JFileChooser.APPROVE_OPTION) {
             if (fileChooser.selectedFiles.isNotEmpty()) {
                 val filteredSelectedFiles = fileChooser.selectedFiles.filter { !fileUtilities.areItEmpty(it) }
+
                 if (filteredSelectedFiles.isNotEmpty()) {
                     handleFileSelection(filteredSelectedFiles, ignoreSize)
                 } else {

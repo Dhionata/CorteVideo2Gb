@@ -7,7 +7,7 @@ import org.junit.jupiter.api.Test
 import java.io.File
 
 class StreamsTest {
-    private val file: File = File("C:\\Users\\xiyun\\Downloads\\Parasite.2019.MULTi.COMPLETE.UHD.BLURAY-MMCLX\\BDMV\\STREAM\\00000 merged.mp4")
+    private val file: File = TODO("Implement Yours")
     private val streams: Streams = FfprobeStreams()
 
     @Test

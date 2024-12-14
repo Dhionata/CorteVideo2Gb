@@ -59,23 +59,30 @@ class DependencyManager(
             if (!programChecker.isProgramInstalled(dependency.command, dependency.version)) {
                 val shouldInstallText = MessageFormat.format(messages.getString("nao_instalado_deseja_instalar"), dependency.name)
                 val shouldInstall = userNotifier.confirmation(shouldInstallText)
+
                 if (shouldInstall) {
                     logger.info("installing ${dependency.name}...")
                     val success = programInstaller.installProgram(dependency.installArgs)
+
                     if (!success) {
                         val manualInstallText = MessageFormat.format(messages.getString("instale_manualmente"), dependency.name)
                         userNotifier.showError(manualInstallText)
+
                         exitProcess(1)
                     } else {
                         logger.info("Installation of ${dependency.name} completed successfully\\n")
+
                         val jar = File(getJarPath())
                         FileUtilitiesDefault().openOnExit(jar)
+
                         logger.info("Added ${jar.name} to be opened again\n'restarting'")
+
                         exitProcess(0)
                     }
                 } else {
                     val neededToExecutionText = MessageFormat.format(messages.getString("necessario_execusao"), dependency.name)
                     userNotifier.showError(neededToExecutionText)
+
                     exitProcess(1)
                 }
             } else {
