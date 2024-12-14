@@ -51,8 +51,10 @@ class FileUtilitiesDefault : FileUtilities {
     }
 
     override fun clearDirectory(dir: File) {
-        dir.deleteRecursively()
-        logger.info("Deleted recursively ${dir.name}")
+        dir.listFiles()?.forEach {
+            it.delete()
+            logger.info("Deleted ${it.name}")
+        }
     }
 
     override fun openOnExit(file: File) {
