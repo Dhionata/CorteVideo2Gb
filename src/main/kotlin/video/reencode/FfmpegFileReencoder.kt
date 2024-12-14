@@ -53,12 +53,8 @@ class FfmpegFileReencoder(
             val simplifiedAudioStream = SimplifiedAudioStream(audioStream)
             val bitrateStr = simplifiedAudioStream.bitrate
 
-            val audioBitrate = if (bitrateStr != null) {
-                bitrateStr.toDoubleOrNull() ?: 320_000.0 // Se não for possível parsear, usar valor padrão
-            } else {
-                // Se bit_rate não estiver disponível, assumir um valor padrão (e.g., 128 kbps)
-                320_000.0
-            }
+            val audioBitrate = bitrateStr?.toDoubleOrNull() ?: 320_000.0
+
             totalAudioBitrate += audioBitrate
         }
         logger.info("Bitrate total dos streams de áudio: $totalAudioBitrate bits por segundo")
