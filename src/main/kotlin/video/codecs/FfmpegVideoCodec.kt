@@ -53,7 +53,7 @@ class FfmpegVideoCodec(
             val streamIndex = simplifiedAudioStream.index?.toIntOrNull() ?: error("Audio stream index not found")
             val inputSpecifier = if (streamIndexToFlacFileIndex.containsKey(streamIndex)) {
                 val inputIndex = streamIndexToFlacFileIndex[streamIndex]!!
-                "$inputIndex:extension:0"
+                "$inputIndex:a:0"
             } else {
                 "0:$streamIndex"
             }
@@ -69,7 +69,7 @@ class FfmpegVideoCodec(
         command.add("slow")
 
         allAudioStreams.forEachIndexed { index, _ ->
-            command.add("-c:extension:$index")
+            command.add("-c:a:$index")
             command.add("copy")
         }
 
