@@ -359,7 +359,7 @@ class JOptionPaneUserNotifier : UserNotifier {
     override fun expectedSize(): String {
         val result = JOptionPane.showInputDialog(null, messages.getString("tamanho_desejado"))
 
-        if (result.isBlank() || result == null) {
+        if (result.isNullOrBlank()) {
             exitProcess(0)
         }
 
