@@ -357,10 +357,11 @@ class JOptionPaneUserNotifier : UserNotifier {
     }
 
     override fun expectedSize(): String {
-        val result = JOptionPane.showInputDialog(null, messages.getString("tamanho_desejado"))
+        var result = JOptionPane.showInputDialog(null, messages.getString("tamanho_desejado"))
 
-        if (result.isNullOrBlank()) {
-            exitProcess(0)
+        when {
+            result == null -> exitProcess(0)
+            result.isBlank() -> result = expectedSize()
         }
 
         return result.also { logger.info("expectedSize == $it") }
