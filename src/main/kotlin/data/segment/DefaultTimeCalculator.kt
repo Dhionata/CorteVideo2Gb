@@ -30,7 +30,7 @@ class DefaultTimeCalculator : TimeCalculator {
 
         return try {
             if (durationMatch != null) {
-                DefaultTimeCalculator().parseTimeToSeconds(durationMatch)
+                parseTimeToSeconds(durationMatch)
             } else {
                 throw RuntimeException("Invalid duration format: $durationKey")
             }
