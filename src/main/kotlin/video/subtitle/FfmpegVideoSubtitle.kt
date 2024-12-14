@@ -34,6 +34,13 @@ class FfmpegVideoSubtitle(
         val selectedCodec = userNotifier.codecSelection(availableCodecs)
         logger.info(selectedCodec)
 
+        if (videoFile.parentFile != subtitleFile.parentFile) {
+            subtitleFile.copyTo(File(videoFile.parentFile, subtitleFile.name)).also {
+                it.deleteOnExit()
+                logger.info("${subtitleFile.name} temporarily copied to video folder")
+            }
+        }
+
         val command = arrayOf(
             "ffmpeg",
             "-i",
@@ -46,7 +53,7 @@ class FfmpegVideoSubtitle(
             "$videoBitrate",
             "-preset",
             "slow",
-            "-c:permissions",
+            "-c:a",
             "copy",
             outputFile.absolutePath
         )
