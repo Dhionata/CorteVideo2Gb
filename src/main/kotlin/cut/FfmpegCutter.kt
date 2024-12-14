@@ -46,7 +46,12 @@ class FfmpegCutter : Cutter {
 
         if (!outputDir.exists()) {
             outputDir.mkdir()
-            logger.info("$outputDir created")
+
+            if (outputDir.exists()) {
+                logger.info("$outputDir created")
+            } else {
+                logger.warning("$outputDir NOT CREATED")
+            }
         }
 
         fileUtilities.openOnExit(outputDir)
