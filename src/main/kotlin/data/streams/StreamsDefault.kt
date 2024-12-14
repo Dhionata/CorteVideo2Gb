@@ -66,9 +66,15 @@ abstract class StreamsDefault : Streams {
 
     override fun getVideoDurationInSeconds(file: File, timeCalculator: TimeCalculator): Double {
         val videoStream = getVideoStream(file)
-        val duration = (videoStream["tags.DURATION-eng"] ?: videoStream["duration"] ?: videoStream["Duration"])?.toDoubleOrNull() ?: 0.0
-        logger.info("duration: $duration")
-        return duration
+        val duration = videoStream["tags.DURATION-eng"] ?: videoStream["duration"] ?: videoStream["Duration"] ?: ""
+
+        return if (duration.contains(":")) {
+            timeCalculator.parseTimeToSeconds(duration)
+        } else {
+            duration.toDouble()
+        }.also {
+            logger.info("duration: $duration")
+        }
     }
 
     override fun getVideoBitRate(file: File): Int {
