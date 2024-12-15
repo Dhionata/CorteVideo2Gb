@@ -4,6 +4,8 @@ import audio.flac.AudioStreamToFlac
 import data.command.CommandRunner
 import data.fileUtilities.FileUtilities
 import data.fileUtilities.FileUtilitiesDefault
+import data.streams.FfprobeStreams
+import data.streams.MediainfoStreams
 import data.streams.Streams
 import data.streams.audio.SimplifiedAudioStream
 import video.codecs.VideoCodec
@@ -35,7 +37,7 @@ class FfmpegConverterMp4 : ConverterMp4 {
         logger.info("${inputFile.extension} file detected, converting to MP4 with unsupported audio codecs to flac.")
 
         val finalOutputFile = prepareOutputFile(inputFile)
-        val flacFiles = audioStreamToFlac.convertToFLAC(inputFile, commandRunner, streams)
+        val flacFiles = audioStreamToFlac.convertToFLAC(inputFile, commandRunner)
 
         val finalFile = if (streams.getVideoStream(inputFile).any {
                 it.value in unsupportedVideoCodecInMp4
@@ -50,7 +52,13 @@ class FfmpegConverterMp4 : ConverterMp4 {
 
         val ffmpegCommand = buildFfmpegCommand(finalFile, flacFiles, streams, finalOutputFile)
 
-        commandRunner.runCommand(ffmpegCommand, streams.getVideoDurationInSeconds(finalFile))
+        val streamsImplementations = listOf<Streams>(FfprobeStreams(), MediainfoStreams())
+
+        val streamTime = streamsImplementations.firstNotNullOf { impl ->
+            impl.getVideoDurationInSeconds(finalFile).takeIf { it != 0.0 }
+        }
+
+        commandRunner.runCommand(ffmpegCommand, streamTime)
 
         return finalOutputFile
     }

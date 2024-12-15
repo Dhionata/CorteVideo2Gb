@@ -5,6 +5,7 @@ import data.command.CommandRunnerDefault
 import data.fileUtilities.FileUtilities
 import data.fileUtilities.FileUtilitiesDefault
 import data.streams.FfprobeStreams
+import data.streams.MediainfoStreams
 import data.streams.Streams
 import data.streams.audio.SimplifiedAudioStream
 import ui.JOptionPaneUserNotifier
@@ -34,7 +35,11 @@ class FfmpegFileReencoder(
             throw IllegalArgumentException("Nenhum stream de vídeo encontrado no arquivo de entrada.")
         }
 
-        val durationInSeconds = streams.getVideoDurationInSeconds(inputFile)
+        val streamsImplementations = listOf<Streams>(FfprobeStreams(), MediainfoStreams())
+
+        val durationInSeconds = streamsImplementations.firstNotNullOf { impl ->
+            impl.getVideoDurationInSeconds(inputFile).takeIf { it != 0.0 }
+        }
 
         if (durationInSeconds <= 0) {
             throw IllegalArgumentException("Não foi possível obter extension duração do vídeo.")

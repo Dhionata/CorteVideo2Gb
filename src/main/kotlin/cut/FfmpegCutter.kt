@@ -7,6 +7,7 @@ import data.fileUtilities.FileUtilities
 import data.fileUtilities.FileUtilitiesDefault
 import data.segment.TimeCalculator
 import data.streams.FfprobeStreams
+import data.streams.MediainfoStreams
 import data.streams.Streams
 import mp4.converter.ConverterMp4
 import java.io.File
@@ -39,7 +40,6 @@ class FfmpegCutter : Cutter {
         mp4File: File,
         segmentTimeSeconds: Double,
         commandRunner: CommandRunner = CommandRunnerDefault(),
-        streams: Streams = FfprobeStreams(),
         fileUtilities: FileUtilities = FileUtilitiesDefault(),
     ) {
         val outputDir = File(mp4File.parent, mp4File.nameWithoutExtension)
@@ -75,9 +75,13 @@ class FfmpegCutter : Cutter {
                 )
             )
 
-            commandRunner.runCommand(
-                ffmpegCommand.toTypedArray(), streams.getVideoDurationInSeconds(mp4File)
-            )
+            val streamsImplementations = listOf<Streams>(FfprobeStreams(), MediainfoStreams())
+
+            val streamTime = streamsImplementations.firstNotNullOf { impl ->
+                impl.getVideoDurationInSeconds(mp4File).takeIf { it != 0.0 }
+            }
+
+            commandRunner.runCommand(ffmpegCommand.toTypedArray(), streamTime)
 
             if (areAllSegmentsBelowLimit(outputDir)) {
                 break

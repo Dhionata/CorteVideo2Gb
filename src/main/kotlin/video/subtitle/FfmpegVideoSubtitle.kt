@@ -5,6 +5,7 @@ import data.command.CommandRunnerDefault
 import data.fileUtilities.FileUtilities
 import data.fileUtilities.FileUtilitiesDefault
 import data.streams.FfprobeStreams
+import data.streams.MediainfoStreams
 import data.streams.Streams
 import ui.JOptionPaneUserNotifier
 import ui.UserNotifier
@@ -58,6 +59,12 @@ class FfmpegVideoSubtitle(
             outputFile.absolutePath
         )
 
-        commandRunner.runCommand(command, streams.getVideoDurationInSeconds(videoFile))
+        val streamsImplementations = listOf<Streams>(FfprobeStreams(), MediainfoStreams())
+
+        val streamTime = streamsImplementations.firstNotNullOf { impl ->
+            impl.getVideoDurationInSeconds(videoFile).takeIf { it != 0.0 }
+        }
+
+        commandRunner.runCommand(command, streamTime)
     }
 }

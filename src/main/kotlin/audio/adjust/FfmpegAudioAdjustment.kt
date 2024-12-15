@@ -20,7 +20,7 @@ import java.util.logging.Logger
 class FfmpegAudioAdjustment(
     private val userNotifier: UserNotifier = JOptionPaneUserNotifier(),
     private val messages: ResourceBundle = Message().messages,
-    private val streams: Set<Streams> = setOf<Streams>(FfprobeStreams(), MediainfoStreams()),
+    private val streamsImplementations: Set<Streams> = setOf<Streams>(FfprobeStreams(), MediainfoStreams()),
     private val commandRunner: CommandRunner = CommandRunnerDefault(),
     private val fileUtilities: FileUtilities = FileUtilitiesDefault(),
     private val converterMp4: ConverterMp4 = FfmpegConverterMp4(),
@@ -30,7 +30,7 @@ class FfmpegAudioAdjustment(
     override fun adjustAudio(file: File) {
         val mp4File = converterMp4.convertToMp4(file)
 
-        val streamsSelected = StreamsSelectorForAudio(streams).whichStreams(listOf(mp4File))
+        val streamsSelected = StreamsSelectorForAudio(streamsImplementations).whichStreams(listOf(mp4File))
 
         val audioStreams = streamsSelected.getAudioStreams(mp4File).ifEmpty {
             userNotifier.showError(messages.getString("nenhum_fluxo_de_audio"))
@@ -49,11 +49,10 @@ class FfmpegAudioAdjustment(
             return
         }
 
-        executeAdjustment(streamsSelected, adjustmentData, mp4File)
+        executeAdjustment(adjustmentData, mp4File)
     }
 
     private fun executeAdjustment(
-        streamsSelected: Streams,
         adjustmentData: AudioAdjustmentData,
         file: File,
     ) {
@@ -82,7 +81,9 @@ class FfmpegAudioAdjustment(
         command.add("-map")
         command.add("0:v")
 
-        val allAudioStreamMaps = streamsSelected.getAudioStreams(file).mapNotNull { it["index"] ?: it["@typeorder"] }
+        val allAudioStreamMaps = streamsImplementations.firstNotNullOf { impl ->
+            impl.getAudioStreams(file).mapNotNull { it["index"] ?: it["@typeorder"] }
+        }
 
         allAudioStreamMaps.filter { !selectedStreamIndexes.contains(it) }.forEach { index ->
             if (index.isNotEmpty()) {
@@ -109,6 +110,10 @@ class FfmpegAudioAdjustment(
 
         command.add(outputFile)
 
-        commandRunner.runCommand(command.toTypedArray(), streamsSelected.getVideoDurationInSeconds(file))
+        val streamTime = streamsImplementations.firstNotNullOf { impl ->
+            impl.getVideoDurationInSeconds(file).takeIf { it != 0.0 }
+        }
+
+        commandRunner.runCommand(command.toTypedArray(), streamTime)
     }
 }

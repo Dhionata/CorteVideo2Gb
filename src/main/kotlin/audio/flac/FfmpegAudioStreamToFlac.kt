@@ -10,8 +10,8 @@ import java.util.logging.Logger
 class FfmpegAudioStreamToFlac(private val fileUtilities: FileUtilities = FileUtilitiesDefault()) : AudioStreamToFlac {
     private val logger = Logger.getLogger(this.javaClass.name)
 
-    override fun convertToFLAC(inputFile: File, commandRunner: CommandRunner, streams: Streams): List<File> {
-        val unsupportedStreams = streams.getUnsupportedAudioStreams(inputFile)
+    override fun convertToFLAC(inputFile: File, commandRunner: CommandRunner, streamsImplementations: List<Streams>): List<File> {
+        val unsupportedStreams = streamsImplementations.firstNotNullOf { impl -> impl.getUnsupportedAudioStreams(inputFile) }
         val flacFiles = mutableListOf<File>()
 
         unsupportedStreams.forEachIndexed { index, (streamIndex, streamMap) ->
@@ -30,7 +30,11 @@ class FfmpegAudioStreamToFlac(private val fileUtilities: FileUtilities = FileUti
                 "ffmpeg", "-i", inputFile.absolutePath, "-map", "0:$streamIndex", "-c:a", "flac", "-compression_level", "8", flacFile.absolutePath
             )
 
-            commandRunner.runCommand(command, streams.getVideoDurationInSeconds(inputFile))
+            val streamTime = streamsImplementations.firstNotNullOf { impl ->
+                impl.getVideoDurationInSeconds(inputFile).takeIf { it != 0.0 }
+            }
+
+            commandRunner.runCommand(command, streamTime)
         }
 
         return flacFiles
