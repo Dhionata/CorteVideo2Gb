@@ -3,6 +3,8 @@ package data.streams
 
 import com.google.gson.JsonElement
 import com.google.gson.JsonParser
+import data.command.CommandRunner
+import data.command.CommandRunnerDefault
 import data.segment.TimeCalculator
 import data.streams.audio.SimplifiedAudioStream
 import java.io.File
@@ -13,22 +15,20 @@ abstract class StreamsDefault : Streams {
 
     abstract override fun getStreamsInfo(file: File): List<Map<String, String>>
 
-    protected fun executeCommand(command: Array<String>): String {
+    protected fun executeCommand(command: Array<String>, commandRunner: CommandRunner = CommandRunnerDefault()): String {
         logger.info("command: ${command.joinToString(" ")}")
 
-        val process = ProcessBuilder(*command).redirectErrorStream(true).start()
-        val jsonOutput = process.inputStream.bufferedReader().readText()
-        logger.info("JsonOutput: $jsonOutput")
+        val pair = commandRunner.runCommand(command)
+        logger.info("JsonOutput: ${pair.second}")
 
-        val exitCode = process.waitFor()
-        logger.info("exitCode: $exitCode")
+        logger.info("exitCode: ${pair.first}")
 
-        if (exitCode != 0) {
-            logger.severe("Process failed with exit code: $exitCode")
-            throw RuntimeException("${command[0]} failed with exit code: $exitCode")
+        if (pair.first != 0) {
+            logger.severe("Process failed with exit code: ${pair.first}")
+            throw RuntimeException("${command[0]} failed with exit code: ${pair.first}")
         }
 
-        return jsonOutput
+        return pair.second
     }
 
     protected fun parseStreams(jsonOutput: String): List<Map<String, String>> {
@@ -120,5 +120,21 @@ abstract class StreamsDefault : Streams {
         }
 
         return map
+    }
+
+    override fun getTotalFrames(file: File): Long {
+        val videoStream = getVideoStream(file)
+        return videoStream["nb_frames"]?.toLong() ?: videoStream["FrameCount"]?.toLong() ?: 0L
+    }
+
+    override fun getVideoFps(file: File): Double {
+        val videoStream = getVideoStream(file)
+        val frameRate = videoStream["r_frame_rate"] ?: videoStream["avg_frame_rate"] ?: videoStream["FrameRate"] ?: "0/0"
+        return if (frameRate.contains("/")) {
+            val (num, den) = frameRate.split("/").map { it.toDouble() }
+            num / den
+        } else {
+            frameRate.toDouble()
+        }
     }
 }

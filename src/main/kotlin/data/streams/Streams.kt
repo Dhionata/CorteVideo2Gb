@@ -29,4 +29,6 @@ interface Streams {
     fun getVideoBitRate(file: File): Int
     fun getVideoDurationInSeconds(file: File, timeCalculator: TimeCalculator = DefaultTimeCalculator()): Double
     fun getTotalVideoDurationFromList(files: List<File>): Double
+    fun getVideoFps(file: File): Double
+    fun getTotalFrames(file: File): Long
 }
