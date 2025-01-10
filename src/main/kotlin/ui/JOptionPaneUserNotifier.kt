@@ -65,18 +65,20 @@ class JOptionPaneUserNotifier : UserNotifier {
     }
 
     private fun showOptionDialog(message: String? = "", options: Array<String>): Int {
-        val ownerFrame = JFrame()
-        ownerFrame.defaultCloseOperation = JFrame.DISPOSE_ON_CLOSE
-        ownerFrame.setSize(0, 0)
-        ownerFrame.isUndecorated = true
-        ownerFrame.isVisible = true
+        val ownerFrame = JFrame().apply {
+            defaultCloseOperation = JFrame.DISPOSE_ON_CLOSE
+            setSize(0, 0)
+            isUndecorated = true
+            isVisible = true
+        }
 
         var selectedOptionIndex = -1
         val dialog = JDialog(ownerFrame, messages.getString("opcoes"), true)
 
-        val panel = JPanel()
-        panel.layout = BoxLayout(panel, BoxLayout.Y_AXIS)
-        panel.border = EmptyBorder(10, 10, 10, 10)
+        val panel = JPanel().apply {
+            layout = BoxLayout(this, BoxLayout.Y_AXIS)
+            border = EmptyBorder(10, 10, 10, 10)
+        }
 
         if (message?.isNotBlank() == true) {
             val messageLabel = JLabel(message)
@@ -85,9 +87,10 @@ class JOptionPaneUserNotifier : UserNotifier {
             panel.add(Box.createVerticalStrut(10))
         }
 
-        val buttonsPanel = JPanel()
-        buttonsPanel.layout = BoxLayout(buttonsPanel, BoxLayout.Y_AXIS)
-        buttonsPanel.alignmentX = Component.CENTER_ALIGNMENT
+        val buttonsPanel = JPanel().apply {
+            layout = BoxLayout(this, BoxLayout.Y_AXIS)
+            alignmentX = Component.CENTER_ALIGNMENT
+        }
 
         val buttons = options.mapIndexed { index, optionText ->
             val button = JButton(optionText)
