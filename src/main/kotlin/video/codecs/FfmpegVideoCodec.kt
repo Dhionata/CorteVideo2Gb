@@ -51,6 +51,7 @@ class FfmpegVideoCodec(
         allAudioStreams.forEachIndexed { outputAudioIndex, stream ->
             val simplifiedAudioStream = SimplifiedAudioStream(stream)
             val streamIndex = simplifiedAudioStream.index?.toIntOrNull() ?: error("Audio stream index not found")
+
             val inputSpecifier = if (streamIndexToFlacFileIndex.containsKey(streamIndex)) {
                 val inputIndex = streamIndexToFlacFileIndex[streamIndex]!!
                 "$inputIndex:a:0"

@@ -1,17 +1,13 @@
 package dependencies.installer
 
-import java.util.logging.Logger
+import data.command.CommandRunner
 
 class WingetProgramInstaller : ProgramInstaller {
-    private val logger = Logger.getLogger(this.javaClass.name)
 
-    override fun installProgram(installCommand: List<String>): Boolean {
+    override fun installProgram(installCommand: List<String>, commandRunner: CommandRunner): Boolean {
         return try {
-            val process = ProcessBuilder(installCommand).redirectErrorStream(true).start()
-            val reader = process.inputStream.bufferedReader()
-            reader.lines().forEach { logger.info(it) }
-            val exitCode = process.waitFor()
-            exitCode == 0
+            val pair = commandRunner.runCommand(installCommand.toTypedArray(), notifier = null)
+            pair.first == 0
         } catch (e: Exception) {
             e.printStackTrace()
             false

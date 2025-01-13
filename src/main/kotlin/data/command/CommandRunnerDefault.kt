@@ -14,8 +14,8 @@ class CommandRunnerDefault : CommandRunner {
         command: Array<String>,
         streamTime: Double,
         timeCalculator: TimeCalculator,
-        notifier: UserNotifier,
-    ) {
+        notifier: UserNotifier?,
+    ): Pair<Int, String> {
         logger.info("command: ${command.joinToString(" ")}")
 
         if (notifier is JOptionPaneUserNotifier) {
@@ -30,11 +30,13 @@ class CommandRunnerDefault : CommandRunner {
 
             val inputAndErrorStreamBuffered = process.inputStream.bufferedReader()
 
-            inputAndErrorStreamBuffered.forEachLine { line ->
-                logger.info(line)
+            val outputStringBuilder = StringBuilder()
 
-                if (totalDuration == 0.0 && line.contains("Duration:")) {
-                    val durationRegex = """Duration:\s*([\d:.]+)""".toRegex()
+            inputAndErrorStreamBuffered.forEachLine { line ->
+                outputStringBuilder.append(line).append("\n")
+
+                if (totalDuration == 0.0) {
+                    val durationRegex = """(?:Duration:|"DURATION":)\s*([\d:.]+)""".toRegex(RegexOption.IGNORE_CASE)
                     val durationMatch = durationRegex.find(line)?.groupValues?.getOrNull(1)
 
                     if (durationMatch != null) {
@@ -46,6 +48,8 @@ class CommandRunnerDefault : CommandRunner {
                 progressFrame.handleProgressUpdate(line, totalDuration, progressFrame, timeCalculator)
             }
 
+            val output = outputStringBuilder.toString().trim()
+
             progressFrame.close()
 
             val exitCode = process.waitFor()
@@ -54,22 +58,23 @@ class CommandRunnerDefault : CommandRunner {
                 logger.warning("process.errorStream:\n${process.errorStream}")
                 throw RuntimeException("Process failed with exit code: $exitCode")
             }
+
+            logger.info(output)
+
+            return Pair(exitCode, output)
         } else {
-            val process = ProcessBuilder(*command).start()
+            val process = ProcessBuilder(*command).redirectErrorStream(true).start()
 
-            process.inputStream.bufferedReader().use { reader ->
-                reader.forEachLine { logger.info(it) }
-            }
-
-            process.errorStream.bufferedReader().use { reader ->
-                reader.forEachLine { logger.warning(it) }
-            }
+            val output = process.inputStream.bufferedReader().readText().trim()
+            logger.info(output)
 
             val exitCode = process.waitFor()
 
             if (exitCode != 0) {
                 throw RuntimeException("Process failed with exit code: $exitCode")
             }
+
+            return Pair(exitCode, output)
         }
     }
 }

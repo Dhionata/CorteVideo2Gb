@@ -11,11 +11,11 @@ class FfmpegCodecs : Codecs {
         try {
             val process = ProcessBuilder("ffmpeg", "-encoders").redirectErrorStream(true).start()
             process.inputStream.bufferedReader().use { reader ->
-                var line: String?
+                var line: String
                 var inListSection = false
 
                 while (reader.readLine().also { line = it } != null) {
-                    line = line?.trim() ?: continue
+                    line = line.trim()
 
                     if (line.startsWith("------")) {
                         inListSection = true
