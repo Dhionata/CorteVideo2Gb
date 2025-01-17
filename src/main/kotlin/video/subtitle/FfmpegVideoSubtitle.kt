@@ -34,7 +34,7 @@ class FfmpegVideoSubtitle(
 
         val selectedCodec = userNotifier.codecSelection(availableCodecs)
 
-        if (videoFile.parentFile != subtitleFile.parentFile) {
+        if (videoFile.parentFile != subtitleFile.parentFile && !File(videoFile.parentFile, subtitleFile.name).exists()) {
             subtitleFile.copyTo(File(videoFile.parentFile, subtitleFile.name)).also {
                 it.deleteOnExit()
                 logger.info("${subtitleFile.name} temporarily copied to video folder")
