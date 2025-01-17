@@ -167,7 +167,7 @@ class JOptionPaneUserNotifier : UserNotifier {
         val result = JOptionPane.showInputDialog(
             null, "${messages.getString("selecionar_codec")}", "${messages.getString("selecao_de_codec")}", JOptionPane.QUESTION_MESSAGE, null, availableCodecs, availableCodecs[0]
         ) as? String ?: "libx265"
-        logger.info("codecSelection: $result")
+        logger.info("codecSelection:\n$result")
 
         return result
     }

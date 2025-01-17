@@ -16,7 +16,7 @@ class CommandRunnerDefault : CommandRunner {
         timeCalculator: TimeCalculator,
         notifier: UserNotifier?,
     ): Pair<Int, String> {
-        logger.info("command: ${command.joinToString(" ")}")
+        logger.info("command:\n${command.joinToString(" ")}")
 
         if (notifier is JOptionPaneUserNotifier) {
             logger.info("notifier is JOptionPaneUserNotifier")
@@ -59,20 +59,24 @@ class CommandRunnerDefault : CommandRunner {
                 throw RuntimeException("Process failed with exit code: $exitCode")
             }
 
-            logger.info(output)
+            logger.info("Output:\n$output")
+
+            logger.info("exitCode:\n$exitCode")
 
             return Pair(exitCode, output)
         } else {
             val process = ProcessBuilder(*command).redirectErrorStream(true).start()
 
             val output = process.inputStream.bufferedReader().readText().trim()
-            logger.info(output)
+            logger.info("Output:\n$output")
 
             val exitCode = process.waitFor()
 
             if (exitCode != 0) {
                 throw RuntimeException("Process failed with exit code: $exitCode")
             }
+
+            logger.info("exitCode:\n$exitCode")
 
             return Pair(exitCode, output)
         }

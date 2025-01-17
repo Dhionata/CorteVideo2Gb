@@ -16,12 +16,7 @@ abstract class StreamsDefault : Streams {
     abstract override fun getStreamsInfo(file: File): List<Map<String, String>>
 
     protected fun executeCommand(command: Array<String>, commandRunner: CommandRunner = CommandRunnerDefault()): String {
-        logger.info("command: ${command.joinToString(" ")}")
-
         val pair = commandRunner.runCommand(command)
-        logger.info("JsonOutput: ${pair.second}")
-
-        logger.info("exitCode: ${pair.first}")
 
         if (pair.first != 0) {
             logger.severe("Process failed with exit code: ${pair.first}")
