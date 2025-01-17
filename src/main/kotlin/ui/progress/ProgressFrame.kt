@@ -1,6 +1,5 @@
 package ui.progress
 
-
 import data.Message
 import data.segment.TimeCalculator
 import java.awt.event.WindowAdapter
@@ -16,7 +15,7 @@ import kotlin.system.exitProcess
 class ProgressFrame(var process: Process? = null) : Progress {
     private val messages = Message().messages
     private val logger = Logger.getLogger(this.javaClass.name)
-    private val progressBar: JProgressBar = JProgressBar(0, 100)
+    private val progressBar: JProgressBar = JProgressBar(0, 100)  // 0 to 10000 for two decimal places
     private val statusLabel = JLabel(messages.getString("tempo_restante"))
     private val frame = JFrame(messages.getString("progresso_do_comando"))
     override var userCancelled: Boolean = false
@@ -24,8 +23,8 @@ class ProgressFrame(var process: Process? = null) : Progress {
     init {
         logger.info("ProgressFrame called")
 
-        progressBar.value = 0
         progressBar.isStringPainted = true
+        progressBar.string = "0.00%"
 
         val panel = JPanel().apply {
             layout = BoxLayout(this, BoxLayout.Y_AXIS)
@@ -51,11 +50,11 @@ class ProgressFrame(var process: Process? = null) : Progress {
         }
     }
 
-    override fun updateProgress(progress: Int, status: String) {
+    override fun updateProgress(progress: Double, status: String) {  // Changed to Double
         if (!frame.isVisible) {
             frame.isVisible = true
         }
-        progressBar.value = progress
+        progressBar.string = String.format("%.2f%%", progress)
         statusLabel.text = status
     }
 
@@ -80,7 +79,7 @@ class ProgressFrame(var process: Process? = null) : Progress {
 
                 val progressText = "${messages.getString("tempo_restante")}: ${"%.2f".format(estimatedTimeRemaining)}s"
 
-                notifier.updateProgress(progress.toInt(), progressText)
+                notifier.updateProgress(progress, progressText)
 
                 logger.info("progress: $progress seconds remaining: $estimatedTimeRemaining")
             }
