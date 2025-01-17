@@ -33,7 +33,6 @@ class FfmpegVideoSubtitle(
         )
 
         val selectedCodec = userNotifier.codecSelection(availableCodecs)
-        logger.info(selectedCodec)
 
         if (videoFile.parentFile != subtitleFile.parentFile) {
             subtitleFile.copyTo(File(videoFile.parentFile, subtitleFile.name)).also {
@@ -47,7 +46,11 @@ class FfmpegVideoSubtitle(
             "-i",
             videoFile.absolutePath,
             "-vf",
-            "subtitles=${subtitleFile.name}",
+            if (subtitleFile.extension == "ass") {
+                "ass=${subtitleFile.name}"
+            } else {
+                "subtitles=${subtitleFile.name}"
+            },
             "-c:v",
             selectedCodec,
             "-b:v",
