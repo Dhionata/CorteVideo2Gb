@@ -15,7 +15,7 @@ import kotlin.system.exitProcess
 class ProgressFrame(var process: Process? = null) : Progress {
     private val messages = Message().messages
     private val logger = Logger.getLogger(this.javaClass.name)
-    private val progressBar: JProgressBar = JProgressBar(0, 100)  // 0 to 10000 for two decimal places
+    private val progressBar: JProgressBar = JProgressBar(0, 10000)  // 0 to 10000 for two decimal places
     private val statusLabel = JLabel(messages.getString("tempo_restante"))
     private val frame = JFrame(messages.getString("progresso_do_comando"))
     override var userCancelled: Boolean = false
@@ -54,6 +54,8 @@ class ProgressFrame(var process: Process? = null) : Progress {
         if (!frame.isVisible) {
             frame.isVisible = true
         }
+        val progressInt = (progress * 100).toInt()  // Scale to 10000
+        progressBar.value = progressInt
         progressBar.string = String.format("%.2f%%", progress)
         statusLabel.text = status
     }
