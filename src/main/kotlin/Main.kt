@@ -82,47 +82,44 @@ fun main() {
                 2 -> {
                     val join: Join = FfmpegJoin()
 
-                    val selectedFiles = fileSelector.selectVideoFiles(true, true)
+                    try {
+                        val selectedFiles = fileSelector.selectVideoFiles(true, true)
 
-                    val requiredSpace = selectedFiles.sumOf { it.length() } * 3
+                        if (selectedFiles.size < 2) throw IllegalArgumentException(messages.getString("selecione_mais_de_dois_arquivos_para_unir"))
 
-                    if (requiredSpace < File("/").freeSpace) {
-                        try {
+                        val requiredSpace = selectedFiles.sumOf { it.length() } * 3
+
+                        if (requiredSpace < File("/").freeSpace) {
                             join.joinFiles(selectedFiles)
                             userNotifier.showInfo(messages.getString("arquivos_unidos_sucesso"))
-                        } catch (e: Exception) {
-                            userNotifier.showError("${messages.getString("erro_unir_arquivos")}\n${e.message}")
+                        } else {
+                            userNotifier.noFreeSpace()
                         }
-                    } else {
-                        userNotifier.noFreeSpace()
+                    } catch (e: Exception) {
+                        userNotifier.showError("${messages.getString("erro_unir_arquivos")}\n${e.message}")
                     }
                 }
 
                 3 -> {
                     val selectedFiles = fileSelector.selectVideoFiles(true, true)
 
+                    val file2 = if (selectedFiles.size < 2) {
+                        fileSelector.selectVideoFiles(ignoreSize = true).first()
+                    } else {
+                        selectedFiles[1]
+                    }
+
+                    val listOfLegendsExtensions = listOf<String>("srt", "ass")
+                    val videoFile = if (selectedFiles.first().extension.lowercase() !in listOfLegendsExtensions) selectedFiles.first() else file2
+                    val subtitleFile = if (file2.extension.lowercase() in listOfLegendsExtensions) file2 else selectedFiles.first()
+
                     val requiredSpace = selectedFiles.sumOf { it.length() }
 
                     if (requiredSpace < File("/").freeSpace) {
-
                         val videoSubtitle: VideoSubtitle = FfmpegVideoSubtitle()
 
                         try {
-                            when (selectedFiles.size) {
-                                1 -> {
-                                    val file2 = fileSelector.selectVideoFiles().first()
-                                    val videoFile = if (selectedFiles.first().extension.lowercase() != "srt") selectedFiles.first() else file2
-                                    val subtitleFile = if (file2.extension.lowercase() == "srt") file2 else selectedFiles.first()
-
-                                    videoSubtitle.hardSubtitles(videoFile, subtitleFile)
-                                }
-
-                                else -> {
-                                    videoSubtitle.hardSubtitles(
-                                        selectedFiles.first { it.extension.lowercase() != "srt" },
-                                        selectedFiles.first { it.extension.lowercase() == "srt" })
-                                }
-                            }
+                            videoSubtitle.hardSubtitles(videoFile, subtitleFile)
                             userNotifier.showInfo(messages.getString("legendas_adicionadas_sucesso"))
                         } catch (e: Exception) {
                             userNotifier.showError("${messages.getString("erro_adicionar_legendas")}\n${e.message}")
