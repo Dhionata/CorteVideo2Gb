@@ -113,7 +113,7 @@ fun main() {
                     val videoFile = if (selectedFiles.first().extension.lowercase() !in listOfLegendsExtensions) selectedFiles.first() else file2
                     val subtitleFile = if (file2.extension.lowercase() in listOfLegendsExtensions) file2 else selectedFiles.first()
 
-                    val requiredSpace = selectedFiles.sumOf { it.length() }
+                    val requiredSpace = videoFile.length() + subtitleFile.length()
 
                     if (requiredSpace < File("/").freeSpace) {
                         val videoSubtitle: VideoSubtitle = FfmpegVideoSubtitle()
