@@ -61,7 +61,7 @@ class CommandRunnerDefault : CommandRunner {
 
             logger.info("Output:\n$output")
 
-            logger.info("exitCode:\n$exitCode")
+            logger.info("exitCode: $exitCode")
 
             return Pair(exitCode, output)
         } else {
@@ -76,7 +76,7 @@ class CommandRunnerDefault : CommandRunner {
                 throw RuntimeException("Process failed with exit code: $exitCode")
             }
 
-            logger.info("exitCode:\n$exitCode")
+            logger.info("exitCode: $exitCode")
 
             return Pair(exitCode, output)
         }

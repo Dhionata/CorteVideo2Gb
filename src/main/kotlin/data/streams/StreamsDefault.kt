@@ -45,17 +45,13 @@ abstract class StreamsDefault : Streams {
 
     override fun getAudioStreams(file: File): List<Map<String, String>> {
         val streamsInfo = getStreamsInfo(file)
-        val audioStreams = streamsInfo.filter { it["codec_type"] == "audio" || it["@type"] == "Audio" }.also {
-            logger.info("audioStreams: ${it.joinToString(" ")}")
-        }
+        val audioStreams = streamsInfo.filter { it["codec_type"] == "audio" || it["@type"] == "Audio" }
         return audioStreams
     }
 
     override fun getVideoStream(file: File): Map<String, String> {
         val streamsInfo = getStreamsInfo(file)
-        val videoStream = streamsInfo.first { it["codec_type"] == "video" || it["@type"] == "Video" }.also {
-            logger.info("videoStream: $it")
-        }
+        val videoStream = streamsInfo.first { it["codec_type"] == "video" || it["@type"] == "Video" }
         return videoStream
     }
 
