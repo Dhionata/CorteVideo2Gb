@@ -36,6 +36,6 @@ class FfmpegCodecs : Codecs {
         } catch (e: Exception) {
             e.printStackTrace()
         }
-        return availableEncoders.toTypedArray().also { logger.info(it.toList().toString()) }
+        return availableEncoders.toTypedArray().also { logger.info("availableEncoders:\n$it") }
     }
 }
