@@ -9,8 +9,6 @@ import data.streams.FfprobeStreams
 import data.streams.MediainfoStreams
 import data.streams.Streams
 import data.streams.audio.StreamsSelectorForAudio
-import mp4.converter.ConverterMp4
-import mp4.converter.FfmpegConverterMp4
 import ui.JOptionPaneUserNotifier
 import ui.UserNotifier
 import java.io.File
@@ -23,16 +21,13 @@ class FfmpegAudioAdjustment(
     private val streamsImplementations: Set<Streams> = setOf<Streams>(FfprobeStreams(), MediainfoStreams()),
     private val commandRunner: CommandRunner = CommandRunnerDefault(),
     private val fileUtilities: FileUtilities = FileUtilitiesDefault(),
-    private val converterMp4: ConverterMp4 = FfmpegConverterMp4(),
 ) : AudioAdjustment {
     private val logger = Logger.getLogger(this.javaClass.name)
 
     override fun adjustAudio(file: File) {
-        val mp4File = converterMp4.convertToMp4(file)
+        val streamsSelected = StreamsSelectorForAudio(streamsImplementations).whichStreams(listOf(file))
 
-        val streamsSelected = StreamsSelectorForAudio(streamsImplementations).whichStreams(listOf(mp4File))
-
-        val audioStreams = streamsSelected.getAudioStreams(mp4File).ifEmpty {
+        val audioStreams = streamsSelected.getAudioStreams(file).ifEmpty {
             userNotifier.showError(messages.getString("nenhum_fluxo_de_audio"))
             return
         }
@@ -44,12 +39,12 @@ class FfmpegAudioAdjustment(
             return
         }
 
-        if (adjustmentData.selectedStreams.isEmpty()) {
+        adjustmentData.selectedStreams.ifEmpty {
             userNotifier.showWarning(messages.getString("nenhum_audio_selecionado"))
             return
         }
 
-        executeAdjustment(adjustmentData, mp4File)
+        executeAdjustment(adjustmentData, file)
     }
 
     private fun executeAdjustment(
@@ -58,7 +53,7 @@ class FfmpegAudioAdjustment(
     ) {
         val selectedStreamIndexes = adjustmentData.selectedStreams.mapNotNull { it["index"] ?: it["@typeorder"] }
 
-        if (selectedStreamIndexes.isEmpty()) {
+        selectedStreamIndexes.ifEmpty {
             logger.warning("No audio stream selected for adjustment.")
             return
         }
