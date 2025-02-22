@@ -16,7 +16,6 @@ import java.util.logging.Logger
 
 class FfmpegVideoSubtitle(
     private val commandRunner: CommandRunner = CommandRunnerDefault(),
-    private val streams: Streams = FfprobeStreams(),
     private val fileUtilities: FileUtilities = FileUtilitiesDefault(),
     private val codecs: Codecs = FfmpegCodecs(),
     private val userNotifier: UserNotifier = JOptionPaneUserNotifier(),
@@ -24,8 +23,6 @@ class FfmpegVideoSubtitle(
     private val logger = Logger.getLogger(this.javaClass.name)
 
     override fun hardSubtitles(videoFile: File, subtitleFile: File) {
-        val videoBitrate = streams.getVideoBitRate(videoFile)
-
         val availableCodecs = codecs.getAvailableCodecs()
 
         val outputFile = fileUtilities.generateUniqueFileName(
@@ -42,24 +39,11 @@ class FfmpegVideoSubtitle(
         }
 
         val command = arrayOf(
-            "ffmpeg",
-            "-i",
-            videoFile.absolutePath,
-            "-vf",
-            if (subtitleFile.extension == "ass") {
+            "ffmpeg", "-i", videoFile.absolutePath, "-vf", if (subtitleFile.extension == "ass") {
                 "ass=${subtitleFile.name}"
             } else {
                 "subtitles=${subtitleFile.name}"
-            },
-            "-c:v",
-            selectedCodec,
-            "-b:v",
-            "$videoBitrate",
-            "-preset",
-            "slow",
-            "-c:a",
-            "copy",
-            outputFile.absolutePath
+            }, "-c:v", selectedCodec, "-b:v", "0", "-preset", "slow", "-c:a", "copy", outputFile.absolutePath
         )
 
         val streamsImplementations = listOf<Streams>(FfprobeStreams(), MediainfoStreams())

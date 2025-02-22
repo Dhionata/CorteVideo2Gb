@@ -24,5 +24,5 @@ interface UserNotifier {
     ): AudioAdjustmentData?
 
     fun confirmation(string: String): Boolean
-    fun expectedSize(): String
+    fun expectedSize(): Double?
 }

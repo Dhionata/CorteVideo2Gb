@@ -166,8 +166,11 @@ class JOptionPaneUserNotifier : UserNotifier {
     override fun codecSelection(availableCodecs: Array<String>): String {
         val result = JOptionPane.showInputDialog(
             null, "${messages.getString("selecionar_codec")}", "${messages.getString("selecao_de_codec")}", JOptionPane.QUESTION_MESSAGE, null, availableCodecs, availableCodecs[0]
-        ) as? String ?: "libx265"
+        ) as? String
+
         logger.info("codecSelection:\n$result")
+
+        if (result == null) exitProcess(0)
 
         return result
     }
@@ -359,15 +362,30 @@ class JOptionPaneUserNotifier : UserNotifier {
         }
     }
 
-    override fun expectedSize(): String {
-        var result = JOptionPane.showInputDialog(null, messages.getString("tamanho_desejado"))
-
-        when {
-            result == null -> exitProcess(0)
-            result.isBlank() -> result = expectedSize()
-        }
-
-        return result.also { logger.info("expectedSize == $it") }
+    override fun expectedSize(): Double? {
+        var result: String?
+        do {
+            result = JOptionPane.showInputDialog(null, messages.getString("tamanho_desejado"))
+            // If user clicks cancel or closes the dialog, exit the program.
+            if (result == null) exitProcess(0)
+            // If the user pressed OK without entering anything, we return null.
+            if (result.isBlank()) {
+                logger.info("expectedSize == null (empty input)")
+                return null
+            }
+            // Check that the input consists only of digits with an optional decimal point.
+            if (!result.matches(Regex("^\\d+(\\.\\d+)?$"))) {
+                showWarning(messages.getString("numero_valido"))
+                continue
+            }
+            val size = result.toDoubleOrNull()
+            if (size == null || size >= 100) {
+                showWarning(messages.getString("tamanho_valido"))
+                continue
+            }
+            logger.info("expectedSize == $size")
+            return size
+        } while (true)
     }
 
     private fun createCheckbox(streamMap: Map<String, String>): JCheckBox {
