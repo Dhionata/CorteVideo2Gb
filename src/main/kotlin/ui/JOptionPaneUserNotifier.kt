@@ -388,6 +388,16 @@ class JOptionPaneUserNotifier : UserNotifier {
         } while (true)
     }
 
+    override fun whichExtension(original: String): String {
+        val result = JOptionPane.showInputDialog(
+            null, messages.getString("extensao_desejada_descricao") + "\nOriginal: $original", messages.getString("extensao_desejada"), JOptionPane.QUESTION_MESSAGE
+        )
+
+        if (result == null) exitProcess(0)
+
+        return result
+    }
+
     private fun createCheckbox(streamMap: Map<String, String>): JCheckBox {
         val simplifiedAudioStream = SimplifiedAudioStream(streamMap)
         val intBitrate = simplifiedAudioStream.bitrate?.toIntOrNull()
