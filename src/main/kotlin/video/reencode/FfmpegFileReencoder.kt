@@ -47,38 +47,40 @@ class FfmpegFileReencoder(
             throw IllegalArgumentException("Nenhum stream de áudio encontrado no arquivo de entrada.")
         }
 
-        // Verifica se há um tamanho desejado definido (maior que 0)
         val useBitrateCalculation = desiredSizeInGB is Number && desiredSizeInGB > 0.0
         var videoBitrate: Double? = null
 
         if (useBitrateCalculation) {
-            // Calcula a soma dos bitrates dos streams de áudio
             var totalAudioBitrate = 0.0 // em bits por segundo
-            for (audioStream in audioStreams) {
+
+            audioStreams.forEach { audioStream ->
                 val simplifiedAudioStream = SimplifiedAudioStream(audioStream)
                 val bitrateStr = simplifiedAudioStream.bitrate
-                // Se não conseguir converter, assume 320 kbps padrão
                 val audioBitrate = bitrateStr?.toDoubleOrNull() ?: 320_000.0
                 totalAudioBitrate += audioBitrate
             }
             logger.info("Bitrate total dos streams de áudio: $totalAudioBitrate bits por segundo")
 
-            // Converte o tamanho desejado de GB para bits (1 GB = 8.589.934.592 bits)
             val desiredSizeInBits = desiredSizeInGB * 8_589_934_592.0
             val totalBitrate = desiredSizeInBits / durationInSeconds
             logger.info("Bitrate total calculado: $totalBitrate bits por segundo")
 
             videoBitrate = totalBitrate - totalAudioBitrate
+
             if (videoBitrate <= 0) {
                 throw IllegalArgumentException("O tamanho desejado é muito pequeno para acomodar os streams de áudio.")
             }
             logger.info("Bitrate de vídeo calculado: $videoBitrate bits por segundo")
         } else {
-            logger.info("Tamanho desejado não definido ou zero; utilizando modo de qualidade constante (-b:v 0).")
+            logger.info("Tamanho desejado não definido ou zero; utilizando modo de qualidade constante (-cq:v 0).")
         }
 
+        val extension = userNotifier.whichExtension(inputFile.extension)
+
         val outputFile = fileUtilities.generateUniqueFileName(
-            File(inputFile.parentFile, "${inputFile.nameWithoutExtension}_reencoded.${inputFile.extension}")
+            File(
+                inputFile.parentFile, "${inputFile.nameWithoutExtension}_reencoded.${inputFile.extension}${if (extension != "") "." else ""}$extension"
+            )
         )
         logger.info("Arquivo de saída: ${outputFile.absolutePath}")
 
@@ -89,6 +91,7 @@ class FfmpegFileReencoder(
 
         ffmpegCommand.add("-map")
         ffmpegCommand.add("0:v")
+
         audioStreams.forEach { stream ->
             val index = stream["index"] ?: error("Índice do stream de áudio não encontrado")
             ffmpegCommand.add("-map")
@@ -97,34 +100,36 @@ class FfmpegFileReencoder(
 
         ffmpegCommand.add("-c:v")
         ffmpegCommand.add(selectedCodec)
-
-        // Para o AV1 NVENC, usamos -cq:v 0 e -b:v 0 (modo qualidade constante)
-        if (selectedCodec.lowercase() == "av1_nvenc") {
+        if (useBitrateCalculation) {
+            ffmpegCommand.add("-b:v")
+            ffmpegCommand.add(videoBitrate.toString())
+        } else {
             ffmpegCommand.add("-cq:v")
             ffmpegCommand.add("0")
-            // Se for modo de qualidade constante (ou seja, sem tamanho definido)
-            ffmpegCommand.add("-b:v")
-            if (!useBitrateCalculation) {
-                ffmpegCommand.add("0")
+        }
+        ffmpegCommand.add("-preset")
+        ffmpegCommand.add("slow")
+
+        val inputExtension = inputFile.extension.lowercase()
+        val outputExtension = outputFile.extension.lowercase()
+
+        audioStreams.forEachIndexed { i, stream ->
+            val codecName = stream["codec_name"]
+
+            val audioCodec = if (codecName?.equals("pcm_bluray", ignoreCase = true) == true && (outputExtension != inputExtension)) {
+                "flac"
             } else {
-                ffmpegCommand.add(videoBitrate.toString())
+                "copy"
             }
-            ffmpegCommand.add("-preset")
-            ffmpegCommand.add("slow")
-        } else {
-            // Para os demais codecs
-            ffmpegCommand.add("-b:v")
-            if (!useBitrateCalculation) {
-                ffmpegCommand.add("0")
-            } else {
-                ffmpegCommand.add(videoBitrate.toString())
+            ffmpegCommand.add("-c:a:$i")
+            ffmpegCommand.add(audioCodec)
+
+            if (audioCodec == "flac") {
+                ffmpegCommand.add("-compression_level")
+                ffmpegCommand.add("8")
             }
-            ffmpegCommand.add("-preset")
-            ffmpegCommand.add("slow")
         }
 
-        ffmpegCommand.add("-c:a")
-        ffmpegCommand.add("copy")
         ffmpegCommand.add("-map_metadata")
         ffmpegCommand.add("0")
         ffmpegCommand.add("-sn")
