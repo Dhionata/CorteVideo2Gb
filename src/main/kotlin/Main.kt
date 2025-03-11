@@ -18,6 +18,7 @@ import video.reencode.FfmpegFileReencoder
 import video.reencode.FileReencoder
 import video.subtitle.FfmpegVideoSubtitle
 import video.subtitle.VideoSubtitle
+import video.vmaf.QualityCalculator
 import java.io.File
 import java.util.*
 
@@ -179,6 +180,15 @@ fun main() {
                         }
                     } catch (e: Exception) {
                         userNotifier.showError("${messages.getString("erro_extension")}\n${e.message}")
+                    }
+                }
+
+                7 -> {
+                    try {
+                        val qualityCalculator = QualityCalculator().calculateComparison()
+                        userNotifier.showInfo(qualityCalculator)
+                    } catch (e: Exception) {
+                        userNotifier.showError("${messages.getString("erro_quality_calculator")}\n${e.message}")
                     }
                 }
 

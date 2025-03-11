@@ -147,7 +147,8 @@ class JOptionPaneUserNotifier : UserNotifier {
             messages.getString("legenda"),
             messages.getString("atrasar/adiantar"),
             messages.getString("reencodar"),
-            ".any -> .mp4"
+            ".any -> .mp4",
+            messages.getString("calcular_qualidade"),
         )
         return showOptionDialog(options = options)
     }
@@ -460,4 +461,13 @@ class JOptionPaneUserNotifier : UserNotifier {
         dialog.setLocationRelativeTo(null)
     }
 
+    override fun selectComparisonMethod(availableMethods: Array<String>): String {
+        val result = JOptionPane.showInputDialog(
+            null, messages.getString("selecione_metodo_comparacao"), messages.getString("selecao_metodo"), JOptionPane.QUESTION_MESSAGE, null, availableMethods, availableMethods[0]
+        ) as? String
+
+        if (result == null) exitProcess(0)
+
+        return result
+    }
 }

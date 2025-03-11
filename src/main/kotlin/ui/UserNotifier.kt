@@ -26,4 +26,5 @@ interface UserNotifier {
     fun confirmation(string: String): Boolean
     fun expectedSize(): Double?
     fun whichExtension(original: String): String
+    fun selectComparisonMethod(availableMethods: Array<String>): String
 }
