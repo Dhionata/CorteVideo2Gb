@@ -1,11 +1,9 @@
-import groovy.xml.dom.DOMCategory.attributes
-
 plugins {
     kotlin("jvm") version "+"
 }
 
 group = "br.com.dhionata"
-version = "1.2.13"
+version = "1.2.13.2"
 
 repositories {
     mavenCentral()

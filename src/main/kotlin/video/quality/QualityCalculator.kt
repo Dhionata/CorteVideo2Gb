@@ -1,4 +1,4 @@
-package video.vmaf
+package video.quality
 
 import data.command.CommandRunner
 import data.command.CommandRunnerDefault

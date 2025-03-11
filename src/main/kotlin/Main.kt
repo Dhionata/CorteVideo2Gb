@@ -14,11 +14,11 @@ import ui.JOptionPaneUserNotifier
 import ui.UserNotifier
 import ui.fileSelector.JFileChooserVideoFileSelector
 import ui.fileSelector.VideoFileSelector
+import video.quality.QualityCalculator
 import video.reencode.FfmpegFileReencoder
 import video.reencode.FileReencoder
 import video.subtitle.FfmpegVideoSubtitle
 import video.subtitle.VideoSubtitle
-import video.vmaf.QualityCalculator
 import java.io.File
 import java.util.*
 
