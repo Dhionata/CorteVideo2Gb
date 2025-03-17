@@ -6,7 +6,6 @@ import ui.JOptionPaneUserNotifier
 import ui.UserNotifier
 import ui.fileSelector.JFileChooserVideoFileSelector
 import ui.fileSelector.VideoFileSelector
-import java.io.File
 import java.util.logging.Logger
 
 class QualityCalculator(
@@ -23,15 +22,10 @@ class QualityCalculator(
             throw IllegalArgumentException("2 files only!")
         }
 
-        val originalVideo: File
-        val distortedVideo: File
-
-        if (videoFiles[0].length() >= videoFiles[1].length()) {
-            originalVideo = videoFiles[0]
-            distortedVideo = videoFiles[1]
+        val (originalVideo, distortedVideo) = if (videoFiles[0].length() >= videoFiles[1].length()) {
+            Pair(videoFiles[0], videoFiles[1])
         } else {
-            originalVideo = videoFiles[1]
-            distortedVideo = videoFiles[0]
+            Pair(videoFiles[1], videoFiles[0])
         }
 
         logger.info("Original Video (Reference): ${originalVideo.name} - Size: ${originalVideo.length()} bytes")
@@ -41,11 +35,21 @@ class QualityCalculator(
         val selectedMethod = userNotifier.selectComparisonMethod(availableMethods)
         logger.info("Selected comparison method: $selectedMethod")
 
+        val availableCores = Runtime.getRuntime().availableProcessors()
+
+        val filterConfig = when (selectedMethod) {
+            "libvmaf" -> "libvmaf=n_threads=$availableCores:log_path=log.json"
+            else -> selectedMethod
+        }
+
         val command = arrayOf(
-            "ffmpeg", "-i", distortedVideo.absolutePath, "-i", originalVideo.absolutePath, "-filter_complex", selectedMethod, "-f", "null", "-"
+            "ffmpeg", "-i", distortedVideo.absolutePath, "-i", originalVideo.absolutePath, "-filter_complex", filterConfig, "-f", "null", "-"
         )
 
         val result = commandRunner.runCommand(command).second
-        return result.split("\n").first { "[Parsed" in it && it.lowercase().contains("y:") || "libvmaf" in it && "VMAF score:" in it }
+
+        return result.split("\n").first {
+            "[Parsed" in it && (it.lowercase().contains("y:") || "libvmaf" in it && "VMAF score:" in it)
+        }
     }
 }

@@ -472,13 +472,12 @@ class JOptionPaneUserNotifier : UserNotifier {
     }
 
     override fun selectVideoStream(file1: File, file2: File): File {
-        showOptionDialog(messages.getString("selecione_fluxo_video"), arrayOf(file1.name, file2.name)).let { option ->
-            return when (option) {
-                0 -> file1
-                1 -> file2
-                else -> {
-                    exitProcess(0)
-                }
+        val option = showOptionDialog(messages.getString("selecione_fluxo_video"), arrayOf(file1.name, file2.name))
+        return when (option) {
+            0 -> file1
+            1 -> file2
+            else -> {
+                exitProcess(0)
             }
         }
     }
