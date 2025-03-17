@@ -33,6 +33,7 @@ class CommandRunnerDefault : CommandRunner {
             val outputStringBuilder = StringBuilder()
 
             inputAndErrorStreamBuffered.forEachLine { line ->
+                logger.info(line)
                 outputStringBuilder.append(line).append("\n")
 
                 if (totalDuration == 0.0) {
@@ -59,10 +60,6 @@ class CommandRunnerDefault : CommandRunner {
                 throw RuntimeException("Process failed with exit code: $exitCode")
             }
 
-            logger.info("Output:\n$output")
-
-            logger.info("exitCode: $exitCode")
-
             return Pair(exitCode, output)
         } else {
             val process = ProcessBuilder(*command).redirectErrorStream(true).start()
@@ -75,8 +72,6 @@ class CommandRunnerDefault : CommandRunner {
             if (exitCode != 0) {
                 throw RuntimeException("Process failed with exit code: $exitCode")
             }
-
-            logger.info("exitCode: $exitCode")
 
             return Pair(exitCode, output)
         }
