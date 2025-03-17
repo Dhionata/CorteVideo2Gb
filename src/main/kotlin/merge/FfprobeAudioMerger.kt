@@ -19,7 +19,7 @@ class FfprobeAudioMerger : AudioMerger {
         userNotifier: UserNotifier,
         setStreams: Set<Streams>,
     ) {
-        val videoFile = if (file1.length() >= file2.length()) file1 else file2
+        val videoFile = userNotifier.selectVideoStream(file1, file2)
 
         val selectedStreamsImpl = StreamsSelectorForAudio(setStreams).whichStreams(listOf(file1, file2))
 
