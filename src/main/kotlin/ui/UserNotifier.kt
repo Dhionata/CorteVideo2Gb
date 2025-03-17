@@ -27,4 +27,5 @@ interface UserNotifier {
     fun expectedSize(): Double?
     fun whichExtension(original: String): String
     fun selectComparisonMethod(availableMethods: Array<String>): String
+    fun selectVideoStream(file1: File, file2: File): File
 }
