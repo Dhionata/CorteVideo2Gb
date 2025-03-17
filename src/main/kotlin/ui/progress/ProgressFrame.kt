@@ -50,7 +50,7 @@ class ProgressFrame(var process: Process? = null) : Progress {
         }
     }
 
-    override fun updateProgress(progress: Double, status: String) {  // Changed to Double
+    override fun updateProgress(progress: Double, status: String) {
         if (!frame.isVisible) {
             frame.isVisible = true
         }
