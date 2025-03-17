@@ -100,6 +100,7 @@ class FfmpegFileReencoder(
 
         ffmpegCommand.add("-c:v")
         ffmpegCommand.add(selectedCodec)
+
         if (useBitrateCalculation) {
             ffmpegCommand.add("-b:v")
             ffmpegCommand.add(videoBitrate.toString())
@@ -107,8 +108,16 @@ class FfmpegFileReencoder(
             ffmpegCommand.add("-cq:v")
             ffmpegCommand.add("0")
         }
+
+        val codecPresetMap = mapOf(
+            "libsvtav1" to "0",
+            "av1_nvenc" to "p7",
+        )
+
+        val preset = codecPresetMap[selectedCodec] ?: "slower"
+
         ffmpegCommand.add("-preset")
-        ffmpegCommand.add("slow")
+        ffmpegCommand.add(preset)
 
         val inputExtension = inputFile.extension.lowercase()
         val outputExtension = outputFile.extension.lowercase()
