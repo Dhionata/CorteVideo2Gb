@@ -1,5 +1,6 @@
 package merge
 
+import audio.flac.AudioStreamToFlac
 import data.command.CommandRunner
 import data.fileUtilities.FileUtilities
 import data.fileUtilities.FileUtilitiesDefault
@@ -18,6 +19,7 @@ class FfprobeAudioMerger : AudioMerger {
         commandRunner: CommandRunner,
         userNotifier: UserNotifier,
         setStreams: Set<Streams>,
+        audioStreamToFlac: AudioStreamToFlac,
     ) {
         val videoFile = userNotifier.selectVideoStream(file1, file2)
 
@@ -29,6 +31,10 @@ class FfprobeAudioMerger : AudioMerger {
         val audioStreams2 = selectedStreamsImpl.getAudioStreams(file2)
 
         val selectedAudioStreams = userNotifier.selectAudioStreams(audioStreams1, audioStreams2, file1, file2)
+
+        selectedAudioStreams.map { pair ->
+            audioStreamToFlac.convertToFLAC(pair.first)
+        }
 
         val ffmpegCommand = buildFfmpegCommand(videoFile, selectedAudioStreams)
 

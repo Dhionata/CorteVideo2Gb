@@ -6,7 +6,6 @@ import data.fileUtilities.FileUtilitiesDefault
 import ui.JOptionPaneUserNotifier
 import ui.UserNotifier
 import java.io.File
-import java.nio.file.Paths
 import java.util.*
 import java.util.logging.Logger
 import javax.swing.JFileChooser
@@ -16,9 +15,9 @@ class JFileChooserVideoFileSelector(
     private val notifier: UserNotifier = JOptionPaneUserNotifier(),
     private val logger: Logger = Logger.getLogger(JFileChooserVideoFileSelector::class.java.name),
     private val messages: ResourceBundle = Message().messages,
-    private var lastDirectory: File = File(Paths.get(System.getProperty("user.home"), "Downloads").toString()),
     private val fileUtilities: FileUtilities = FileUtilitiesDefault(),
 ) : VideoFileSelector {
+    private lateinit var lastDirectory: File
 
     override fun selectVideoFiles(many: Boolean, ignoreSize: Boolean): List<File> {
         val fileChooser = createFileChooser(many)
@@ -55,7 +54,9 @@ class JFileChooserVideoFileSelector(
 
     private fun createFileChooser(many: Boolean): JFileChooser {
         return JFileChooser().apply {
-            currentDirectory = lastDirectory
+            if (::lastDirectory.isInitialized) {
+                currentDirectory = lastDirectory
+            }
             fileSelectionMode = JFileChooser.FILES_ONLY
             if (many) {
                 isMultiSelectionEnabled = true

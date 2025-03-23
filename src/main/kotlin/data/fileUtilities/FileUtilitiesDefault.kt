@@ -18,7 +18,7 @@ class FileUtilitiesDefault : FileUtilities {
             logger.warning("$parentFile can't write!")
 
             val homeVideosDir = File(Paths.get(System.getProperty("user.home"), "Videos").toString())
-            logger.fine("homeVideosDir: $homeVideosDir")
+            logger.info("homeVideosDir: $homeVideosDir")
             finalOutputFile = File(homeVideosDir, finalOutputFile.name)
 
             logger.warning("Path to original file cannot be written, it will set to ${finalOutputFile.parent}")
@@ -37,12 +37,12 @@ class FileUtilitiesDefault : FileUtilities {
         val extension = finalOutputFile.extension
 
         while (finalOutputFile.exists()) {
-            logger.fine("finalOutputFile exists!")
+            logger.info("finalOutputFile exists!")
 
             val name = "${baseName}_$counter"
             finalOutputFile = File(finalOutputFile.parentFile, "$name.$extension")
 
-            logger.fine("new finalOutputFile: $finalOutputFile")
+            logger.info("new finalOutputFile: $finalOutputFile")
             counter++
         }
 

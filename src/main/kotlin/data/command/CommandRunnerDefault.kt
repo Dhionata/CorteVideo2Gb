@@ -33,7 +33,6 @@ class CommandRunnerDefault : CommandRunner {
             val outputStringBuilder = StringBuilder()
 
             inputAndErrorStreamBuffered.forEachLine { line ->
-                logger.info(line)
                 outputStringBuilder.append(line).append("\n")
 
                 if (totalDuration == 0.0) {
@@ -50,6 +49,7 @@ class CommandRunnerDefault : CommandRunner {
             }
 
             val output = outputStringBuilder.toString().trim()
+            logger.info(output)
 
             progressFrame.close()
 

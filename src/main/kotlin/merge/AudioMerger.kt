@@ -1,5 +1,7 @@
 package merge
 
+import audio.flac.AudioStreamToFlac
+import audio.flac.FfmpegAudioStreamToFlac
 import data.command.CommandRunner
 import data.command.CommandRunnerDefault
 import data.streams.FfprobeStreams
@@ -16,5 +18,6 @@ interface AudioMerger {
         commandRunner: CommandRunner = CommandRunnerDefault(),
         userNotifier: UserNotifier = JOptionPaneUserNotifier(),
         setStreams: Set<Streams> = setOf<Streams>(FfprobeStreams(), MediainfoStreams()),
+        audioStreamToFlac: AudioStreamToFlac = FfmpegAudioStreamToFlac(),
     )
 }
