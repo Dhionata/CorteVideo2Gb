@@ -25,13 +25,15 @@ class FfprobeAudioMerger : AudioMerger {
         val audioStreams1 = SimplifiedAudioStream.fromFile(file1)
         val audioStreams2 = SimplifiedAudioStream.fromFile(file2)
 
-        val selectedAudioStreams = userNotifier.selectAudioStreams(listOf(audioStreams1), listOf(audioStreams2), file1, file2)
+        val selectedAudioStreams = userNotifier.selectAudioStreams(audioStreams1, audioStreams2, file1, file2)
 
-        selectedAudioStreams.map { pair ->
-            audioStreamToFlac.convertToFLAC(pair.first)
+        val convertedAudioStreams = selectedAudioStreams.map { (audioFile, audioStream) ->
+            val convertedFiles = audioStreamToFlac.convertToFLAC(audioFile)
+            val updatedFile = if (convertedFiles.isNotEmpty()) convertedFiles.first() else audioFile
+            Pair(updatedFile, audioStream)
         }
 
-        val ffmpegCommand = buildFfmpegCommand(videoFile, selectedAudioStreams)
+        val ffmpegCommand = buildFfmpegCommand(videoFile, convertedAudioStreams)
 
         val streamTime = setStreams.firstNotNullOf { impl ->
             impl.getVideoDurationInSeconds(videoFile).takeIf { it != 0.0 }

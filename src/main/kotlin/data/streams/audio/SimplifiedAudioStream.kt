@@ -47,20 +47,24 @@ class SimplifiedAudioStream(
         private val logger: Logger = Logger.getLogger(this.javaClass.name)
 
         /**
-         * Creates an instance of SimplifiedAudiosStream from a file,
-         * Using the FFProbestreams and Mediainfostreams by default.
+         * Creates a list of AudioStream instances from a file.
+         * Uses FFProbestreams and Mediainfostreams implementations by default.
          */
         fun fromFile(
             file: File,
             providers: List<Streams> = listOf(FfprobeStreams(), MediainfoStreams()),
-        ): SimplifiedAudioStream {
-            val audioMaps = providers.mapNotNull { streamsImpl ->
-                streamsImpl.getAudioStreams(file).firstOrNull()
+        ): List<AudioStream> {
+            val audioMaps = providers.flatMap { streamsImpl ->
+                streamsImpl.getAudioStreams(file)
             }
             if (audioMaps.isEmpty()) {
                 throw RuntimeException("Nenhum stream de áudio encontrado para o arquivo $file")
             }
-            return createFromProviders(audioMaps)
+
+            val groupedMaps = audioMaps.groupBy { map ->
+                map["index"] ?: map["@typeorder"] ?: error("Index not found in the map")
+            }
+            return groupedMaps.values.map { maps -> createFromProviders(maps) }
         }
 
         private fun createFromProviders(maps: List<Map<String, String>>): SimplifiedAudioStream {

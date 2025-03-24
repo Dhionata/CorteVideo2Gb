@@ -24,9 +24,9 @@ class FfmpegAudioAdjustment(
     private val logger = Logger.getLogger(this.javaClass.name)
 
     override fun adjustAudio(file: File) {
-        val simplifiedAudioStream = SimplifiedAudioStream.fromFile(file)
+        val audioStreams = SimplifiedAudioStream.fromFile(file)
 
-        val adjustmentData: AudioAdjustmentData? = userNotifier.adjustAudioStreams(listOf(simplifiedAudioStream))
+        val adjustmentData: AudioAdjustmentData? = userNotifier.adjustAudioStreams(audioStreams)
 
         if (adjustmentData == null) {
             logger.info("User canceled the audio adjustment.")
