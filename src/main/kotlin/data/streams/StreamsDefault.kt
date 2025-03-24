@@ -36,11 +36,10 @@ abstract class StreamsDefault : Streams {
         tracks.forEach { trackElement ->
             val trackObject = trackElement.asJsonObject
             val trackMap = flattenJson(trackObject)
-            logger.info("stream.add($trackMap)")
             streams.add(trackMap)
         }
 
-        return streams.also { logger.info(it.joinToString(" ")) }
+        return streams
     }
 
     override fun getAudioStreams(file: File): List<Map<String, String>> {
