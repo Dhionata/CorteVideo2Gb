@@ -66,9 +66,8 @@ class FfprobeAudioMerger : AudioMerger {
         command.add("0")
 
         selectedAudioStreams.forEachIndexed { index, _ ->
-            val inputIndex = index + 1
             command.add("-map_metadata")
-            command.add("$inputIndex")
+            command.add("${index + 1}")
         }
 
         command.add("-c")
