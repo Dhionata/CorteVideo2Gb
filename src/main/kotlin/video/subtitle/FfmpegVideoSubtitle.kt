@@ -19,6 +19,7 @@ class FfmpegVideoSubtitle(
     private val fileUtilities: FileUtilities = FileUtilitiesDefault(),
     private val codecs: Codecs = FfmpegCodecs(),
     private val userNotifier: UserNotifier = JOptionPaneUserNotifier(),
+    private val streamsList: List<Streams> = listOf(FfprobeStreams(), MediainfoStreams()),
 ) : VideoSubtitle {
     private val logger = Logger.getLogger(this.javaClass.name)
 
@@ -38,20 +39,70 @@ class FfmpegVideoSubtitle(
             }
         }
 
-        val command = arrayOf(
-            "ffmpeg", "-i", videoFile.absolutePath, "-vf", if (subtitleFile.extension == "ass") {
-                "ass=${subtitleFile.name}"
-            } else {
-                "subtitles=${subtitleFile.name}"
-            }, "-c:v", selectedCodec, "-b:v", "0", "-preset", "slow", "-c:a", "copy", outputFile.absolutePath
-        )
+        val command = mutableListOf<String>()
+        command.add("ffmpeg")
+        command.add("-i")
+        command.add(videoFile.absolutePath)
 
-        val streamsImplementations = listOf<Streams>(FfprobeStreams(), MediainfoStreams())
+        val subtitleFilter = if (subtitleFile.extension == "ass") "ass=${subtitleFile.name}" else "subtitles=${subtitleFile.name}"
+        command.add("-vf")
+        command.add(subtitleFilter)
 
-        val streamTime = streamsImplementations.firstNotNullOf { impl ->
+        command.add("-c:v")
+        command.add(selectedCodec)
+        if (selectedCodec.lowercase() == "av1_nvenc") {
+            command.add("-cq:v")
+            command.add("0")
+            command.add("-b:v")
+            command.add("0")
+            command.add("-preset")
+            command.add("slow")
+        } else {
+            command.add("-b:v")
+            command.add("0")
+            command.add("-preset")
+            command.add("slow")
+        }
+
+        val unsupportedAudioStreams = streamsList.firstNotNullOf { it.getUnsupportedAudioStreams(videoFile) }
+        val streamIndexToFlacFileIndex = unsupportedAudioStreams.mapIndexed { index, (streamIndex, _) ->
+            streamIndex.toInt() to (index + 1)
+        }.toMap()
+
+        val audioStreams = streamsList.firstNotNullOf { it.getAudioStreams(videoFile) }
+
+        // Mapeia o fluxo de vídeo
+        command.add("-map")
+        command.add("0:v")
+
+        // Mapeia cada fluxo de áudio
+        audioStreams.forEach { stream ->
+            val streamIndex = stream["index"]?.toIntOrNull() ?: error("Audio stream index not found")
+            command.add("-map")
+            command.add("0:$streamIndex")
+        }
+
+        // Configura os parâmetros de re-encode/cópia para cada fluxo de áudio
+        audioStreams.forEachIndexed { i, stream ->
+            val streamIndex = stream["index"]?.toIntOrNull() ?: error("Audio stream index not found")
+            val audioCodec = if (streamIndexToFlacFileIndex.containsKey(streamIndex)) "flac" else "copy"
+            command.add("-c:a:$i")
+            command.add(audioCodec)
+            if (audioCodec == "flac") {
+                command.add("-compression_level")
+                command.add("8")
+            }
+        }
+
+        command.add("-map_metadata")
+        command.add("0")
+        command.add("-sn")
+        command.add(outputFile.absolutePath)
+
+        val streamTime = streamsList.firstNotNullOf { impl ->
             impl.getVideoDurationInSeconds(videoFile).takeIf { it != 0.0 }
         }
 
-        commandRunner.runCommand(command, streamTime)
+        commandRunner.runCommand(command.toTypedArray(), streamTime)
     }
 }
