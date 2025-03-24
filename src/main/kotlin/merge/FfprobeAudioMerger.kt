@@ -5,13 +5,12 @@ import data.command.CommandRunner
 import data.fileUtilities.FileUtilities
 import data.fileUtilities.FileUtilitiesDefault
 import data.streams.Streams
-import data.streams.audio.StreamsSelectorForAudio
+import data.streams.audio.AudioStream
+import data.streams.audio.SimplifiedAudioStream
 import ui.UserNotifier
 import java.io.File
-import java.util.logging.Logger
 
 class FfprobeAudioMerger : AudioMerger {
-    private val logger = Logger.getLogger(this.javaClass.name)
 
     override fun merge(
         file1: File,
@@ -23,14 +22,10 @@ class FfprobeAudioMerger : AudioMerger {
     ) {
         val videoFile = userNotifier.selectVideoStream(file1, file2)
 
-        val selectedStreamsImpl = StreamsSelectorForAudio(setStreams).whichStreams(listOf(file1, file2))
+        val audioStreams1 = SimplifiedAudioStream.fromFile(file1)
+        val audioStreams2 = SimplifiedAudioStream.fromFile(file2)
 
-        logger.info("selectedStreamsImpl: ${selectedStreamsImpl.javaClass.name}")
-
-        val audioStreams1 = selectedStreamsImpl.getAudioStreams(file1)
-        val audioStreams2 = selectedStreamsImpl.getAudioStreams(file2)
-
-        val selectedAudioStreams = userNotifier.selectAudioStreams(audioStreams1, audioStreams2, file1, file2)
+        val selectedAudioStreams = userNotifier.selectAudioStreams(listOf(audioStreams1), listOf(audioStreams2), file1, file2)
 
         selectedAudioStreams.map { pair ->
             audioStreamToFlac.convertToFLAC(pair.first)
@@ -47,7 +42,7 @@ class FfprobeAudioMerger : AudioMerger {
 
     private fun buildFfmpegCommand(
         videoFile: File,
-        selectedAudioStreams: List<Pair<File, Map<String, String>>>,
+        selectedAudioStreams: List<Pair<File, AudioStream>>,
         fileUtilities: FileUtilities = FileUtilitiesDefault(),
     ): Array<String> {
         val command = mutableListOf("ffmpeg", "-i", videoFile.absolutePath)
@@ -62,7 +57,7 @@ class FfprobeAudioMerger : AudioMerger {
 
         selectedAudioStreams.forEachIndexed { index, (_, stream) ->
             command.add("-map")
-            command.add("${index + 1}:${stream["index"] ?: stream["@typeorder"]}")
+            command.add("${index + 1}:${stream.index}")
         }
 
         command.add("-map_metadata")

@@ -8,7 +8,7 @@ import data.fileUtilities.FileUtilitiesDefault
 import data.streams.FfprobeStreams
 import data.streams.MediainfoStreams
 import data.streams.Streams
-import data.streams.audio.StreamsSelectorForAudio
+import data.streams.audio.SimplifiedAudioStream
 import ui.JOptionPaneUserNotifier
 import ui.UserNotifier
 import java.io.File
@@ -18,21 +18,15 @@ import java.util.logging.Logger
 class FfmpegAudioAdjustment(
     private val userNotifier: UserNotifier = JOptionPaneUserNotifier(),
     private val messages: ResourceBundle = Message().messages,
-    private val streamsImplementations: Set<Streams> = setOf<Streams>(FfprobeStreams(), MediainfoStreams()),
     private val commandRunner: CommandRunner = CommandRunnerDefault(),
     private val fileUtilities: FileUtilities = FileUtilitiesDefault(),
 ) : AudioAdjustment {
     private val logger = Logger.getLogger(this.javaClass.name)
 
     override fun adjustAudio(file: File) {
-        val streamsSelected = StreamsSelectorForAudio(streamsImplementations).whichStreams(listOf(file))
+        val simplifiedAudioStream = SimplifiedAudioStream.fromFile(file)
 
-        val audioStreams = streamsSelected.getAudioStreams(file).ifEmpty {
-            userNotifier.showError(messages.getString("nenhum_fluxo_de_audio"))
-            return
-        }
-
-        val adjustmentData: AudioAdjustmentData? = userNotifier.adjustAudioStreams(audioStreams)
+        val adjustmentData: AudioAdjustmentData? = userNotifier.adjustAudioStreams(listOf(simplifiedAudioStream))
 
         if (adjustmentData == null) {
             logger.info("User canceled the audio adjustment.")
@@ -51,7 +45,7 @@ class FfmpegAudioAdjustment(
         adjustmentData: AudioAdjustmentData,
         file: File,
     ) {
-        val selectedStreamIndexes = adjustmentData.selectedStreams.mapNotNull { it["index"] ?: it["@typeorder"] }
+        val selectedStreamIndexes = adjustmentData.selectedStreams
 
         selectedStreamIndexes.ifEmpty {
             logger.warning("No audio stream selected for adjustment.")
@@ -76,21 +70,10 @@ class FfmpegAudioAdjustment(
         command.add("-map")
         command.add("0:v")
 
-        val allAudioStreamMaps = streamsImplementations.firstNotNullOf { impl ->
-            impl.getAudioStreams(file).mapNotNull { it["index"] ?: it["@typeorder"] }
-        }
-
-        allAudioStreamMaps.filter { !selectedStreamIndexes.contains(it) }.forEach { index ->
-            if (index.isNotEmpty()) {
+        selectedStreamIndexes.forEach { audioStream ->
+            if (!audioStream.index.isNullOrBlank()) {
                 command.add("-map")
-                command.add("0:$index")
-            }
-        }
-
-        selectedStreamIndexes.forEach { index ->
-            if (index.isNotEmpty()) {
-                command.add("-map")
-                command.add("1:$index")
+                command.add("0:${audioStream.index}")
             }
         }
 
@@ -105,8 +88,8 @@ class FfmpegAudioAdjustment(
 
         command.add(outputFile)
 
-        val streamTime = streamsImplementations.firstNotNullOf { impl ->
-            impl.getVideoDurationInSeconds(file).takeIf { it != 0.0 }
+        val streamTime = listOf<Streams>(FfprobeStreams(), MediainfoStreams()).firstNotNullOf { streams ->
+            streams.getVideoDurationInSeconds(file).takeIf { it != 0.0 }
         }
 
         commandRunner.runCommand(command.toTypedArray(), streamTime)

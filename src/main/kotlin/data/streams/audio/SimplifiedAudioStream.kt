@@ -1,26 +1,34 @@
+// Kotlin
 package data.streams.audio
 
+import data.streams.FfprobeStreams
+import data.streams.MediainfoStreams
+import data.streams.Streams
+import java.io.File
+import java.util.logging.Logger
+
 class SimplifiedAudioStream(
-    var index: String? = null,
-    var language: String? = null,
-    var codec: String? = null,
-    var sampleRate: String? = null,
-    var channels: String? = null,
-    var bitrate: String? = null,
-    var title: String? = null,
-) {
-    val unknownOrNullCount: Int
-        get() = listOf(index, language, codec, sampleRate, channels, bitrate, title).count { it == null }
+    override var index: String? = null,
+    override var language: String? = null,
+    override var codec: String? = null,
+    override var sampleRate: String? = null,
+    override var channels: String? = null,
+    override var bitrate: String? = null,
+    override var title: String? = null,
+) : AudioStream {
 
     constructor(streamMap: Map<String, String>) : this() {
-        val simplifiedAudioStream = defaultSelectedStream(streamMap)
-        index = simplifiedAudioStream.index
-        language = simplifiedAudioStream.language
-        codec = simplifiedAudioStream.codec
-        sampleRate = simplifiedAudioStream.sampleRate
-        channels = simplifiedAudioStream.channels
-        bitrate = simplifiedAudioStream.bitrate
-        title = simplifiedAudioStream.title
+        applyValues(defaultSelectedStream(streamMap))
+    }
+
+    private fun applyValues(other: SimplifiedAudioStream) {
+        index = other.index
+        language = other.language
+        codec = other.codec
+        sampleRate = other.sampleRate
+        channels = other.channels
+        bitrate = other.bitrate
+        title = other.title
     }
 
     private fun defaultSelectedStream(streamMap: Map<String, String>): SimplifiedAudioStream {
@@ -35,4 +43,53 @@ class SimplifiedAudioStream(
         )
     }
 
+    companion object {
+        private val logger: Logger = Logger.getLogger(this.javaClass.name)
+
+        /**
+         * Creates an instance of SimplifiedAudiosStream from a file,
+         * Using the FFProbestreams and Mediainfostreams by default.
+         */
+        fun fromFile(
+            file: File,
+            providers: List<Streams> = listOf(FfprobeStreams(), MediainfoStreams()),
+        ): SimplifiedAudioStream {
+            val audioMaps = providers.mapNotNull { streamsImpl ->
+                streamsImpl.getAudioStreams(file).firstOrNull()
+            }
+            if (audioMaps.isEmpty()) {
+                throw RuntimeException("Nenhum stream de áudio encontrado para o arquivo $file")
+            }
+            return createFromProviders(audioMaps)
+        }
+
+        private fun createFromProviders(maps: List<Map<String, String>>): SimplifiedAudioStream {
+            val merged = SimplifiedAudioStream()
+            merged.index = mergeProperty("index", maps, listOf("index", "@typeorder"))
+            merged.language = mergeProperty("language", maps, listOf("language", "tags.language", "Language"))
+            merged.codec = mergeProperty("codec", maps, listOf("codec_name", "codec_long_name", "Format", "codec_tag_string"))
+            merged.sampleRate = mergeProperty("sampleRate", maps, listOf("sample_rate", "SamplingRate"))
+            merged.channels = mergeProperty("channels", maps, listOf("channels", "Channels"))
+            merged.bitrate = mergeProperty("bitrate", maps, listOf("bit_rate", "tags.BPS", "tags.BPS-eng", "BitRate", "ts_packetsize"))
+            merged.title = mergeProperty("title", maps, listOf("Title", "Format_Commercial_IfAny", "profile"))
+            return merged
+        }
+
+        private fun mergeProperty(propertyName: String, maps: List<Map<String, String>>, keys: List<String>): String? {
+            var value: String? = null
+            maps.forEach { map ->
+                keys.forEach { key ->
+                    val candidate = map[key]
+                    if (candidate != null) {
+                        if (value != null && value != candidate) {
+                            logger.warning("Difference found on the property \\`${propertyName}\\`: '$value' vs '$candidate'")
+                        } else if (value == null) {
+                            value = candidate
+                        }
+                    }
+                }
+            }
+            return value
+        }
+    }
 }

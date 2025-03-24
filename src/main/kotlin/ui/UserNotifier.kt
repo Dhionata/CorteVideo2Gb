@@ -1,6 +1,7 @@
 package ui
 
 import audio.adjust.AudioAdjustmentData
+import data.streams.audio.AudioStream
 import java.io.File
 
 interface UserNotifier {
@@ -10,17 +11,17 @@ interface UserNotifier {
     fun again(): Boolean
     fun option(): Int
     fun selectAudioStreams(
-        audioStreams1: List<Map<String, String>>,
-        audioStreams2: List<Map<String, String>>,
+        audioStream1: List<AudioStream>,
+        audioStream: List<AudioStream>,
         file1: File,
         file2: File,
-    ): List<Pair<File, Map<String, String>>>
+    ): List<Pair<File, AudioStream>>
 
     fun smallFile(): Int
     fun noFreeSpace()
     fun codecSelection(availableCodecs: Array<String>): String
     fun adjustAudioStreams(
-        audioStreams: List<Map<String, String>>,
+        audioStreams: List<AudioStream>,
     ): AudioAdjustmentData?
 
     fun confirmation(string: String): Boolean

@@ -8,7 +8,6 @@ import data.streams.FfprobeStreams
 import data.streams.MediainfoStreams
 import data.streams.Streams
 import data.streams.audio.SimplifiedAudioStream
-import data.streams.audio.StreamsSelectorForAudio
 import ui.JOptionPaneUserNotifier
 import ui.UserNotifier
 import java.io.File
@@ -22,7 +21,6 @@ class FfmpegVideoCodec(
 ) : VideoCodec {
 
     override fun reencode(videoFile: File, flacFiles: List<File>): File {
-        val selectedStreams = StreamsSelectorForAudio(streamsImplementations).whichStreams(listOf(videoFile))
         val availableCodecs = codecs.getAvailableCodecs()
         val selectedCodec = userNotifier.codecSelection(availableCodecs)
 
@@ -30,8 +28,12 @@ class FfmpegVideoCodec(
             File(videoFile.parentFile, "${videoFile.nameWithoutExtension}_processed.mp4")
         ).also { it.deleteOnExit() }
 
-        val allAudioStreams = selectedStreams.getAudioStreams(videoFile)
-        val unsupportedAudioStreams = selectedStreams.getUnsupportedAudioStreams(videoFile)
+        val allAudioStreams = streamsImplementations.firstNotNullOf { streamsImplementations ->
+            streamsImplementations.getAudioStreams(videoFile)
+        }
+        val unsupportedAudioStreams = streamsImplementations.firstNotNullOf { streamsImplementations ->
+            streamsImplementations.getUnsupportedAudioStreams(videoFile)
+        }
 
         val streamIndexToFlacFileIndex = unsupportedAudioStreams.mapIndexed { index, (streamIndex, _) ->
             streamIndex to (index + 1)

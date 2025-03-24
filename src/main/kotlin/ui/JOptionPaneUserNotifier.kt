@@ -2,7 +2,7 @@ package ui
 
 import audio.adjust.AudioAdjustmentData
 import data.Message
-import data.streams.audio.SimplifiedAudioStream
+import data.streams.audio.AudioStream
 import java.awt.BorderLayout
 import java.awt.Component
 import java.awt.Dimension
@@ -177,12 +177,12 @@ class JOptionPaneUserNotifier : UserNotifier {
     }
 
     override fun selectAudioStreams(
-        audioStreams1: List<Map<String, String>>,
-        audioStreams2: List<Map<String, String>>,
+        audioStreams1: List<AudioStream>,
+        audioStreams2: List<AudioStream>,
         file1: File,
         file2: File,
-    ): List<Pair<File, Map<String, String>>> {
-        val selectedStreams = mutableListOf<Pair<File, Map<String, String>>>()
+    ): List<Pair<File, AudioStream>> {
+        val selectedStreams = mutableListOf<Pair<File, AudioStream>>()
 
         val panel1 = JPanel().apply {
             layout = BoxLayout(this, BoxLayout.Y_AXIS)
@@ -254,9 +254,9 @@ class JOptionPaneUserNotifier : UserNotifier {
     }
 
     override fun adjustAudioStreams(
-        audioStreams: List<Map<String, String>>,
+        audioStreams: List<AudioStream>,
     ): AudioAdjustmentData? {
-        val selectedStreams = mutableListOf<Map<String, String>>()
+        val selectedStreams = mutableListOf<AudioStream>()
 
         if (audioStreams.isEmpty()) {
             showError(messages.getString("no_audio_streams_found"))
@@ -399,24 +399,23 @@ class JOptionPaneUserNotifier : UserNotifier {
         return result
     }
 
-    private fun createCheckbox(streamMap: Map<String, String>): JCheckBox {
-        val simplifiedAudioStream = SimplifiedAudioStream(streamMap)
-        val intBitrate = simplifiedAudioStream.bitrate?.toIntOrNull()
-        val formatedBitRate = if (intBitrate != null && intBitrate > 10000) intBitrate.div(1000).toString() else simplifiedAudioStream.bitrate
+    private fun createCheckbox(audioStream: AudioStream): JCheckBox {
+        val intBitrate = audioStream.bitrate?.toIntOrNull()
+        val formatedBitRate = if (intBitrate != null && intBitrate > 10000) intBitrate.div(1000).toString() else audioStream.bitrate
 
         val checkboxText = "${
-            if (simplifiedAudioStream.language == "Unknown") {
-                "${messages.getString("titulo")}: ${simplifiedAudioStream.title}"
+            if (audioStream.language == "Unknown") {
+                "${messages.getString("titulo")}: ${audioStream.title}"
             } else {
-                "${messages.getString("idioma")}: ${simplifiedAudioStream.language}"
+                "${messages.getString("idioma")}: ${audioStream.language}"
             }
-        } |" + " ${messages.getString("codec")}: ${simplifiedAudioStream.codec} |" + " ${messages.getString("taxa_amostragem")}: ${simplifiedAudioStream.sampleRate} Hz |" + " ${
+        } |" + " ${messages.getString("codec")}: ${audioStream.codec} |" + " ${messages.getString("taxa_amostragem")}: ${audioStream.sampleRate} Hz |" + " ${
             messages.getString(
                 "canais"
             )
-        }: ${simplifiedAudioStream.channels} |" + " ${messages.getString("taxa_bits")}: $formatedBitRate kb/s"
+        }: ${audioStream.channels} |" + " ${messages.getString("taxa_bits")}: $formatedBitRate kb/s"
 
-        return JCheckBox("Stream ${simplifiedAudioStream.index} - $checkboxText").also { logger.info("createCheckbox\n${it.text}") }
+        return JCheckBox("Stream ${audioStream.index} - $checkboxText").also { logger.info("createCheckbox\n${it.text}") }
     }
 
     private fun showPanel(
