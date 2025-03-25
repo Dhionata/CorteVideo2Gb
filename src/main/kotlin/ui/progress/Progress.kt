@@ -4,7 +4,7 @@ import data.segment.TimeCalculator
 
 interface Progress {
     var userCancelled: Boolean
-    fun updateProgress(progress: Double, status: String)
+    fun updateProgress(progress: Double, status: Double)
     fun handleProgressUpdate(
         line: String,
         totalDuration: Double,

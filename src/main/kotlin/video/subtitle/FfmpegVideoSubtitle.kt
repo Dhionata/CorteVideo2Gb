@@ -50,6 +50,7 @@ class FfmpegVideoSubtitle(
 
         command.add("-c:v")
         command.add(selectedCodec)
+
         if (selectedCodec.lowercase() == "av1_nvenc") {
             command.add("-cq:v")
             command.add("0")

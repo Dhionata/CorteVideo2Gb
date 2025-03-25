@@ -1,6 +1,6 @@
 package ui
 
-import data.Message
+import data.streams.audio.SimplifiedAudioStream
 import org.junit.jupiter.api.Assertions
 import org.junit.jupiter.api.Test
 import ui.progress.Progress
@@ -49,9 +49,9 @@ class UserNotifierTest {
     fun progressFrame() {
         Assertions.assertDoesNotThrow {
             val progressFrame: Progress = ProgressFrame()
-            for (i in 0..100) {
+            for (i in 0..1000) {
                 Thread.sleep(100)
-                progressFrame.updateProgress(i, Message().messages.getString("tempo_restante") + " $i")
+                progressFrame.updateProgress(i / 10.0, (1000.0 - i) / 10.0)
             }
         }
     }
@@ -59,7 +59,7 @@ class UserNotifierTest {
     @Test
     fun adjustAudioStreams() {
         Assertions.assertDoesNotThrow {
-            userNotifier.adjustAudioStreams(listOf(mapOf(Pair("Test1", "Test2")), mapOf(Pair("Test3", "Test4"))))
+            userNotifier.adjustAudioStreams(listOf(SimplifiedAudioStream("test", "test", "test", "test", "test", "0, 0, 0, 0, 0, 0")))
         }
     }
 }

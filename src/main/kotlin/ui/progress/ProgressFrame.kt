@@ -50,14 +50,15 @@ class ProgressFrame(var process: Process? = null) : Progress {
         }
     }
 
-    override fun updateProgress(progress: Double, status: String) {
+    override fun updateProgress(progress: Double, status: Double) {
         if (!frame.isVisible) {
             frame.isVisible = true
         }
         val progressInt = (progress * 100).toInt()  // Scale to 10000
         progressBar.value = progressInt
         progressBar.string = String.format("%.2f%%", progress)
-        statusLabel.text = status
+        statusLabel.text = "${messages.getString("tempo_restante")}: ${"%.2f".format(status)}s"
+
     }
 
     override fun close() {
@@ -79,9 +80,7 @@ class ProgressFrame(var process: Process? = null) : Progress {
                 val progress = (currentTime / totalDuration * 100).coerceAtLeast(0.0).coerceAtMost(100.0)
                 val estimatedTimeRemaining = ((totalDuration - currentTime) / speed).coerceAtLeast(0.0)
 
-                val progressText = "${messages.getString("tempo_restante")}: ${"%.2f".format(estimatedTimeRemaining)}s"
-
-                notifier.updateProgress(progress, progressText)
+                notifier.updateProgress(progress, estimatedTimeRemaining)
 
                 logger.info("progress: $progress seconds remaining: $estimatedTimeRemaining")
             }
