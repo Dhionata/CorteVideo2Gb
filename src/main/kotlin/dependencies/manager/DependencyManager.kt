@@ -95,7 +95,7 @@ class DependencyManager(
         return try {
             val codeSource = this::class.java.protectionDomain.codeSource
             val jarFile = File(codeSource.location.toURI())
-            jarFile.absolutePath
+            jarFile.path
         } catch (e: Exception) {
             userNotifier.showError("${e.message}")
             ""

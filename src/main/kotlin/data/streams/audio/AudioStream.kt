@@ -1,6 +1,8 @@
 // Kotlin
 package data.streams.audio
 
+import java.io.File
+
 interface AudioStream {
     val index: String?
     val language: String?
@@ -9,4 +11,5 @@ interface AudioStream {
     val channels: String?
     val bitrate: String?
     val title: String?
+    val originalSourceFile: File?
 }

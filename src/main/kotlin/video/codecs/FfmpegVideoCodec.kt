@@ -20,7 +20,7 @@ class FfmpegVideoCodec(
     private val userNotifier: UserNotifier = JOptionPaneUserNotifier(),
 ) : VideoCodec {
 
-    override fun reencode(videoFile: File, flacFiles: List<File>): File {
+    override fun reencode(videoFile: File, flacFiles: Set<File>): File {
         val availableCodecs = codecs.getAvailableCodecs()
         val selectedCodec = userNotifier.codecSelection(availableCodecs)
 
@@ -42,9 +42,9 @@ class FfmpegVideoCodec(
         val command = mutableListOf<String>()
         command.add("ffmpeg")
         command.add("-i")
-        command.add(videoFile.absolutePath)
+        command.add(videoFile.path)
 
-        flacFiles.forEach { command.addAll(listOf("-i", it.absolutePath)) }
+        flacFiles.forEach { command.addAll(listOf("-i", it.path)) }
 
         command.add("-map")
         command.add("0:v")
@@ -65,7 +65,7 @@ class FfmpegVideoCodec(
 
         command.add("-c:v")
         command.add(selectedCodec)
-        // Se for AV1 NVENC, usamos -cq:v 0 e -b:v 0 para que o encoder opere em modo de qualidade constante
+
         if (selectedCodec.lowercase() == "av1_nvenc") {
             command.add("-cq:v")
             command.add("0")
@@ -74,7 +74,6 @@ class FfmpegVideoCodec(
             command.add("-preset")
             command.add("slow")
         } else {
-            // Para os demais codecs, usamos o bitrate calculado
             command.add("-b:v")
             command.add("0")
             command.add("-preset")
@@ -90,7 +89,7 @@ class FfmpegVideoCodec(
         command.add("0")
 
         command.add("-sn")
-        command.add(outputFile.absolutePath)
+        command.add(outputFile.path)
 
         val streamTime = streamsImplementations.firstNotNullOf { impl ->
             impl.getVideoDurationInSeconds(videoFile).takeIf { it != 0.0 }

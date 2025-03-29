@@ -82,12 +82,12 @@ class FfmpegFileReencoder(
                 inputFile.parentFile, "${inputFile.nameWithoutExtension}_reencoded.${inputFile.extension}${if (extension != "") "." else ""}$extension"
             )
         )
-        logger.info("Arquivo de saída: ${outputFile.absolutePath}")
+        logger.info("Arquivo de saída: ${outputFile.path}")
 
         val ffmpegCommand = mutableListOf<String>()
         ffmpegCommand.add("ffmpeg")
         ffmpegCommand.add("-i")
-        ffmpegCommand.add(inputFile.absolutePath)
+        ffmpegCommand.add(inputFile.path)
 
         ffmpegCommand.add("-map")
         ffmpegCommand.add("0:v")
@@ -142,7 +142,7 @@ class FfmpegFileReencoder(
         ffmpegCommand.add("-map_metadata")
         ffmpegCommand.add("0")
         ffmpegCommand.add("-sn")
-        ffmpegCommand.add(outputFile.absolutePath)
+        ffmpegCommand.add(outputFile.path)
 
         commandRunner.runCommand(ffmpegCommand.toTypedArray(), durationInSeconds)
         return outputFile

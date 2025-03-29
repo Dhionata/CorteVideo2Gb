@@ -250,7 +250,7 @@ class JOptionPaneUserNotifier : UserNotifier {
         showFirstPanel()
         dialog.isVisible = true
 
-        return selectedStreams.also { pairs -> logger.info("selectedStreams: ${pairs.joinToString(" ")}") }
+        return selectedStreams.also { pairs -> pairs.forEach { logger.info("${it.first.name} ${it.second}") } }
     }
 
     override fun adjustAudioStreams(

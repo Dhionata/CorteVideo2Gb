@@ -20,13 +20,13 @@ class FfmpegJoin(
         val outputFile = File(outputFileBase.parentFile, "${outputFileBase.nameWithoutExtension}.mp4")
 
         val ffmpegCommand = mutableListOf<String>(
-            "ffmpeg", "-f", "concat", "-safe", "0", "-i", concatFile.absolutePath, "-c", "copy", "-map", "0"
+            "ffmpeg", "-f", "concat", "-safe", "0", "-i", concatFile.path, "-c", "copy", "-map", "0"
         )
 
         ffmpegCommand.add("-map_metadata")
         ffmpegCommand.add("0")
 
-        ffmpegCommand.add(outputFile.absolutePath)
+        ffmpegCommand.add(outputFile.path)
 
         commandRunner.runCommand(ffmpegCommand.toTypedArray(), stream.getTotalVideoDurationFromList(files))
 
@@ -38,7 +38,7 @@ class FfmpegJoin(
 
         PrintWriter(concatFile).use { writer ->
             files.forEach { file ->
-                writer.println("file '${file.absolutePath.replace("'", "'\\''")}'")
+                writer.println("file '${file.path.replace("'", "'\\''")}'")
             }
         }
         return concatFile

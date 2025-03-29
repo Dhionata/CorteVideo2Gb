@@ -6,7 +6,7 @@ class MediainfoStreams : StreamsDefault() {
 
     override fun getStreamsInfo(file: File): List<Map<String, String>> {
         val command = arrayOf(
-            "mediainfo", "--Output=JSON", file.absolutePath
+            "mediainfo", "--Output=JSON", file.path
         )
 
         val jsonOutput = executeCommand(command)

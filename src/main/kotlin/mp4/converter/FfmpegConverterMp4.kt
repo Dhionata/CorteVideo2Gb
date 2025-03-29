@@ -37,7 +37,7 @@ class FfmpegConverterMp4 : ConverterMp4 {
         logger.info("${inputFile.extension} file detected, converting to MP4 with unsupported audio codecs to flac.")
 
         val finalOutputFile = prepareOutputFile(inputFile)
-        val flacFiles = audioStreamToFlac.convertToFLAC(inputFile, commandRunner)
+        val flacFiles = audioStreamToFlac.convertToFlacAllUnsupported(inputFile, commandRunner)
 
         val finalFile = if (streams.getVideoStream(inputFile).any {
                 it.value in unsupportedVideoCodecInMp4
@@ -52,7 +52,7 @@ class FfmpegConverterMp4 : ConverterMp4 {
 
         val ffmpegCommand = buildFfmpegCommand(finalFile, flacFiles, streams, finalOutputFile)
 
-        val streamsImplementations = listOf<Streams>(FfprobeStreams(), MediainfoStreams())
+        val streamsImplementations = setOf<Streams>(FfprobeStreams(), MediainfoStreams())
 
         val streamTime = streamsImplementations.firstNotNullOf { impl ->
             impl.getVideoDurationInSeconds(finalFile).takeIf { it != 0.0 }
@@ -72,13 +72,13 @@ class FfmpegConverterMp4 : ConverterMp4 {
     }
 
     private fun buildFfmpegCommand(
-        inputFile: File, flacFiles: List<File>, streams: Streams, finalOutputFile: File,
+        inputFile: File, flacFiles: Set<File>, streams: Streams, finalOutputFile: File,
     ): Array<String> {
-        val ffmpegCommand = mutableListOf<String>("ffmpeg", "-i", inputFile.absolutePath)
+        val ffmpegCommand = mutableListOf<String>("ffmpeg", "-i", inputFile.path)
 
         flacFiles.forEach { file ->
             ffmpegCommand.add("-i")
-            ffmpegCommand.add(file.absolutePath)
+            ffmpegCommand.add(file.path)
         }
 
         ffmpegCommand.add("-map")
@@ -116,9 +116,14 @@ class FfmpegConverterMp4 : ConverterMp4 {
         ffmpegCommand.add("-map_metadata")
         ffmpegCommand.add("0")
 
+        audioStreams.forEachIndexed { index, _ ->
+            ffmpegCommand.add("-map_metadata")
+            ffmpegCommand.add("${index + 1}")
+        }
+
         ffmpegCommand.add("-sn")
 
-        ffmpegCommand.add(finalOutputFile.absolutePath)
+        ffmpegCommand.add(finalOutputFile.path)
 
         return ffmpegCommand.toTypedArray()
     }

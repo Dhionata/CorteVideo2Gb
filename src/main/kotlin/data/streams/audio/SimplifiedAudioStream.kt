@@ -15,10 +15,12 @@ class SimplifiedAudioStream(
     override var channels: String? = null,
     override var bitrate: String? = null,
     override var title: String? = null,
+    override var originalSourceFile: File? = null,
 ) : AudioStream {
 
     constructor(streamMap: Map<String, String>) : this() {
         applyValues(defaultSelectedStream(streamMap))
+        logger.warning("Secondary constructor used for SimplifiedAudioStream - originalSourceFile might be null")
     }
 
     private fun applyValues(other: SimplifiedAudioStream) {
@@ -29,17 +31,18 @@ class SimplifiedAudioStream(
         channels = other.channels
         bitrate = other.bitrate
         title = other.title
+        originalSourceFile = other.originalSourceFile
     }
 
     private fun defaultSelectedStream(streamMap: Map<String, String>): SimplifiedAudioStream {
         return SimplifiedAudioStream(
-            streamMap["index"] ?: streamMap["@typeorder"],
+            streamMap["index"] ?: streamMap["@typeorder"] ?: streamMap["StreamOrder"],
             streamMap["language"] ?: streamMap["tags.language"] ?: streamMap["Language"],
             streamMap["codec_name"] ?: streamMap["codec_long_name"] ?: streamMap["Format"] ?: streamMap["codec_tag_string"],
             streamMap["sample_rate"] ?: streamMap["SamplingRate"],
             streamMap["channels"] ?: streamMap["Channels"],
             streamMap["bit_rate"] ?: streamMap["tags.BPS"] ?: streamMap["tags.BPS-eng"] ?: streamMap["BitRate"] ?: streamMap["ts_packetsize"],
-            streamMap["Title"] ?: streamMap["Format_Commercial_IfAny"] ?: streamMap["profile"]
+            streamMap["Title"] ?: streamMap["Format_Commercial_IfAny"] ?: streamMap["profile"] ?: streamMap["tags.title"]
         )
     }
 
@@ -52,7 +55,7 @@ class SimplifiedAudioStream(
          */
         fun fromFile(
             file: File,
-            providers: List<Streams> = listOf(FfprobeStreams(), MediainfoStreams()),
+            providers: Set<Streams> = setOf(FfprobeStreams(), MediainfoStreams()),
         ): List<AudioStream> {
             val audioMaps = providers.flatMap { streamsImpl ->
                 streamsImpl.getAudioStreams(file)
@@ -62,20 +65,26 @@ class SimplifiedAudioStream(
             }
 
             val groupedMaps = audioMaps.groupBy { map ->
-                map["index"] ?: map["@typeorder"] ?: error("Index not found in the map")
+                map["index"] ?: map["@typeorder"] ?: map["StreamOrder"] ?: error("Index not found in the map")
             }
-            return groupedMaps.values.map { maps -> createFromProviders(maps) }
+            return groupedMaps.values.map { maps -> createFromProviders(maps, file) }
         }
 
-        private fun createFromProviders(maps: List<Map<String, String>>): SimplifiedAudioStream {
+        private fun createFromProviders(maps: List<Map<String, String>>, originalFile: File): SimplifiedAudioStream {
             val merged = SimplifiedAudioStream()
-            merged.index = mergeProperty("index", maps, listOf("index", "@typeorder"))
+            merged.originalSourceFile = originalFile
+            merged.index = mergeProperty("index", maps, listOf("index", "@typeorder", "StreamOrder"))
             merged.language = mergeProperty("language", maps, listOf("language", "tags.language", "Language"))
             merged.codec = mergeProperty("codec", maps, listOf("codec_name", "codec_long_name", "Format", "codec_tag_string"))
             merged.sampleRate = mergeProperty("sampleRate", maps, listOf("sample_rate", "SamplingRate"))
             merged.channels = mergeProperty("channels", maps, listOf("channels", "Channels"))
             merged.bitrate = mergeProperty("bitrate", maps, listOf("bit_rate", "tags.BPS", "tags.BPS-eng", "BitRate", "ts_packetsize"))
-            merged.title = mergeProperty("title", maps, listOf("Title", "Format_Commercial_IfAny", "profile"))
+            merged.title = mergeProperty("title", maps, listOf("Title", "Format_Commercial_IfAny", "profile", "tags.title"))
+
+            if (merged.index == null) {
+                logger.warning("Stream created without an index from original file ${originalFile.name}. Maps inspected: $maps")
+            }
+
             return merged
         }
 
@@ -86,7 +95,7 @@ class SimplifiedAudioStream(
                     val candidate = map[key]
                     if (candidate != null) {
                         if (value != null && value != candidate) {
-                            logger.warning("Difference found on the property \\`${propertyName}\\`: '$value' vs '$candidate'")
+                            logger.warning("Difference found on the property `${propertyName}`: '$value' vs '$candidate'")
                         } else if (value == null) {
                             value = candidate
                         }
@@ -95,5 +104,9 @@ class SimplifiedAudioStream(
             }
             return value
         }
+    }
+
+    override fun toString(): String {
+        return "\n-- AudioStream --\nindex: $index\nlanguage: $language\ncodec: $codec\nsampleRate: $sampleRate\nchannels: $channels\nbitrate: $bitrate\ntitle: " + "$title\noriginalSourceFile: ${originalSourceFile?.name}\n"
     }
 }

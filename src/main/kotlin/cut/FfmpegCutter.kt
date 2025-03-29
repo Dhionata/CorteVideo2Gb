@@ -59,11 +59,11 @@ class FfmpegCutter : Cutter {
         var segmentTime = segmentTimeSeconds
 
         while (true) {
-            val outputFilePattern = "${outputDir.absolutePath}/${mp4File.nameWithoutExtension} part %0d.mp4"
+            val outputFilePattern = "${outputDir.path}/${mp4File.nameWithoutExtension} part %0d.mp4"
             logger.info("outputFilePattern: $outputFilePattern")
 
             val ffmpegCommand = mutableListOf<String>(
-                "ffmpeg", "-i", mp4File.absolutePath, "-c", "copy", "-map", "0"
+                "ffmpeg", "-i", mp4File.path, "-c", "copy", "-map", "0"
             )
 
             ffmpegCommand.add("-map_metadata")

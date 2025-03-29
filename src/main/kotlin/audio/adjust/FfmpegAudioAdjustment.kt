@@ -52,8 +52,8 @@ class FfmpegAudioAdjustment(
             return
         }
 
-        val inputFile = file.absolutePath
-        val outputFile = fileUtilities.generateUniqueFileName(file).absolutePath
+        val inputFile = file.path
+        val outputFile = fileUtilities.generateUniqueFileName(file).path
 
         val itsOffSetValue = if (adjustmentData.isAdvance) -adjustmentData.adjustmentValue else adjustmentData.adjustmentValue
 

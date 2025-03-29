@@ -15,7 +15,7 @@ interface ConverterMp4 {
         inputFile: File,
         commandRunner: CommandRunner = CommandRunnerDefault(),
         streams: Streams = FfprobeStreams(),
-        trueHDToFlac: AudioStreamToFlac = FfmpegAudioStreamToFlac(),
+        audioStreamToFlac: AudioStreamToFlac = FfmpegAudioStreamToFlac(),
         videoCodec: VideoCodec = FfmpegVideoCodec(),
     ): File
 }

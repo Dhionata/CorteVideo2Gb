@@ -63,6 +63,7 @@ class ProgressFrame(var process: Process? = null) : Progress {
 
     override fun close() {
         frame.dispose()
+        process?.destroyForcibly()
     }
 
     override fun handleProgressUpdate(

@@ -18,7 +18,7 @@ class FileUtilitiesTest {
 
         Assertions.assertDoesNotThrow {
             val uniqueFile = fileUtilities.generateUniqueFileName(file)
-            Assertions.assertEquals(file.absolutePath, uniqueFile.absolutePath)
+            Assertions.assertEquals(file.path, uniqueFile.path)
         }
 
         tempDir.deleteRecursively()
@@ -32,7 +32,7 @@ class FileUtilitiesTest {
 
         Assertions.assertDoesNotThrow {
             val uniqueFile = fileUtilities.generateUniqueFileName(file)
-            Assertions.assertNotEquals(file.absolutePath, uniqueFile.absolutePath)
+            Assertions.assertNotEquals(file.path, uniqueFile.path)
             Assertions.assertFalse(uniqueFile.exists())
         }
 

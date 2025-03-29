@@ -8,7 +8,14 @@ import data.streams.Streams
 import java.io.File
 
 interface AudioStreamToFlac {
-    fun convertToFLAC(
-        inputFile: File, commandRunner: CommandRunner = CommandRunnerDefault(), streamsImplementations: List<Streams> = listOf(FfprobeStreams(), MediainfoStreams()),
-    ): List<File>
+    fun convertToFlacAllUnsupported(
+        inputFile: File, commandRunner: CommandRunner = CommandRunnerDefault(), streamsImplementations: Set<Streams> = setOf(FfprobeStreams(), MediainfoStreams()),
+    ): Set<File>
+
+    fun convertSpecificStreamToFLAC(
+        inputFile: File,
+        streamIndexToConvert: String,
+        commandRunner: CommandRunner,
+        streamsImplementations: Set<Streams>,
+    ): File?
 }

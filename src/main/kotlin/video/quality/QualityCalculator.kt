@@ -43,7 +43,7 @@ class QualityCalculator(
         }
 
         val command = arrayOf(
-            "ffmpeg", "-i", distortedVideo.absolutePath, "-i", originalVideo.absolutePath, "-filter_complex", filterConfig, "-f", "null", "-"
+            "ffmpeg", "-i", distortedVideo.path, "-i", originalVideo.path, "-filter_complex", filterConfig, "-f", "null", "-"
         )
 
         val result = commandRunner.runCommand(command).second

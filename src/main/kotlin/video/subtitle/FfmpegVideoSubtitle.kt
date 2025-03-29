@@ -42,7 +42,7 @@ class FfmpegVideoSubtitle(
         val command = mutableListOf<String>()
         command.add("ffmpeg")
         command.add("-i")
-        command.add(videoFile.absolutePath)
+        command.add(videoFile.path)
 
         val subtitleFilter = if (subtitleFile.extension == "ass") "ass=${subtitleFile.name}" else "subtitles=${subtitleFile.name}"
         command.add("-vf")
@@ -98,7 +98,7 @@ class FfmpegVideoSubtitle(
         command.add("-map_metadata")
         command.add("0")
         command.add("-sn")
-        command.add(outputFile.absolutePath)
+        command.add(outputFile.path)
 
         val streamTime = streamsList.firstNotNullOf { impl ->
             impl.getVideoDurationInSeconds(videoFile).takeIf { it != 0.0 }
