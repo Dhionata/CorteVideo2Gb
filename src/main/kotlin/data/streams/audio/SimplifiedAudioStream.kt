@@ -61,7 +61,7 @@ class SimplifiedAudioStream(
                 streamsImpl.getAudioStreams(file)
             }
             if (audioMaps.isEmpty()) {
-                throw RuntimeException("Nenhum stream de áudio encontrado para o arquivo $file")
+                throw RuntimeException("No audio stream found for the file $file")
             }
 
             val groupedMaps = audioMaps.groupBy { map ->
@@ -107,6 +107,6 @@ class SimplifiedAudioStream(
     }
 
     override fun toString(): String {
-        return "\n-- AudioStream --\nindex: $index\nlanguage: $language\ncodec: $codec\nsampleRate: $sampleRate\nchannels: $channels\nbitrate: $bitrate\ntitle: " + "$title\noriginalSourceFile: ${originalSourceFile?.name}\n"
+        return "\n-- AudioStream --\nindex: $index\nlanguage: $language\ncodec: $codec\nsampleRate: $sampleRate\nchannels: $channels\nbitrate: $bitrate\ntitle: $title\noriginalSourceFile: ${originalSourceFile?.name}\n"
     }
 }
