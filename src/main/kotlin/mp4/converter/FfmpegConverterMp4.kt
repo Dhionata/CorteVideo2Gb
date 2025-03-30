@@ -7,7 +7,7 @@ import data.fileUtilities.FileUtilitiesDefault
 import data.streams.FfprobeStreams
 import data.streams.MediainfoStreams
 import data.streams.Streams
-import data.streams.audio.SimplifiedAudioStream
+import merge.AudioMerger
 import video.codecs.VideoCodec
 import java.io.File
 import java.util.logging.Logger
@@ -25,6 +25,7 @@ class FfmpegConverterMp4 : ConverterMp4 {
         streams: Streams,
         audioStreamToFlac: AudioStreamToFlac,
         videoCodec: VideoCodec,
+        audioMerger: AudioMerger,
     ): File {
         if (inputFile.extension == "mp4" && streams.getUnsupportedAudioStreams(inputFile).isEmpty()) {
             return inputFile.also {
@@ -50,7 +51,7 @@ class FfmpegConverterMp4 : ConverterMp4 {
 
         logger.info("finalFile: $finalFile")
 
-        val ffmpegCommand = buildFfmpegCommand(finalFile, flacFiles, streams, finalOutputFile)
+        val ffmpegCommand = buildFfmpegCommand(finalFile, flacFiles, finalOutputFile, audioMerger)
 
         val streamsImplementations = setOf<Streams>(FfprobeStreams(), MediainfoStreams())
 
@@ -72,7 +73,7 @@ class FfmpegConverterMp4 : ConverterMp4 {
     }
 
     private fun buildFfmpegCommand(
-        inputFile: File, flacFiles: Set<File>, streams: Streams, finalOutputFile: File,
+        inputFile: File, flacFiles: Set<File>, finalOutputFile: File, audioMerger: AudioMerger,
     ): Array<String> {
         val ffmpegCommand = mutableListOf<String>("ffmpeg", "-i", inputFile.path)
 
@@ -84,26 +85,7 @@ class FfmpegConverterMp4 : ConverterMp4 {
         ffmpegCommand.add("-map")
         ffmpegCommand.add("0:v")
 
-        val audioStreams = streams.getAudioStreams(inputFile)
-        val unsupportedAudioStreams = streams.getUnsupportedAudioStreams(inputFile)
-
-        val streamIndexToFlacFileIndex = unsupportedAudioStreams.mapIndexed { index, (streamIndex, _) ->
-            streamIndex to (index + 1)
-        }.toMap()
-
-        audioStreams.forEachIndexed { outputIndex, stream ->
-            val simplifiedAudioStream = SimplifiedAudioStream(stream)
-            val streamIndex = simplifiedAudioStream.index?.toIntOrNull() ?: error("Stream index not found")
-
-            val inputSpecifier = if (streamIndexToFlacFileIndex.containsKey(streamIndex)) {
-                val inputIndex = streamIndexToFlacFileIndex[streamIndex]!!
-                "$inputIndex:a:0"
-            } else {
-                "0:$streamIndex"
-            }
-            ffmpegCommand.add("-map")
-            ffmpegCommand.add(inputSpecifier)
-        }
+        val audioStreams = audioMerger.convertMapsToCommandForFlacStreams(inputFile, ffmpegCommand)
 
         ffmpegCommand.add("-c:v")
         ffmpegCommand.add("copy")

@@ -20,4 +20,10 @@ interface AudioMerger {
         setStreams: Set<Streams> = setOf<Streams>(FfprobeStreams(), MediainfoStreams()),
         audioStreamToFlac: AudioStreamToFlac = FfmpegAudioStreamToFlac(),
     )
+
+    fun convertMapsToCommandForFlacStreams(
+        inputFile: File,
+        ffmpegCommand: MutableList<String>,
+        streams: Set<Streams> = setOf<Streams>(FfprobeStreams(), MediainfoStreams()),
+    ): List<Map<String, String>>
 }

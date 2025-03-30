@@ -7,7 +7,7 @@ import data.fileUtilities.FileUtilitiesDefault
 import data.streams.FfprobeStreams
 import data.streams.MediainfoStreams
 import data.streams.Streams
-import data.streams.audio.SimplifiedAudioStream
+import merge.AudioMerger
 import ui.JOptionPaneUserNotifier
 import ui.UserNotifier
 import java.io.File
@@ -20,24 +20,13 @@ class FfmpegVideoCodec(
     private val userNotifier: UserNotifier = JOptionPaneUserNotifier(),
 ) : VideoCodec {
 
-    override fun reencode(videoFile: File, flacFiles: Set<File>): File {
+    override fun reencode(videoFile: File, flacFiles: Set<File>, audioMerger: AudioMerger): File {
         val availableCodecs = codecs.getAvailableCodecs()
         val selectedCodec = userNotifier.codecSelection(availableCodecs)
 
         val outputFile = fileUtilities.generateUniqueFileName(
             File(videoFile.parentFile, "${videoFile.nameWithoutExtension}_processed.mp4")
         ).also { it.deleteOnExit() }
-
-        val allAudioStreams = streamsImplementations.firstNotNullOf { streamsImplementations ->
-            streamsImplementations.getAudioStreams(videoFile)
-        }
-        val unsupportedAudioStreams = streamsImplementations.firstNotNullOf { streamsImplementations ->
-            streamsImplementations.getUnsupportedAudioStreams(videoFile)
-        }
-
-        val streamIndexToFlacFileIndex = unsupportedAudioStreams.mapIndexed { index, (streamIndex, _) ->
-            streamIndex to (index + 1)
-        }.toMap()
 
         val command = mutableListOf<String>()
         command.add("ffmpeg")
@@ -49,19 +38,7 @@ class FfmpegVideoCodec(
         command.add("-map")
         command.add("0:v")
 
-        allAudioStreams.forEachIndexed { outputAudioIndex, stream ->
-            val simplifiedAudioStream = SimplifiedAudioStream(stream)
-            val streamIndex = simplifiedAudioStream.index?.toIntOrNull() ?: error("Audio stream index not found")
-
-            val inputSpecifier = if (streamIndexToFlacFileIndex.containsKey(streamIndex)) {
-                val inputIndex = streamIndexToFlacFileIndex[streamIndex]!!
-                "$inputIndex:a:0"
-            } else {
-                "0:$streamIndex"
-            }
-            command.add("-map")
-            command.add(inputSpecifier)
-        }
+        val allAudioStreams = audioMerger.convertMapsToCommandForFlacStreams(videoFile, command)
 
         command.add("-c:v")
         command.add(selectedCodec)
@@ -87,6 +64,11 @@ class FfmpegVideoCodec(
 
         command.add("-map_metadata")
         command.add("0")
+
+        allAudioStreams.forEachIndexed { index, _ ->
+            command.add("-map_metadata")
+            command.add("${index + 1}")
+        }
 
         command.add("-sn")
         command.add(outputFile.path)

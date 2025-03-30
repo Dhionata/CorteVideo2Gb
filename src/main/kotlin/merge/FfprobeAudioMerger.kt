@@ -42,6 +42,34 @@ class FfprobeAudioMerger : AudioMerger {
         logger.info("Merge command executed successfully.")
     }
 
+    override fun convertMapsToCommandForFlacStreams(
+        inputFile: File,
+        ffmpegCommand: MutableList<String>,
+        streams: Set<Streams>,
+    ): List<Map<String, String>> {
+        val audioStreams = streams.firstNotNullOf { it.getAudioStreams(inputFile) }
+        val unsupportedAudioStreams = streams.firstNotNullOf { it.getUnsupportedAudioStreams(inputFile) }
+
+        val streamIndexToFlacFileIndex = unsupportedAudioStreams.mapIndexed { index, (streamIndex, _) ->
+            streamIndex to (index + 1)
+        }.toMap()
+
+        audioStreams.forEachIndexed { outputIndex, stream ->
+            val simplifiedAudioStream = SimplifiedAudioStream(stream)
+            val streamIndex = simplifiedAudioStream.index?.toIntOrNull() ?: error("Stream index not found")
+
+            val inputSpecifier = if (streamIndexToFlacFileIndex.containsKey(streamIndex)) {
+                val inputIndex = streamIndexToFlacFileIndex[streamIndex]!!
+                "$inputIndex:a:0"
+            } else {
+                "0:$streamIndex"
+            }
+            ffmpegCommand.add("-map")
+            ffmpegCommand.add(inputSpecifier)
+        }
+        return audioStreams
+    }
+
     private fun processSelectedStreams(
         selectedStreams: List<Pair<File, AudioStream>>,
         audioConverter: AudioStreamToFlac,
@@ -90,8 +118,9 @@ class FfprobeAudioMerger : AudioMerger {
                         "flac",
                         selectedStream.sampleRate,
                         selectedStream.channels,
-                        title = selectedStream.title ?: "Converted ${selectedStream.codec}",
-                        originalSourceFile = selectedStream.originalSourceFile
+                        selectedStream.bitrate,
+                        selectedStream.title,
+                        selectedStream.originalSourceFile
                     )
                 } else {
                     selectedStream
