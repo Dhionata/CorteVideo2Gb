@@ -1,7 +1,5 @@
-package ffprobe
+package data.streams
 
-import data.streams.FfprobeStreams
-import data.streams.Streams
 import org.junit.jupiter.api.Assertions
 import org.junit.jupiter.api.Test
 import java.io.File
