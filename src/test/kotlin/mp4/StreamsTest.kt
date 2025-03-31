@@ -1,4 +1,4 @@
-package ffprobe
+package mp4
 
 import data.streams.FfprobeStreams
 import data.streams.Streams

@@ -6,7 +6,7 @@ class WingetProgramInstaller : ProgramInstaller {
 
     override fun installProgram(installCommand: List<String>, commandRunner: CommandRunner): Boolean {
         return try {
-            val pair = commandRunner.runCommand(installCommand.toTypedArray(), notifier = null)
+            val pair = commandRunner.runCommand(installCommand.toTypedArray())
             pair.first == 0
         } catch (e: Exception) {
             e.printStackTrace()
