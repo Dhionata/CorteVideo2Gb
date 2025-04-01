@@ -14,8 +14,8 @@ class FfmpegAudioStreamToFlac(private val fileUtilities: FileUtilities = FileUti
         val unsupportedStreams = streamsImplementations.firstNotNullOf { impl -> impl.getUnsupportedAudioStreams(inputFile) }
         val flacFiles = mutableSetOf<File>()
 
-        unsupportedStreams.forEachIndexed { index, (streamIndex, streamMap) ->
-            logger.info("Audio stream don't supported!\nStreamMap:\n$streamMap")
+        unsupportedStreams.forEachIndexed { index, audioStream ->
+            logger.info("Audio stream don't supported!\nStreamMap:\n$audioStream")
 
             val flacFile = fileUtilities.generateUniqueFileName(
                 File(inputFile.parentFile, "${inputFile.nameWithoutExtension}_${index}.flac")
@@ -27,7 +27,7 @@ class FfmpegAudioStreamToFlac(private val fileUtilities: FileUtilities = FileUti
             flacFiles.add(flacFile)
 
             val command = arrayOf(
-                "ffmpeg", "-i", inputFile.path, "-map", "0:$streamIndex", "-c:a", "flac", "-compression_level", "8", flacFile.path
+                "ffmpeg", "-i", inputFile.path, "-map", "0:${audioStream.index}", "-c:a", "flac", "-compression_level", "8", flacFile.path
             )
 
             val streamTime = streamsImplementations.firstNotNullOf { impl ->

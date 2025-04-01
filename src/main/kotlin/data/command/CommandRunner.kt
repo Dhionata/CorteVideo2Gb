@@ -10,6 +10,6 @@ interface CommandRunner {
         command: Array<String>,
         streamTime: Double = 0.0,
         timeCalculator: TimeCalculator = DefaultTimeCalculator(),
-        notifier: UserNotifier? = JOptionPaneUserNotifier(),
+        notifier: UserNotifier = JOptionPaneUserNotifier(),
     ): Pair<Int, String>
 }

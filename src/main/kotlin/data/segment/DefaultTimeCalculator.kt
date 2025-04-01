@@ -25,7 +25,7 @@ class DefaultTimeCalculator : TimeCalculator {
     }
 
     override fun extractDurationFromKeyToSeconds(durationKey: String): Double {
-        val durationRegex = """(\d{2}:\d{2}:\d{2}(?:\.\d+)?)""".toRegex() // Captura HH:MM:SS.mmm
+        val durationRegex = """(\d{2}:\d{2}:\d{2}(?:\.\d+)?)""".toRegex() // HH:MM:SS.mmm
         val durationMatch = durationRegex.find(durationKey)?.groupValues?.getOrNull(1)
 
         return try {

@@ -7,6 +7,7 @@ import data.command.CommandRunnerDefault
 import data.streams.FfprobeStreams
 import data.streams.MediainfoStreams
 import data.streams.Streams
+import data.streams.audio.AudioStream
 import ui.JOptionPaneUserNotifier
 import ui.UserNotifier
 import java.io.File
@@ -25,5 +26,5 @@ interface AudioMerger {
         inputFile: File,
         ffmpegCommand: MutableList<String>,
         streams: Set<Streams> = setOf<Streams>(FfprobeStreams(), MediainfoStreams()),
-    ): List<Map<String, String>>
+    ): List<AudioStream>
 }

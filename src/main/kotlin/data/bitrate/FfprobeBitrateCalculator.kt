@@ -8,20 +8,17 @@ class FfprobeBitrateCalculator : BitRateCalculator {
     private val logger = Logger.getLogger(this.javaClass.name)
 
     override fun calculateBitRate(file: File, commandRunner: CommandRunner): Double {
-        val bitrate = commandRunner.runCommand(
-            arrayOf(
-                "ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "format=bit_rate", "-of", "default=noprint_wrappers=1:nokey=1", file.path
-            ), notifier = null
-        ).second.toDouble()
+        val array = arrayOf(
+            "ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "format=bit_rate", "-of", "default=noprint_wrappers=1:nokey=1", file.path
+        )
+
+        val bitrate = commandRunner.runCommand(array).second.toDouble()
 
         return if (bitrate > 0) {
             bitrate
         } else {
-            commandRunner.runCommand(
-                arrayOf(
-                    "ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=bit_rate", "-of", "default=noprint_wrappers=1:nokey=1", file.path
-                ), notifier = null
-            ).second.toDouble()
-        }.also { logger.info("${javaClass.name} result: $it") }
+            array[6] = "stream=bit_rate"
+            commandRunner.runCommand(array).second.toDouble()
+        }.also { logger.info("bitrate: $it") }
     }
 }

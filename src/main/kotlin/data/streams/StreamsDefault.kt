@@ -6,6 +6,7 @@ import com.google.gson.JsonParser
 import data.command.CommandRunner
 import data.command.CommandRunnerDefault
 import data.segment.TimeCalculator
+import data.streams.audio.AudioStream
 import data.streams.audio.SimplifiedAudioStream
 import java.io.File
 import java.util.logging.Logger
@@ -42,10 +43,16 @@ abstract class StreamsDefault : Streams {
         return streams
     }
 
-    override fun getAudioStreams(file: File): List<Map<String, String>> {
+    override fun getAudioStreams(file: File): List<AudioStream> {
         val streamsInfo = getStreamsInfo(file)
         val audioStreams = streamsInfo.filter { it["codec_type"] == "audio" || it["@type"] == "Audio" }
-        return audioStreams
+        val simplifiedAudioStreams = mutableListOf<AudioStream>()
+
+        audioStreams.forEach {
+            simplifiedAudioStreams.add(SimplifiedAudioStream(it, file))
+        }
+
+        return simplifiedAudioStreams
     }
 
     override fun getVideoStream(file: File): Map<String, String> {
@@ -68,7 +75,7 @@ abstract class StreamsDefault : Streams {
     }
 
     override fun getVideoBitRate(file: File): Int {
-        val simplifiedAudioStream = SimplifiedAudioStream(getVideoStream(file))
+        val simplifiedAudioStream = SimplifiedAudioStream(getVideoStream(file), file)
 
         return (simplifiedAudioStream.bitrate?.toInt() ?: 0).also {
             logger.info("video bitrate: $it for $file")
@@ -79,15 +86,13 @@ abstract class StreamsDefault : Streams {
         return files.sumOf { getVideoDurationInSeconds(it) }
     }
 
-    override fun getUnsupportedAudioStreams(file: File): List<Pair<Int, Map<String, String>>> {
-        return getAudioStreams(file).filter { stream ->
-            val simplifiedAudioStream = SimplifiedAudioStream(stream)
-            !supportedAudioCodecs.contains(simplifiedAudioStream.codec)
-        }.map { stream ->
-            val simplifiedAudioStream = SimplifiedAudioStream(stream)
-            val index = simplifiedAudioStream.index?.toIntOrNull() ?: -1
-            Pair(index, stream)
-        }.filter { it.first >= 0 }.also {
+    override fun getUnsupportedAudioStreams(file: File): List<AudioStream> {
+        return getAudioStreams(file).filter { audioStream ->
+            !supportedAudioCodecs.contains(audioStream.codec)
+        }.filter { audioStream ->
+            val index = audioStream.index?.toIntOrNull()
+            index != null && index > 0
+        }.also {
             logger.info(it.joinToString(" "))
         }
     }

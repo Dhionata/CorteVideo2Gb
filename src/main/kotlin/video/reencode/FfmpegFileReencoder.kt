@@ -7,7 +7,7 @@ import data.fileUtilities.FileUtilitiesDefault
 import data.streams.FfprobeStreams
 import data.streams.MediainfoStreams
 import data.streams.Streams
-import data.streams.audio.SimplifiedAudioStream
+import data.streams.audio.AudioStream
 import ui.JOptionPaneUserNotifier
 import ui.UserNotifier
 import video.codecs.Codecs
@@ -43,6 +43,7 @@ class FfmpegFileReencoder(
         logger.info("Duração do vídeo: $durationInSeconds segundos")
 
         val audioStreams = streams.getAudioStreams(inputFile)
+
         if (audioStreams.isEmpty()) {
             throw IllegalArgumentException("Nenhum stream de áudio encontrado no arquivo de entrada.")
         }
@@ -54,9 +55,7 @@ class FfmpegFileReencoder(
             var totalAudioBitrate = 0.0 // em bits por segundo
 
             audioStreams.forEach { audioStream ->
-                val simplifiedAudioStream = SimplifiedAudioStream(audioStream)
-                val bitrateStr = simplifiedAudioStream.bitrate
-                val audioBitrate = bitrateStr?.toDoubleOrNull() ?: 320_000.0
+                val audioBitrate = audioStream.bitrate?.toDoubleOrNull() ?: 320_000.0
                 totalAudioBitrate += audioBitrate
             }
             logger.info("Bitrate total dos streams de áudio: $totalAudioBitrate bits por segundo")
@@ -74,7 +73,6 @@ class FfmpegFileReencoder(
         } else {
             logger.info("Tamanho desejado não definido ou zero; utilizando modo de qualidade constante (-cq:v 0).")
         }
-
         val extension = userNotifier.whichExtension(inputFile.extension)
 
         val outputFile = fileUtilities.generateUniqueFileName(
@@ -82,6 +80,21 @@ class FfmpegFileReencoder(
                 inputFile.parentFile, "${inputFile.nameWithoutExtension}_reencoded.${inputFile.extension}${if (extension != "") "." else ""}$extension"
             )
         )
+
+        val ffmpegCommand = buildFfmpegCommand(inputFile, audioStreams, selectedCodec, useBitrateCalculation, videoBitrate, outputFile)
+
+        commandRunner.runCommand(ffmpegCommand.toTypedArray(), durationInSeconds)
+        return outputFile
+    }
+
+    private fun buildFfmpegCommand(
+        inputFile: File,
+        audioStreams: List<AudioStream>,
+        selectedCodec: String,
+        useBitrateCalculation: Boolean,
+        videoBitrate: Double?,
+        outputFile: File,
+    ): MutableList<String> {
         logger.info("Arquivo de saída: ${outputFile.path}")
 
         val ffmpegCommand = mutableListOf<String>()
@@ -92,8 +105,8 @@ class FfmpegFileReencoder(
         ffmpegCommand.add("-map")
         ffmpegCommand.add("0:v")
 
-        audioStreams.forEach { stream ->
-            val index = stream["index"] ?: error("Índice do stream de áudio não encontrado")
+        audioStreams.forEach { audioStream ->
+            val index = audioStream.index ?: error("Índice do stream de áudio não encontrado")
             ffmpegCommand.add("-map")
             ffmpegCommand.add("0:$index")
         }
@@ -122,10 +135,8 @@ class FfmpegFileReencoder(
         val inputExtension = inputFile.extension.lowercase()
         val outputExtension = outputFile.extension.lowercase()
 
-        audioStreams.forEachIndexed { i, stream ->
-            val codecName = stream["codec_name"]
-
-            val audioCodec = if (codecName?.equals("pcm_bluray", ignoreCase = true) == true && (outputExtension != inputExtension)) {
+        audioStreams.forEachIndexed { i, audioStream ->
+            val audioCodec = if (audioStream.codec?.equals("pcm_bluray", ignoreCase = true) == true && (outputExtension != inputExtension)) {
                 "flac"
             } else {
                 "copy"
@@ -144,7 +155,6 @@ class FfmpegFileReencoder(
         ffmpegCommand.add("-sn")
         ffmpegCommand.add(outputFile.path)
 
-        commandRunner.runCommand(ffmpegCommand.toTypedArray(), durationInSeconds)
-        return outputFile
+        return ffmpegCommand
     }
 }

@@ -1,4 +1,3 @@
-// Kotlin
 package data.streams.audio
 
 import java.io.File

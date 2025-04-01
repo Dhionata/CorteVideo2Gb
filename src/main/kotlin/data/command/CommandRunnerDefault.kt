@@ -15,7 +15,7 @@ class CommandRunnerDefault : CommandRunner {
         command: Array<String>,
         streamTime: Double,
         timeCalculator: TimeCalculator,
-        notifier: UserNotifier?,
+        notifier: UserNotifier,
     ): Pair<Int, String> {
         logger.info("command:\n${command.joinToString(" ")}")
 

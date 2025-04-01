@@ -1,4 +1,3 @@
-// Kotlin
 package data.streams.audio
 
 import data.streams.FfprobeStreams
@@ -18,32 +17,15 @@ class SimplifiedAudioStream(
     override var originalSourceFile: File? = null,
 ) : AudioStream {
 
-    constructor(streamMap: Map<String, String>) : this() {
-        applyValues(defaultSelectedStream(streamMap))
-        logger.warning("Secondary constructor used for SimplifiedAudioStream - originalSourceFile might be null")
-    }
-
-    private fun applyValues(other: SimplifiedAudioStream) {
-        index = other.index
-        language = other.language
-        codec = other.codec
-        sampleRate = other.sampleRate
-        channels = other.channels
-        bitrate = other.bitrate
-        title = other.title
-        originalSourceFile = other.originalSourceFile
-    }
-
-    private fun defaultSelectedStream(streamMap: Map<String, String>): SimplifiedAudioStream {
-        return SimplifiedAudioStream(
-            streamMap["index"] ?: streamMap["@typeorder"] ?: streamMap["StreamOrder"],
-            streamMap["language"] ?: streamMap["tags.language"] ?: streamMap["Language"],
-            streamMap["codec_name"] ?: streamMap["codec_long_name"] ?: streamMap["Format"] ?: streamMap["codec_tag_string"],
-            streamMap["sample_rate"] ?: streamMap["SamplingRate"],
-            streamMap["channels"] ?: streamMap["Channels"],
-            streamMap["bit_rate"] ?: streamMap["tags.BPS"] ?: streamMap["tags.BPS-eng"] ?: streamMap["BitRate"] ?: streamMap["ts_packetsize"],
-            streamMap["Title"] ?: streamMap["Format_Commercial_IfAny"] ?: streamMap["profile"] ?: streamMap["tags.title"]
-        )
+    constructor(streamMap: Map<String, String>, originalSourceFile: File?) : this() {
+        this.index = streamMap["index"] ?: streamMap["@typeorder"] ?: streamMap["StreamOrder"]
+        this.language = streamMap["language"] ?: streamMap["tags.language"] ?: streamMap["Language"]
+        this.codec = streamMap["codec_name"] ?: streamMap["codec_long_name"] ?: streamMap["Format"] ?: streamMap["codec_tag_string"]
+        this.sampleRate = streamMap["sample_rate"] ?: streamMap["SamplingRate"]
+        this.channels = streamMap["channels"] ?: streamMap["Channels"]
+        this.bitrate = streamMap["bit_rate"] ?: streamMap["tags.BPS"] ?: streamMap["tags.BPS-eng"] ?: streamMap["BitRate"] ?: streamMap["ts_packetsize"]
+        this.title = streamMap["Title"] ?: streamMap["Format_Commercial_IfAny"] ?: streamMap["profile"] ?: streamMap["tags.title"]
+        this.originalSourceFile = originalSourceFile
     }
 
     companion object {
@@ -64,47 +46,75 @@ class SimplifiedAudioStream(
                 throw RuntimeException("No audio stream found for the file $file")
             }
 
-            val groupedMaps = audioMaps.groupBy { map ->
-                map["index"] ?: map["@typeorder"] ?: map["StreamOrder"] ?: error("Index not found in the map")
+            val groupedMaps = audioMaps.groupBy { audioStream ->
+                audioStream.index ?: error("Index not found in the map")
             }
-            return groupedMaps.values.map { maps -> createFromProviders(maps, file) }
+            return groupedMaps.values.map { streams -> createFromProviders(streams, file) }
         }
 
-        private fun createFromProviders(maps: List<Map<String, String>>, originalFile: File): SimplifiedAudioStream {
+        private fun createFromProviders(audioStreamsFromProviders: List<AudioStream>, originalFile: File): SimplifiedAudioStream {
             val merged = SimplifiedAudioStream()
             merged.originalSourceFile = originalFile
-            merged.index = mergeProperty("index", maps, listOf("index", "@typeorder", "StreamOrder"))
-            merged.language = mergeProperty("language", maps, listOf("language", "tags.language", "Language"))
-            merged.codec = mergeProperty("codec", maps, listOf("codec_name", "codec_long_name", "Format", "codec_tag_string"))
-            merged.sampleRate = mergeProperty("sampleRate", maps, listOf("sample_rate", "SamplingRate"))
-            merged.channels = mergeProperty("channels", maps, listOf("channels", "Channels"))
-            merged.bitrate = mergeProperty("bitrate", maps, listOf("bit_rate", "tags.BPS", "tags.BPS-eng", "BitRate", "ts_packetsize"))
-            merged.title = mergeProperty("title", maps, listOf("Title", "Format_Commercial_IfAny", "profile", "tags.title"))
+
+            merged.index = mergeProperty("index", audioStreamsFromProviders, AudioStream::index)
+            merged.language = mergeProperty("language", audioStreamsFromProviders, AudioStream::language)
+            merged.codec = mergeProperty("codec", audioStreamsFromProviders, AudioStream::codec)
+            merged.sampleRate = mergeProperty("sampleRate", audioStreamsFromProviders, AudioStream::sampleRate)
+            merged.channels = mergeProperty("channels", audioStreamsFromProviders, AudioStream::channels)
+            merged.bitrate = mergeProperty("bitrate", audioStreamsFromProviders, AudioStream::bitrate)
+            merged.title = mergeProperty("title", audioStreamsFromProviders, AudioStream::title)
+
 
             if (merged.index == null) {
-                logger.warning("Stream created without an index from original file ${originalFile.name}. Maps inspected: $maps")
+                logger.warning("Stream created without an index from original file ${originalFile.name}. Streams inspected: $audioStreamsFromProviders")
             }
 
             return merged
         }
 
-        private fun mergeProperty(propertyName: String, maps: List<Map<String, String>>, keys: List<String>): String? {
-            var value: String? = null
-            maps.forEach { map ->
-                keys.forEach { key ->
-                    val candidate = map[key]
-                    if (candidate != null) {
-                        if (value != null && value != candidate) {
-                            logger.warning("Difference found on the property `${propertyName}`: '$value' vs '$candidate'")
-                        } else if (value == null) {
-                            value = candidate
-                        }
+        /**
+         * Merges a property value from a list of AudioStream instances.
+         * It selects the first non-null value encountered when iterating through the list.
+         * Logs a warning if different streams provide conflicting non-null values for the property.
+         *
+         * @param propertyName The name of the property being merged (for logging purposes).
+         * @param streams The list of AudioStream instances (e.g., from different parsers for the same logical stream).
+         * @param valueAccessor A function reference (lambda) to get the specific property's value from an AudioStream instance.
+         * @return The first non-null value found, or null if all instances have a null value for this property.
+         */
+        private fun mergeProperty(
+            propertyName: String,
+            streams: List<AudioStream>,
+            valueAccessor: (AudioStream) -> String?,
+        ): String? {
+            var firstFoundValue: String? = null
+            val allFoundValues = mutableSetOf<String>()
+
+            for (stream in streams) {
+                val candidate = valueAccessor(stream)
+                if (candidate != null && candidate.isNotBlank()) {
+                    allFoundValues.add(candidate)
+
+                    if (firstFoundValue == null) {
+                        firstFoundValue = candidate
                     }
                 }
             }
-            return value
+
+            if (allFoundValues.size > 1) {
+                logger.warning(
+                    "Difference found for property '$propertyName'. Values found: ${
+                        allFoundValues.joinToString(
+                            "', '", "'", "'"
+                        )
+                    }. Selected value (first found): '$firstFoundValue'. In streams: $streams"
+                )
+            }
+
+            return firstFoundValue
         }
     }
+
 
     override fun toString(): String {
         return "\n-- AudioStream --\nindex: $index\nlanguage: $language\ncodec: $codec\nsampleRate: $sampleRate\nchannels: $channels\nbitrate: $bitrate\ntitle: $title\noriginalSourceFile: ${originalSourceFile?.name}\n"

@@ -46,17 +46,16 @@ class FfprobeAudioMerger : AudioMerger {
         inputFile: File,
         ffmpegCommand: MutableList<String>,
         streams: Set<Streams>,
-    ): List<Map<String, String>> {
+    ): List<AudioStream> {
         val audioStreams = streams.firstNotNullOf { it.getAudioStreams(inputFile) }
         val unsupportedAudioStreams = streams.firstNotNullOf { it.getUnsupportedAudioStreams(inputFile) }
 
-        val streamIndexToFlacFileIndex = unsupportedAudioStreams.mapIndexed { index, (streamIndex, _) ->
-            streamIndex to (index + 1)
+        val streamIndexToFlacFileIndex = unsupportedAudioStreams.mapIndexed { index, audioStream ->
+            audioStream.index to (index + 1)
         }.toMap()
 
-        audioStreams.forEachIndexed { outputIndex, stream ->
-            val simplifiedAudioStream = SimplifiedAudioStream(stream)
-            val streamIndex = simplifiedAudioStream.index?.toIntOrNull() ?: error("Stream index not found")
+        audioStreams.forEachIndexed { outputIndex, audioStream ->
+            val streamIndex = audioStream.index ?: error("Stream index not found")
 
             val inputSpecifier = if (streamIndexToFlacFileIndex.containsKey(streamIndex)) {
                 val inputIndex = streamIndexToFlacFileIndex[streamIndex]!!
