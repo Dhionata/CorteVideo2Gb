@@ -42,33 +42,6 @@ class FfprobeAudioMerger : AudioMerger {
         logger.info("Merge command executed successfully.")
     }
 
-    override fun convertMapsToCommandForFlacStreams(
-        inputFile: File,
-        ffmpegCommand: MutableList<String>,
-        streams: Set<Streams>,
-    ): List<AudioStream> {
-        val audioStreams = streams.firstNotNullOf { it.getAudioStreams(inputFile) }
-        val unsupportedAudioStreams = streams.firstNotNullOf { it.getUnsupportedAudioStreams(inputFile) }
-
-        val streamIndexToFlacFileIndex = unsupportedAudioStreams.mapIndexed { index, audioStream ->
-            audioStream.index to (index + 1)
-        }.toMap()
-
-        audioStreams.forEachIndexed { outputIndex, audioStream ->
-            val streamIndex = audioStream.index ?: error("Stream index not found")
-
-            val inputSpecifier = if (streamIndexToFlacFileIndex.containsKey(streamIndex)) {
-                val inputIndex = streamIndexToFlacFileIndex[streamIndex]!!
-                "$inputIndex:a:0"
-            } else {
-                "0:$streamIndex"
-            }
-            ffmpegCommand.add("-map")
-            ffmpegCommand.add(inputSpecifier)
-        }
-        return audioStreams
-    }
-
     private fun processSelectedStreams(
         selectedStreams: List<Pair<File, AudioStream>>,
         audioConverter: AudioStreamToFlac,
