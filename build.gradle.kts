@@ -1,9 +1,13 @@
+import groovy.xml.dom.DOMCategory.attributes
+import jdk.tools.jlink.resources.plugins
+import org.gradle.api.file.DuplicatesStrategy
+
 plugins {
     kotlin("jvm") version "+"
 }
 
 group = "br.com.dhionata"
-version = "1.4"
+version = "1.4.1"
 
 repositories {
     mavenCentral()
