@@ -1,9 +1,9 @@
 package video.codecs
 
-import merge.AudioMerger
-import merge.FfprobeAudioMerger
+import audio.flac.AudioStreamToFlac
+import audio.flac.FfmpegAudioStreamToFlac
 import java.io.File
 
 interface VideoCodec {
-    fun reencode(videoFile: File, flacFiles: Set<File> = emptySet(), audioMerger: AudioMerger = FfprobeAudioMerger()): File
+    fun reencode(videoFile: File, flacFiles: Set<File> = emptySet(), audioStreamToFlac: AudioStreamToFlac = FfmpegAudioStreamToFlac()): File
 }
