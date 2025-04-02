@@ -33,14 +33,14 @@ class JFileChooserVideoFileSelector(
                     notifier.showWarning(
                         "Todos Arquivos selecionados de ${fileChooser.selectedFiles.first().parentFile} está vazio!\nSelecione outros arquivos"
                     )
-                    selectVideoFiles(many)
+                    selectVideoFiles(many, ignoreSize)
                 }
             } else if (fileChooser.selectedFile != null) {
                 if (fileUtilities.areItEmpty(fileChooser.selectedFile)) {
                     notifier.showWarning(
                         "Arquivo ${fileChooser.selectedFile.name} está vazio!\nSelecione outro arquivo"
                     )
-                    selectVideoFiles(many)
+                    selectVideoFiles(many, ignoreSize)
                 } else {
                     handleFileSelection(listOf(fileChooser.selectedFile), ignoreSize)
                 }
