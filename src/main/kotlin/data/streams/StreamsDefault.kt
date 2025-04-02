@@ -91,7 +91,7 @@ abstract class StreamsDefault : Streams {
             !supportedAudioCodecs.contains(audioStream.codec)
         }.filter { audioStream ->
             val index = audioStream.index?.toIntOrNull()
-            index != null && index > 0
+            index != null && index >= 0
         }.also {
             logger.info(it.joinToString(" "))
         }
