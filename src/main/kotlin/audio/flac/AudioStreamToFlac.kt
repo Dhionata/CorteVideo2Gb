@@ -5,6 +5,7 @@ import data.command.CommandRunnerDefault
 import data.streams.FfprobeStreams
 import data.streams.MediainfoStreams
 import data.streams.Streams
+import data.streams.audio.AudioStream
 import java.io.File
 
 interface AudioStreamToFlac {
@@ -18,4 +19,10 @@ interface AudioStreamToFlac {
         commandRunner: CommandRunner,
         streamsImplementations: Set<Streams>,
     ): File?
+
+    fun mapToAudioStream(
+        inputFile: File,
+        ffmpegCommand: MutableList<String>,
+        streams: Set<Streams> = setOf<Streams>(FfprobeStreams(), MediainfoStreams()),
+    ): List<AudioStream>
 }
