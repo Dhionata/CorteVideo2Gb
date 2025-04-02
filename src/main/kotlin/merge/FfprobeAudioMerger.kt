@@ -36,9 +36,7 @@ class FfprobeAudioMerger : AudioMerger {
         val uniqueInputFiles = (listOf(videoFile) + processedStreamsInfo.map { it.inputFile }).distinctBy { it.path }
         val ffmpegCommand = buildFfmpegCommand(videoFile, uniqueInputFiles, processedStreamsInfo)
 
-        val streamTime = setStreams.firstNotNullOf { impl -> impl.getVideoDurationInSeconds(videoFile).takeIf { it > 0.0 } ?: 0.0 }
-
-        commandRunner.runCommand(ffmpegCommand, streamTime)
+        commandRunner.runCommand(ffmpegCommand)
         logger.info("Merge command executed successfully.")
     }
 

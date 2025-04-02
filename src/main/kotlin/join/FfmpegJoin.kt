@@ -4,14 +4,11 @@ import data.command.CommandRunner
 import data.command.CommandRunnerDefault
 import data.fileUtilities.FileUtilities
 import data.fileUtilities.FileUtilitiesDefault
-import data.streams.FfprobeStreams
-import data.streams.Streams
 import java.io.File
 import java.io.PrintWriter
 
 class FfmpegJoin(
     private val commandRunner: CommandRunner = CommandRunnerDefault(),
-    private val stream: Streams = FfprobeStreams(),
     private val fileUtilities: FileUtilities = FileUtilitiesDefault(),
 ) : Join {
     override fun joinFiles(files: List<File>) {
@@ -28,7 +25,7 @@ class FfmpegJoin(
 
         ffmpegCommand.add(outputFile.path)
 
-        commandRunner.runCommand(ffmpegCommand.toTypedArray(), stream.getTotalVideoDurationFromList(files))
+        commandRunner.runCommand(ffmpegCommand.toTypedArray())
 
         concatFile.delete()
     }

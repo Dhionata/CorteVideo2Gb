@@ -31,11 +31,7 @@ class FfmpegAudioStreamToFlac(private val fileUtilities: FileUtilities = FileUti
                 "ffmpeg", "-i", inputFile.path, "-map", "0:${audioStream.index}", "-map_metadata", "0", "-c:a", "flac", "-compression_level", "8", flacFile.path
             )
 
-            val streamTime = streamsImplementations.firstNotNullOf { impl ->
-                impl.getVideoDurationInSeconds(inputFile).takeIf { it != 0.0 }
-            }
-
-            commandRunner.runCommand(command, streamTime)
+            commandRunner.runCommand(command)
         }
 
         return flacFiles
@@ -60,12 +56,8 @@ class FfmpegAudioStreamToFlac(private val fileUtilities: FileUtilities = FileUti
             "ffmpeg", "-i", inputFile.path, "-map", "0:$streamIndexToConvert", "-map_metadata", "0", "-c:a", "flac", "-compression_level", "8", flacFile.path
         )
 
-        val streamTime = streamsImplementations.firstNotNullOf { impl ->
-            impl.getVideoDurationInSeconds(inputFile).takeIf { it != 0.0 }
-        }
-
         return try {
-            commandRunner.runCommand(command, streamTime)
+            commandRunner.runCommand(command)
             if (flacFile.exists() && flacFile.length() > 0) {
                 logger.info("Successfully converted stream $streamIndexToConvert to ${flacFile.name}")
                 flacFile

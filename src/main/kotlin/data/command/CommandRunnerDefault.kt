@@ -1,9 +1,11 @@
 package data.command
 
 import data.segment.TimeCalculator
+import data.streams.Streams
 import ui.UserNotifier
 import ui.progress.Progress
 import ui.progress.ProgressFrame
+import java.io.File
 import java.io.IOException
 import java.util.logging.Logger
 
@@ -12,9 +14,9 @@ class CommandRunnerDefault : CommandRunner {
 
     override fun runCommand(
         command: Array<String>,
-        streamTime: Double,
         timeCalculator: TimeCalculator,
         userNotifier: UserNotifier,
+        setOfStreams: Set<Streams>,
     ): Pair<Int, String> {
         logger.info("command:\n${command.joinToString(" ")}")
 
@@ -31,6 +33,20 @@ class CommandRunnerDefault : CommandRunner {
 
         val outputStringBuilder = StringBuilder()
         val reader = process.inputStream.bufferedReader()
+
+        val file: File? = if (command.firstNotNullOf { File(it).exists() }) {
+            command.firstNotNullOf { File(it) }
+        } else {
+            null
+        }
+
+        val streamTime = if (file != null && file.isFile) {
+            setOfStreams.firstNotNullOf { streamImplementation ->
+                streamImplementation.getVideoDurationInSeconds(file).takeIf { it != 0.0 }
+            }
+        } else {
+            0.0
+        }
 
         try {
             reader.forEachLine { line ->

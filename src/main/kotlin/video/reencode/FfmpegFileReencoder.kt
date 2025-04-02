@@ -83,7 +83,7 @@ class FfmpegFileReencoder(
 
         val ffmpegCommand = buildFfmpegCommand(inputFile, audioStreams, selectedCodec, useBitrateCalculation, videoBitrate, outputFile)
 
-        commandRunner.runCommand(ffmpegCommand.toTypedArray(), durationInSeconds)
+        commandRunner.runCommand(ffmpegCommand.toTypedArray())
         return outputFile
     }
 

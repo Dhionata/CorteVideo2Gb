@@ -4,8 +4,6 @@ import audio.flac.AudioStreamToFlac
 import data.command.CommandRunner
 import data.fileUtilities.FileUtilities
 import data.fileUtilities.FileUtilitiesDefault
-import data.streams.FfprobeStreams
-import data.streams.MediainfoStreams
 import data.streams.Streams
 import video.codecs.VideoCodec
 import java.io.File
@@ -49,13 +47,7 @@ class FfmpegConverterMp4 : ConverterMp4 {
 
         val ffmpegCommand = buildFfmpegCommand(finalFile, flacFiles, setStreams, finalOutputFile, audioStreamToFlac)
 
-        val streamsImplementations = setOf<Streams>(FfprobeStreams(), MediainfoStreams())
-
-        val streamTime = streamsImplementations.firstNotNullOf { impl ->
-            impl.getVideoDurationInSeconds(finalFile).takeIf { it != 0.0 }
-        }
-
-        commandRunner.runCommand(ffmpegCommand, streamTime)
+        commandRunner.runCommand(ffmpegCommand)
 
         return finalOutputFile
     }

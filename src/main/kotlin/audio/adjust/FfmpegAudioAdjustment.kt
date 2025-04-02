@@ -5,9 +5,6 @@ import data.command.CommandRunner
 import data.command.CommandRunnerDefault
 import data.fileUtilities.FileUtilities
 import data.fileUtilities.FileUtilitiesDefault
-import data.streams.FfprobeStreams
-import data.streams.MediainfoStreams
-import data.streams.Streams
 import data.streams.audio.AudioStream
 import data.streams.audio.SimplifiedAudioStream
 import ui.JOptionPaneUserNotifier
@@ -124,10 +121,6 @@ class FfmpegAudioAdjustment(
 
         command.add(outputFile)
 
-        val streamTime = listOf<Streams>(FfprobeStreams(), MediainfoStreams()).firstNotNullOf { streams ->
-            streams.getVideoDurationInSeconds(file).takeIf { it != 0.0 }
-        }
-
-        commandRunner.runCommand(command.toTypedArray(), streamTime)
+        commandRunner.runCommand(command.toTypedArray())
     }
 }

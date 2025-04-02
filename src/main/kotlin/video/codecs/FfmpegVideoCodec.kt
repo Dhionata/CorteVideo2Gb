@@ -5,16 +5,12 @@ import data.command.CommandRunner
 import data.command.CommandRunnerDefault
 import data.fileUtilities.FileUtilities
 import data.fileUtilities.FileUtilitiesDefault
-import data.streams.FfprobeStreams
-import data.streams.MediainfoStreams
-import data.streams.Streams
 import ui.JOptionPaneUserNotifier
 import ui.UserNotifier
 import java.io.File
 
 class FfmpegVideoCodec(
     private val commandRunner: CommandRunner = CommandRunnerDefault(),
-    private val streamsImplementations: Set<Streams> = setOf<Streams>(FfprobeStreams(), MediainfoStreams()),
     private val fileUtilities: FileUtilities = FileUtilitiesDefault(),
     private val codecs: Codecs = FfmpegCodecs(),
     private val userNotifier: UserNotifier = JOptionPaneUserNotifier(),
@@ -64,11 +60,7 @@ class FfmpegVideoCodec(
         command.add("-sn")
         command.add(outputFile.path)
 
-        val streamTime = streamsImplementations.firstNotNullOf { impl ->
-            impl.getVideoDurationInSeconds(videoFile).takeIf { it != 0.0 }
-        }
-
-        commandRunner.runCommand(command.toTypedArray(), streamTime)
+        commandRunner.runCommand(command.toTypedArray())
         return outputFile
     }
 }

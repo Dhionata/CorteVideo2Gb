@@ -72,18 +72,15 @@ class FfmpegVideoSubtitle(
 
         val audioStreams = streamsList.firstNotNullOf { it.getAudioStreams(videoFile) }
 
-        // Mapeia o fluxo de vídeo
         command.add("-map")
         command.add("0:v")
 
-        // Mapeia cada fluxo de áudio
         audioStreams.forEach { audioStream ->
             val streamIndex = audioStream.index?.toIntOrNull() ?: error("Audio stream index not found")
             command.add("-map")
             command.add("0:$streamIndex")
         }
 
-        // Configura os parâmetros de re-encode/cópia para cada fluxo de áudio
         audioStreams.forEachIndexed { i, audioStream ->
             val streamIndex = audioStream.index?.toIntOrNull() ?: error("Audio stream index not found")
             val audioCodec = if (streamIndexToFlacFileIndex.containsKey(streamIndex)) "flac" else "copy"
@@ -100,10 +97,6 @@ class FfmpegVideoSubtitle(
         command.add("-sn")
         command.add(outputFile.path)
 
-        val streamTime = streamsList.firstNotNullOf { impl ->
-            impl.getVideoDurationInSeconds(videoFile).takeIf { it != 0.0 }
-        }
-
-        commandRunner.runCommand(command.toTypedArray(), streamTime)
+        commandRunner.runCommand(command.toTypedArray())
     }
 }
