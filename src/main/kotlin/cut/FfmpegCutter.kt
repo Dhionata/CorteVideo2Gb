@@ -63,16 +63,22 @@ class FfmpegCutter : Cutter {
             logger.info("outputFilePattern: $outputFilePattern")
 
             val ffmpegCommand = mutableListOf<String>(
-                "ffmpeg", "-i", mp4File.path, "-c", "copy", "-map", "0"
-            )
-
-            ffmpegCommand.add("-map_metadata")
-            ffmpegCommand.add("0")
-
-            ffmpegCommand.addAll(
-                listOf(
-                    "-f", "segment", "-segment_time", segmentTime.toString(), "-reset_timestamps", "1", outputFilePattern
-                )
+                "ffmpeg",
+                "-i",
+                mp4File.path,
+                "-c",
+                "copy",
+                "-map",
+                "0",
+                "-map_metadata",
+                "0",
+                "-f",
+                "segment",
+                "-segment_time",
+                segmentTime.toString(),
+                "-reset_timestamps",
+                "1",
+                outputFilePattern
             )
 
             val streamsImplementations = listOf<Streams>(FfprobeStreams(), MediainfoStreams())
