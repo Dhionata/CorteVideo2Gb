@@ -4,6 +4,7 @@ import data.command.CommandRunner
 import data.fileUtilities.FileUtilities
 import data.fileUtilities.FileUtilitiesDefault
 import data.streams.Streams
+import data.streams.audio.AudioStream
 import java.io.File
 import java.util.logging.Logger
 
@@ -15,7 +16,7 @@ class FfmpegAudioStreamToFlac(private val fileUtilities: FileUtilities = FileUti
         val flacFiles = mutableSetOf<File>()
 
         unsupportedStreams.forEachIndexed { index, audioStream ->
-            logger.info("Audio stream don't supported!\nStreamMap:\n$audioStream")
+            logger.info("Audio stream not supported!\nStreamMap:\n$audioStream")
 
             val flacFile = fileUtilities.generateUniqueFileName(
                 File(inputFile.parentFile, "${inputFile.nameWithoutExtension}_${index}.flac")
@@ -27,7 +28,7 @@ class FfmpegAudioStreamToFlac(private val fileUtilities: FileUtilities = FileUti
             flacFiles.add(flacFile)
 
             val command = arrayOf(
-                "ffmpeg", "-i", inputFile.path, "-map", "0:${audioStream.index}", "-c:a", "flac", "-compression_level", "8", flacFile.path
+                "ffmpeg", "-i", inputFile.path, "-map", "0:${audioStream.index}", "-map_metadata", "0", "-c:a", "flac", "-compression_level", "8", flacFile.path
             )
 
             val streamTime = streamsImplementations.firstNotNullOf { impl ->
@@ -56,7 +57,7 @@ class FfmpegAudioStreamToFlac(private val fileUtilities: FileUtilities = FileUti
         }
 
         val command = arrayOf(
-            "ffmpeg", "-i", inputFile.path, "-map", "0:$streamIndexToConvert", "-c:a", "flac", "-compression_level", "8", flacFile.path
+            "ffmpeg", "-i", inputFile.path, "-map", "0:$streamIndexToConvert", "-map_metadata", "0", "-c:a", "flac", "-compression_level", "8", flacFile.path
         )
 
         val streamTime = streamsImplementations.firstNotNullOf { impl ->
@@ -76,5 +77,33 @@ class FfmpegAudioStreamToFlac(private val fileUtilities: FileUtilities = FileUti
             logger.severe("Error during FLAC conversion for stream $streamIndexToConvert from ${inputFile.name}: ${e.message}")
             null
         }
+    }
+
+    override fun mapToAudioStream(
+        inputFile: File,
+        ffmpegCommand: MutableList<String>,
+        streams: Set<Streams>,
+    ): List<AudioStream> {
+        val audioStreams = streams.firstNotNullOf { it.getAudioStreams(inputFile) }
+        val unsupportedAudioStreams = streams.firstNotNullOf { it.getUnsupportedAudioStreams(inputFile) }
+
+        val streamIndexToFileIndex = unsupportedAudioStreams.mapIndexed { index, audioStream ->
+            val streamIndex = audioStream.index ?: error("Audio stream index not found")
+            streamIndex to (index + 1)
+        }.toMap()
+
+        audioStreams.forEach { audioStream ->
+            val streamIndex = audioStream.index ?: error("Audio stream index not found")
+
+            val inputSpecifier = if (streamIndexToFileIndex.containsKey(streamIndex)) {
+                val inputIndex = streamIndexToFileIndex[streamIndex]!!
+                "$inputIndex:a:0"
+            } else {
+                "0:$streamIndex"
+            }
+            ffmpegCommand.add("-map")
+            ffmpegCommand.add(inputSpecifier)
+        }
+        return audioStreams
     }
 }
