@@ -255,12 +255,12 @@ class JOptionPaneUserNotifier : UserNotifier {
 
     override fun adjustAudioStreams(
         audioStreams: List<AudioStream>,
-    ): AudioAdjustmentData? {
+    ): AudioAdjustmentData {
         val selectedStreams = mutableListOf<AudioStream>()
 
         if (audioStreams.isEmpty()) {
             showError(messages.getString("no_audio_streams_found"))
-            return null
+            throw IllegalArgumentException(messages.getString("no_audio_streams_found"))
         }
 
         val panel = JPanel().apply {
@@ -367,19 +367,20 @@ class JOptionPaneUserNotifier : UserNotifier {
         var result: String?
         do {
             result = JOptionPane.showInputDialog(null, messages.getString("tamanho_desejado"))
-            // If user clicks cancel or closes the dialog, exit the program.
+
             if (result == null) exitProcess(0)
-            // If the user pressed OK without entering anything, we return null.
+
             if (result.isBlank()) {
                 logger.info("expectedSize == null (empty input)")
                 return null
             }
-            // Check that the input consists only of digits with an optional decimal point.
+
             if (!result.matches(Regex("^\\d+(\\.\\d+)?$"))) {
                 showWarning(messages.getString("numero_valido"))
                 continue
             }
             val size = result.toDoubleOrNull()
+
             if (size == null || size >= 100) {
                 showWarning(messages.getString("tamanho_valido"))
                 continue
@@ -409,11 +410,9 @@ class JOptionPaneUserNotifier : UserNotifier {
             } else {
                 "${messages.getString("idioma")}: ${audioStream.language}"
             }
-        } |" + " ${messages.getString("codec")}: ${audioStream.codec} |" + " ${messages.getString("taxa_amostragem")}: ${audioStream.sampleRate} Hz |" + " ${
-            messages.getString(
-                "canais"
-            )
-        }: ${audioStream.channels} |" + " ${messages.getString("taxa_bits")}: $formatedBitRate kb/s"
+        } | ${messages.getString("codec")}: ${audioStream.codec} | ${messages.getString("taxa_amostragem")}: ${audioStream.sampleRate} Hz | ${
+            messages.getString("canais")
+        }: ${audioStream.channels} | ${messages.getString("taxa_bits")}: $formatedBitRate kb/s"
 
         return JCheckBox("Stream ${audioStream.index} - $checkboxText").also { logger.info("createCheckbox\n${it.text}") }
     }

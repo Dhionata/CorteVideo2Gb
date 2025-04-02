@@ -22,7 +22,7 @@ interface UserNotifier {
     fun codecSelection(availableCodecs: Array<String>): String
     fun adjustAudioStreams(
         audioStreams: List<AudioStream>,
-    ): AudioAdjustmentData?
+    ): AudioAdjustmentData
 
     fun confirmation(string: String): Boolean
     fun expectedSize(): Double?
