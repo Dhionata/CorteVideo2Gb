@@ -7,17 +7,19 @@ import data.command.CommandRunnerDefault
 import data.streams.FfprobeStreams
 import data.streams.MediainfoStreams
 import data.streams.Streams
-import ui.JOptionPaneUserNotifier
-import ui.UserNotifier
+import ui.userNotifier.JOptionPaneUserNotifier
+import ui.userNotifier.UserNotifier
 import java.io.File
 
 interface AudioMerger {
+    val setStreams: Set<Streams>
+        get() = setOf<Streams>(FfprobeStreams(), MediainfoStreams())
+
     fun merge(
         file1: File,
         file2: File,
         commandRunner: CommandRunner = CommandRunnerDefault(),
         userNotifier: UserNotifier = JOptionPaneUserNotifier(),
-        setStreams: Set<Streams> = setOf<Streams>(FfprobeStreams(), MediainfoStreams()),
         audioStreamToFlac: AudioStreamToFlac = FfmpegAudioStreamToFlac(),
     )
 }

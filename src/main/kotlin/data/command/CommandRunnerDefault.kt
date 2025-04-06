@@ -1,8 +1,8 @@
 package data.command
 
-import data.segment.TimeCalculator
+import data.streams.FfprobeStreams
+import data.streams.MediainfoStreams
 import data.streams.Streams
-import ui.UserNotifier
 import ui.progress.Progress
 import ui.progress.ProgressFrame
 import java.io.File
@@ -14,9 +14,7 @@ class CommandRunnerDefault : CommandRunner {
 
     override fun runCommand(
         command: Array<String>,
-        timeCalculator: TimeCalculator,
-        userNotifier: UserNotifier,
-        setOfStreams: Set<Streams>,
+        totalDuration: Double,
     ): Pair<Int, String> {
         logger.info("command:\n${command.joinToString(" ")}")
 
@@ -29,19 +27,19 @@ class CommandRunnerDefault : CommandRunner {
             throw RuntimeException("Failed to start the process: ${e.message}", e)
         }
 
-        val progress: Progress? = ProgressFrame(process, timeCalculator)
+        val progress: Progress? = ProgressFrame(process)
 
         val outputStringBuilder = StringBuilder()
         val reader = process.inputStream.bufferedReader()
 
-        val file: File? = if (command.firstNotNullOf { File(it).exists() }) {
-            command.firstNotNullOf { File(it) }
+        val file: File? = if (command.none { command.contains("ffprobe") || command.contains("mediainfo") } && command.any { File(it).exists() }) {
+            File(command.first { File(it).exists() })
         } else {
             null
         }
 
         val streamTime = if (file != null && file.isFile) {
-            setOfStreams.firstNotNullOf { streamImplementation ->
+            listOf<Streams>(FfprobeStreams(), MediainfoStreams()).firstNotNullOf { streamImplementation ->
                 streamImplementation.getVideoDurationInSeconds(file).takeIf { it != 0.0 }
             }
         } else {
@@ -51,7 +49,7 @@ class CommandRunnerDefault : CommandRunner {
         try {
             reader.forEachLine { line ->
                 outputStringBuilder.append(line).append("\n")
-                progress?.handleProgressUpdate(line, streamTime)
+                progress?.handleProgressUpdate(line, if (totalDuration > streamTime) totalDuration else streamTime)
             }
         } finally {
             reader.close()

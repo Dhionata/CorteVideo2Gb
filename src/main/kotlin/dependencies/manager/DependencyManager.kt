@@ -6,8 +6,8 @@ import dependencies.installer.ProgramInstaller
 import dependencies.installer.WingetProgramInstaller
 import dependencies.programChecker.DefaultProgramChecker
 import dependencies.programChecker.ProgramChecker
-import ui.JOptionPaneUserNotifier
-import ui.UserNotifier
+import ui.userNotifier.JOptionPaneUserNotifier
+import ui.userNotifier.UserNotifier
 import java.io.File
 import java.text.MessageFormat
 import java.util.*

@@ -1,4 +1,4 @@
-package ui
+package ui.userNotifier
 
 import audio.adjust.AudioAdjustmentData
 import data.Message

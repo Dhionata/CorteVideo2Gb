@@ -51,12 +51,15 @@ class ProgressFrame(
         }
     }
 
-    override fun updateProgress(progress: Double, status: Double) {
-        if (!frame.isVisible) frame.isVisible = true
+    override fun updateProgress(progress: Double, estimatedTimeRemaining: Double) {
+        logger.info("Progress: $progress, Estimated Time Remaining: $estimatedTimeRemaining")
+        if (!frame.isVisible) {
+            frame.isVisible = true
+        }
         val progressInt = (progress * 100).toInt()
         progressBar.value = progressInt
         progressBar.string = String.format("%.2f%%", progress)
-        statusLabel.text = "${messages.getString("tempo_restante")}: ${"%.2f".format(status)}s"
+        statusLabel.text = "${messages.getString("tempo_restante")}: ${"%.2f".format(estimatedTimeRemaining)}s"
     }
 
     override fun handleProgressUpdate(line: String, totalDuration: Double) {
@@ -65,9 +68,13 @@ class ProgressFrame(
             val (currentTime, speed) = result
             if (totalDuration > 0) {
                 val progressValue = (currentTime / totalDuration * 100).coerceIn(0.0, 100.0)
+                logger.fine("progressValue: $progressValue")
+
                 val estimatedTimeRemaining = ((totalDuration - currentTime) / speed).coerceAtLeast(0.0)
+                logger.fine("estimatedTimeRemaining: $estimatedTimeRemaining")
+
                 updateProgress(progressValue, estimatedTimeRemaining)
-                logger.info("progress: $progressValue, seconds remaining: $estimatedTimeRemaining")
+                logger.fine("progress: $progressValue, seconds remaining: $estimatedTimeRemaining")
             }
         }
     }
@@ -80,23 +87,29 @@ class ProgressFrame(
             val timeMatch = timeRegex.find(line)?.groupValues?.getOrNull(1)
             val speedMatch = speedRegex.find(line)?.groupValues?.getOrNull(1)
 
-            logger.info("Time Match: $timeMatch")
-            logger.info("Speed Match: $speedMatch")
+            logger.fine("Time Match: $timeMatch")
+            logger.fine("Speed Match: $speedMatch")
 
             if (timeMatch != null && speedMatch != null) {
                 val currentTime = timeCalculator.parseTimeToSeconds(timeMatch)
                 val speed = speedMatch.toDouble()
+
+                logger.fine("Current Time: $currentTime")
+                logger.fine("Speed: $speed")
+
                 Pair(currentTime, speed)
             } else {
+                logger.fine("Failed to parse time or speed from line: $line")
                 null
             }
         } else {
+            logger.fine("Line does not contain time or speed information: $line")
             null
         }
     }
 
     override fun close() {
         frame.dispose()
-        process?.destroyForcibly()
+        process?.destroy()
     }
 }

@@ -3,8 +3,8 @@ package ui.fileSelector
 import data.Message
 import data.fileUtilities.FileUtilities
 import data.fileUtilities.FileUtilitiesDefault
-import ui.JOptionPaneUserNotifier
-import ui.UserNotifier
+import ui.userNotifier.JOptionPaneUserNotifier
+import ui.userNotifier.UserNotifier
 import java.io.File
 import java.util.*
 import java.util.logging.Logger

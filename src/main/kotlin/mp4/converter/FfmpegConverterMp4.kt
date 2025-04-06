@@ -4,7 +4,6 @@ import audio.flac.AudioStreamToFlac
 import data.command.CommandRunner
 import data.fileUtilities.FileUtilities
 import data.fileUtilities.FileUtilitiesDefault
-import data.streams.Streams
 import video.codecs.VideoCodec
 import java.io.File
 import java.util.logging.Logger
@@ -17,11 +16,10 @@ class FfmpegConverterMp4 : ConverterMp4 {
     override fun convertToMp4(
         inputFile: File,
         commandRunner: CommandRunner,
-        setStreams: Set<Streams>,
         audioStreamToFlac: AudioStreamToFlac,
         videoCodec: VideoCodec,
     ): File {
-        if (inputFile.extension == "mp4" && setStreams.firstNotNullOf { it.getUnsupportedAudioStreams(inputFile).isEmpty() }) {
+        if (inputFile.extension == "mp4" && streams.firstNotNullOf { it.getUnsupportedAudioStreams(inputFile).isEmpty() }) {
             return inputFile.also {
                 logger.info(
                     "The file extension is already ${inputFile.extension} and the streams are supported"
@@ -34,7 +32,7 @@ class FfmpegConverterMp4 : ConverterMp4 {
         val finalOutputFile = prepareOutputFile(inputFile)
         val flacFiles = audioStreamToFlac.convertToFlacAllUnsupported(inputFile, commandRunner)
 
-        val finalFile = if (setStreams.firstNotNullOf { it.getVideoStream(inputFile) }.any {
+        val finalFile = if (streams.firstNotNullOf { it.getVideoStream(inputFile) }.any {
                 it.value in unsupportedVideoCodecInMp4
             }) {
             logger.warning("Unsupported Video Codec for ${inputFile.name}\nReencoding")
@@ -45,7 +43,7 @@ class FfmpegConverterMp4 : ConverterMp4 {
 
         logger.info("finalFile: $finalFile")
 
-        val ffmpegCommand = buildFfmpegCommand(finalFile, flacFiles, setStreams, finalOutputFile, audioStreamToFlac)
+        val ffmpegCommand = buildFfmpegCommand(finalFile, flacFiles, finalOutputFile, audioStreamToFlac)
 
         commandRunner.runCommand(ffmpegCommand)
 
@@ -61,7 +59,7 @@ class FfmpegConverterMp4 : ConverterMp4 {
     }
 
     private fun buildFfmpegCommand(
-        inputFile: File, flacFiles: Set<File>, setStreams: Set<Streams>, finalOutputFile: File, audioStreamToFlac: AudioStreamToFlac,
+        inputFile: File, flacFiles: Set<File>, finalOutputFile: File, audioStreamToFlac: AudioStreamToFlac,
     ): Array<String> {
         val ffmpegCommand = mutableListOf<String>("ffmpeg", "-i", inputFile.path)
 
@@ -73,7 +71,7 @@ class FfmpegConverterMp4 : ConverterMp4 {
         ffmpegCommand.add("-map")
         ffmpegCommand.add("0:v")
 
-        val audioStreams = audioStreamToFlac.mapToAudioStream(inputFile, ffmpegCommand, setStreams)
+        val audioStreams = audioStreamToFlac.mapToAudioStream(inputFile, ffmpegCommand)
 
         ffmpegCommand.add("-c:v")
         ffmpegCommand.add("copy")

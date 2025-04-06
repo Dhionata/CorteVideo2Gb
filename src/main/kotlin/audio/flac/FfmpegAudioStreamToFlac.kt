@@ -3,7 +3,6 @@ package audio.flac
 import data.command.CommandRunner
 import data.fileUtilities.FileUtilities
 import data.fileUtilities.FileUtilitiesDefault
-import data.streams.Streams
 import data.streams.audio.AudioStream
 import java.io.File
 import java.util.logging.Logger
@@ -11,7 +10,7 @@ import java.util.logging.Logger
 class FfmpegAudioStreamToFlac(private val fileUtilities: FileUtilities = FileUtilitiesDefault()) : AudioStreamToFlac {
     private val logger = Logger.getLogger(this.javaClass.name)
 
-    override fun convertToFlacAllUnsupported(inputFile: File, commandRunner: CommandRunner, streamsImplementations: Set<Streams>): Set<File> {
+    override fun convertToFlacAllUnsupported(inputFile: File, commandRunner: CommandRunner): Set<File> {
         val unsupportedStreams = streamsImplementations.firstNotNullOf { impl -> impl.getUnsupportedAudioStreams(inputFile) }
         val flacFiles = mutableSetOf<File>()
 
@@ -41,7 +40,6 @@ class FfmpegAudioStreamToFlac(private val fileUtilities: FileUtilities = FileUti
         inputFile: File,
         streamIndexToConvert: String,
         commandRunner: CommandRunner,
-        streamsImplementations: Set<Streams>,
     ): File? {
         logger.info("Attempting specific conversion: stream index $streamIndexToConvert from ${inputFile.name}")
 
@@ -57,7 +55,8 @@ class FfmpegAudioStreamToFlac(private val fileUtilities: FileUtilities = FileUti
         )
 
         return try {
-            commandRunner.runCommand(command)
+            val totalDuration = streamsImplementations.firstNotNullOf { impl -> impl.getVideoDurationInSeconds(inputFile) }
+            commandRunner.runCommand(command, totalDuration)
             if (flacFile.exists() && flacFile.length() > 0) {
                 logger.info("Successfully converted stream $streamIndexToConvert to ${flacFile.name}")
                 flacFile
@@ -74,10 +73,9 @@ class FfmpegAudioStreamToFlac(private val fileUtilities: FileUtilities = FileUti
     override fun mapToAudioStream(
         inputFile: File,
         ffmpegCommand: MutableList<String>,
-        streams: Set<Streams>,
     ): List<AudioStream> {
-        val audioStreams = streams.firstNotNullOf { it.getAudioStreams(inputFile) }
-        val unsupportedAudioStreams = streams.firstNotNullOf { it.getUnsupportedAudioStreams(inputFile) }
+        val audioStreams = streamsImplementations.firstNotNullOf { it.getAudioStreams(inputFile) }
+        val unsupportedAudioStreams = streamsImplementations.firstNotNullOf { it.getUnsupportedAudioStreams(inputFile) }
 
         val streamIndexToFileIndex = unsupportedAudioStreams.mapIndexed { index, audioStream ->
             val streamIndex = audioStream.index ?: error("Audio stream index not found")

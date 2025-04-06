@@ -10,10 +10,10 @@ import merge.AudioMerger
 import merge.FfprobeAudioMerger
 import mp4.extension.ChangeExtension
 import mp4.extension.ChangeExtensionDefault
-import ui.JOptionPaneUserNotifier
-import ui.UserNotifier
 import ui.fileSelector.JFileChooserVideoFileSelector
 import ui.fileSelector.VideoFileSelector
+import ui.userNotifier.JOptionPaneUserNotifier
+import ui.userNotifier.UserNotifier
 import video.quality.QualityCalculator
 import video.reencode.FfmpegFileReencoder
 import video.reencode.FileReencoder

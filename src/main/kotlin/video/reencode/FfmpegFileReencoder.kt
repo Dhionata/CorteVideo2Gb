@@ -8,8 +8,8 @@ import data.streams.FfprobeStreams
 import data.streams.MediainfoStreams
 import data.streams.Streams
 import data.streams.audio.AudioStream
-import ui.JOptionPaneUserNotifier
-import ui.UserNotifier
+import ui.userNotifier.JOptionPaneUserNotifier
+import ui.userNotifier.UserNotifier
 import video.codecs.Codecs
 import video.codecs.FfmpegCodecs
 import java.io.File
@@ -18,7 +18,7 @@ import java.util.logging.Logger
 class FfmpegFileReencoder(
     private val codecs: Codecs = FfmpegCodecs(),
     private val userNotifier: UserNotifier = JOptionPaneUserNotifier(),
-    private val streams: Streams = FfprobeStreams(),
+    private val streamsList: List<Streams> = listOf<Streams>(FfprobeStreams(), MediainfoStreams()),
     private val commandRunner: CommandRunner = CommandRunnerDefault(),
     private val fileUtilities: FileUtilities = FileUtilitiesDefault(),
 ) : FileReencoder {
@@ -29,7 +29,7 @@ class FfmpegFileReencoder(
         val selectedCodec = userNotifier.codecSelection(availableCodecs)
         logger.info("Codec selecionado: $selectedCodec")
 
-        val videoStreams = streams.getVideoStream(inputFile)
+        val videoStreams = streamsList.firstNotNullOf { it.getVideoStream(inputFile) }
         if (videoStreams.isEmpty()) {
             throw IllegalArgumentException("Nenhum stream de vídeo encontrado no arquivo de entrada.")
         }
@@ -42,7 +42,7 @@ class FfmpegFileReencoder(
         }
         logger.info("Duração do vídeo: $durationInSeconds segundos")
 
-        val audioStreams = streams.getAudioStreams(inputFile)
+        val audioStreams = streamsList.firstNotNullOf { it.getAudioStreams(inputFile) }
 
         if (audioStreams.isEmpty()) {
             throw IllegalArgumentException("Nenhum stream de áudio encontrado no arquivo de entrada.")

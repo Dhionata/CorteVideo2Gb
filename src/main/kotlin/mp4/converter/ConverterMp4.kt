@@ -12,10 +12,12 @@ import video.codecs.VideoCodec
 import java.io.File
 
 interface ConverterMp4 {
+    val streams: Set<Streams>
+        get() = setOf(FfprobeStreams(), MediainfoStreams())
+
     fun convertToMp4(
         inputFile: File,
         commandRunner: CommandRunner = CommandRunnerDefault(),
-        streams: Set<Streams> = setOf(FfprobeStreams(), MediainfoStreams()),
         audioStreamToFlac: AudioStreamToFlac = FfmpegAudioStreamToFlac(),
         videoCodec: VideoCodec = FfmpegVideoCodec(),
     ): File

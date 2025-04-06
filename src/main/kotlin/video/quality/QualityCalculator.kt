@@ -2,10 +2,10 @@ package video.quality
 
 import data.command.CommandRunner
 import data.command.CommandRunnerDefault
-import ui.JOptionPaneUserNotifier
-import ui.UserNotifier
 import ui.fileSelector.JFileChooserVideoFileSelector
 import ui.fileSelector.VideoFileSelector
+import ui.userNotifier.JOptionPaneUserNotifier
+import ui.userNotifier.UserNotifier
 import java.util.logging.Logger
 
 class QualityCalculator(

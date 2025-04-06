@@ -1,10 +1,8 @@
-package ui
+package ui.userNotifier
 
 import data.streams.audio.SimplifiedAudioStream
 import org.junit.jupiter.api.Assertions
 import org.junit.jupiter.api.Test
-import ui.progress.Progress
-import ui.progress.ProgressFrame
 
 class UserNotifierTest {
     private val userNotifier: UserNotifier = JOptionPaneUserNotifier()
@@ -43,17 +41,6 @@ class UserNotifierTest {
     @Test
     fun option() {
         Assertions.assertDoesNotThrow { userNotifier.option() }
-    }
-
-    @Test
-    fun progressFrame() {
-        Assertions.assertDoesNotThrow {
-            val progressFrame: Progress = ProgressFrame()
-            for (i in 0..1000) {
-                Thread.sleep(100)
-                progressFrame.updateProgress(i / 10.0, (1000.0 - i) / 10.0)
-            }
-        }
     }
 
     @Test

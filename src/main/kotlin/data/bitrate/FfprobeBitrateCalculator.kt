@@ -12,13 +12,13 @@ class FfprobeBitrateCalculator : BitRateCalculator {
             "ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "format=bit_rate", "-of", "default=noprint_wrappers=1:nokey=1", file.path
         )
 
-        val bitrate = commandRunner.runCommand(array).second.toDouble()
+        val bitrate = commandRunner.runCommand(array, 0.0).second.toDouble()
 
         return if (bitrate > 0) {
             bitrate
         } else {
             array[6] = "stream=bit_rate"
-            commandRunner.runCommand(array).second.toDouble()
+            commandRunner.runCommand(array, 0.0).second.toDouble()
         }.also { logger.info("bitrate: $it") }
     }
 }

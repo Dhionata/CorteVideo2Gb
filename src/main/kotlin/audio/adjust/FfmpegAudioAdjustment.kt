@@ -7,8 +7,8 @@ import data.fileUtilities.FileUtilities
 import data.fileUtilities.FileUtilitiesDefault
 import data.streams.audio.AudioStream
 import data.streams.audio.SimplifiedAudioStream
-import ui.JOptionPaneUserNotifier
-import ui.UserNotifier
+import ui.userNotifier.JOptionPaneUserNotifier
+import ui.userNotifier.UserNotifier
 import java.io.File
 import java.util.*
 

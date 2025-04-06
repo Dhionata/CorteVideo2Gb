@@ -15,12 +15,21 @@ class DefaultTimeCalculator : TimeCalculator {
     override fun parseTimeToSeconds(timeString: String): Double {
         val parts = timeString.split(":")
 
+        logger.fine("parts: $parts")
+
         if (parts.size != 3) {
             throw RuntimeException("Invalid time string: $timeString")
         }
+
         val hours = parts[0].toDouble()
+        logger.fine("hours: $hours")
+
         val minutes = parts[1].toDouble()
+        logger.fine("minutes: $minutes")
+
         val seconds = parts[2].toDouble()
+        logger.fine("seconds: $seconds")
+
         return hours * 3600 + minutes * 60 + seconds
     }
 
