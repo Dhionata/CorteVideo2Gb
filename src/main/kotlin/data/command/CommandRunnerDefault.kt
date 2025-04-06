@@ -32,19 +32,7 @@ class CommandRunnerDefault : CommandRunner {
         val outputStringBuilder = StringBuilder()
         val reader = process.inputStream.bufferedReader()
 
-        val file: File? = if (command.none { command.contains("ffprobe") || command.contains("mediainfo") } && command.any { File(it).exists() }) {
-            File(command.first { File(it).exists() })
-        } else {
-            null
-        }
-
-        val streamTime = if (file != null && file.isFile) {
-            listOf<Streams>(FfprobeStreams(), MediainfoStreams()).firstNotNullOf { streamImplementation ->
-                streamImplementation.getVideoDurationInSeconds(file).takeIf { it != 0.0 }
-            }
-        } else {
-            0.0
-        }
+        val streamTime = streamTime(command)
 
         try {
             reader.forEachLine { line ->
@@ -65,5 +53,22 @@ class CommandRunnerDefault : CommandRunner {
             throw RuntimeException("Process failed with exit code: $exitCode.")
         }
         return Pair(exitCode, output)
+    }
+
+    private fun streamTime(command: Array<String>): Double {
+        val file: File? = if (command.none { command.contains("ffprobe") || command.contains("mediainfo") } && command.any { File(it).exists() }) {
+            File(command.first { File(it).exists() })
+        } else {
+            null
+        }
+
+        val streamTime = if (file != null && file.isFile) {
+            listOf<Streams>(FfprobeStreams(), MediainfoStreams()).firstNotNullOf { streamImplementation ->
+                streamImplementation.getVideoDurationInSeconds(file).takeIf { it != 0.0 }
+            }
+        } else {
+            0.0
+        }
+        return streamTime
     }
 }
