@@ -1,9 +1,6 @@
 package ui.fileSelector
 
-import data.Message
 import data.fileUtilities.FileUtilities
-import data.fileUtilities.FileUtilitiesDefault
-import ui.userNotifier.JOptionPaneUserNotifier
 import ui.userNotifier.UserNotifier
 import java.io.File
 import java.util.*
@@ -12,11 +9,11 @@ import javax.swing.JFileChooser
 import kotlin.system.exitProcess
 
 class JFileChooserVideoFileSelector(
-    private val notifier: UserNotifier = JOptionPaneUserNotifier(),
-    private val logger: Logger = Logger.getLogger(JFileChooserVideoFileSelector::class.java.name),
-    private val messages: ResourceBundle = Message().messages,
-    private val fileUtilities: FileUtilities = FileUtilitiesDefault(),
+    private val userNotifier: UserNotifier,
+    private val fileUtilities: FileUtilities,
+    private val messages: ResourceBundle,
 ) : VideoFileSelector {
+    private val logger: Logger = Logger.getLogger(this.javaClass.name)
     private lateinit var lastDirectory: File
 
     override fun selectVideoFiles(many: Boolean, ignoreSize: Boolean): List<File> {
@@ -30,14 +27,14 @@ class JFileChooserVideoFileSelector(
                 if (filteredSelectedFiles.isNotEmpty()) {
                     handleFileSelection(filteredSelectedFiles, ignoreSize)
                 } else {
-                    notifier.showWarning(
+                    userNotifier.showWarning(
                         "Todos Arquivos selecionados de ${fileChooser.selectedFiles.first().parentFile} está vazio!\nSelecione outros arquivos"
                     )
                     selectVideoFiles(many, ignoreSize)
                 }
             } else if (fileChooser.selectedFile != null) {
                 if (fileUtilities.areItEmpty(fileChooser.selectedFile)) {
-                    notifier.showWarning(
+                    userNotifier.showWarning(
                         "Arquivo ${fileChooser.selectedFile.name} está vazio!\nSelecione outro arquivo"
                     )
                     selectVideoFiles(many, ignoreSize)
@@ -70,7 +67,7 @@ class JFileChooserVideoFileSelector(
             files.forEach { file ->
                 logger.info("Selected file: ${file.path} is ${file.length()} in size")
                 if (file.length() <= 2_000_000_000 && file.extension == "mp4" && ignoreSize == false) {
-                    if (notifier.smallFile() == 0) {
+                    if (userNotifier.smallFile() == 0) {
                         return selectVideoFiles()
                     } else {
                         logger.info("User choose not to proceed.")

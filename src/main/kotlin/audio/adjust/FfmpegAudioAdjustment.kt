@@ -1,6 +1,5 @@
 package audio.adjust
 
-import data.Message
 import data.command.CommandRunner
 import data.fileUtilities.FileUtilities
 import data.streams.Streams
@@ -15,7 +14,7 @@ class FfmpegAudioAdjustment(
     private val commandRunner: CommandRunner,
     private val fileUtilities: FileUtilities,
     private val streamsImplementations: Set<Streams>,
-    private val messages: ResourceBundle = Message().messages,
+    private val messages: ResourceBundle,
 ) : AudioAdjustment {
 
     override fun adjustAudio(file: File) {

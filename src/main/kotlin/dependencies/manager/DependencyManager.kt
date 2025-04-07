@@ -1,6 +1,5 @@
 package dependencies.manager
 
-import data.Message
 import data.command.CommandRunner
 import data.fileUtilities.FileUtilitiesDefault
 import dependencies.installer.ProgramInstaller
@@ -16,7 +15,7 @@ class DependencyManager(
     private val programChecker: ProgramChecker,
     private val programInstaller: ProgramInstaller,
     private val userNotifier: UserNotifier,
-    private val messages: ResourceBundle = Message().messages,
+    private val messages: ResourceBundle,
 ) {
     private val logger = Logger.getLogger(this.javaClass.name)
     private val dependencies = listOf(

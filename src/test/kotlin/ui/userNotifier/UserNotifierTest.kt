@@ -1,11 +1,14 @@
 package ui.userNotifier
 
+import data.Message
 import data.streams.audio.SimplifiedAudioStream
 import org.junit.jupiter.api.Assertions
 import org.junit.jupiter.api.Test
+import java.util.*
 
 class UserNotifierTest {
-    private val userNotifier: UserNotifier = JOptionPaneUserNotifier()
+    private val messages: ResourceBundle = Message().messages
+    private val userNotifier: UserNotifier = JOptionPaneUserNotifier(messages)
     private val message = "test"
 
     @Test

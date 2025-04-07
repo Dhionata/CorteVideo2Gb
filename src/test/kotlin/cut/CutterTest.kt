@@ -2,6 +2,7 @@ package cut
 
 import audio.flac.AudioStreamToFlac
 import audio.flac.FfmpegAudioStreamToFlac
+import data.Message
 import data.bitrate.BitRateCalculator
 import data.bitrate.FfprobeBitrateCalculator
 import data.command.CommandRunner
@@ -26,16 +27,18 @@ import video.codecs.FfmpegCodecs
 import video.codecs.FfmpegVideoCodec
 import video.codecs.VideoCodec
 import java.io.File
+import java.util.*
 
 class CutterTest {
     private val file: File = TODO("Implement Yours")
 
+    private val messages: ResourceBundle = Message().messages
     private val timeCalculator: TimeCalculator = DefaultTimeCalculator()
     private val streamsImplementations: Set<Streams> = setOf(
         FfprobeStreams(timeCalculator), MediainfoStreams(timeCalculator)
     )
-    private val userNotifier: UserNotifier = JOptionPaneUserNotifier()
-    private val progress: Progress = ProgressDefault(timeCalculator)
+    private val userNotifier: UserNotifier = JOptionPaneUserNotifier(messages)
+    private val progress: Progress = ProgressDefault(timeCalculator, messages)
     private val commandRunner: CommandRunner = CommandRunnerDefault(streamsImplementations, progress)
     private val bitRateCalculator: BitRateCalculator = FfprobeBitrateCalculator(commandRunner)
     private val fileUtilities: FileUtilities = FileUtilitiesDefault()

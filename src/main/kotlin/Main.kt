@@ -48,8 +48,8 @@ import java.io.File
 import java.util.*
 
 fun main() {
-    val userNotifier: UserNotifier = JOptionPaneUserNotifier()
     val messages: ResourceBundle = Message().messages
+    val userNotifier: UserNotifier = JOptionPaneUserNotifier(messages)
 
     try {
         val programChecker: ProgramChecker = DefaultProgramChecker()
@@ -61,13 +61,15 @@ fun main() {
             FfprobeStreams(timeCalculator), MediainfoStreams(timeCalculator)
         )
 
-        val progress: Progress = ProgressDefault(timeCalculator)
+        val progress: Progress = ProgressDefault(timeCalculator, messages)
 
         val commandRunner: CommandRunner = CommandRunnerDefault(streamsImplementations, progress)
 
-        DependencyManager(programChecker, programInstaller, userNotifier).checkAndInstallDependencies(commandRunner)
+        DependencyManager(programChecker, programInstaller, userNotifier, messages).checkAndInstallDependencies(commandRunner)
 
-        val fileSelector: VideoFileSelector = JFileChooserVideoFileSelector()
+        val fileUtilities: FileUtilities = FileUtilitiesDefault()
+
+        val fileSelector: VideoFileSelector = JFileChooserVideoFileSelector(userNotifier, fileUtilities, messages)
 
         do {
             val option = userNotifier.option()
@@ -75,7 +77,6 @@ fun main() {
             when (option) {
                 0 -> {
                     val codecs: Codecs = FfmpegCodecs()
-                    val fileUtilities: FileUtilities = FileUtilitiesDefault()
 
                     val bitRateCalculator: BitRateCalculator = FfprobeBitrateCalculator(commandRunner)
                     val audioStreamToFlac: AudioStreamToFlac = FfmpegAudioStreamToFlac(fileUtilities, commandRunner, streamsImplementations)
@@ -103,7 +104,6 @@ fun main() {
                 }
 
                 1 -> {
-                    val fileUtilities: FileUtilities = FileUtilitiesDefault()
                     val audioStreamToFlac: AudioStreamToFlac = FfmpegAudioStreamToFlac(fileUtilities, commandRunner, streamsImplementations)
 
                     val audioMerger: AudioMerger = FfprobeAudioMerger(streamsImplementations, audioStreamToFlac, userNotifier, commandRunner)
@@ -130,7 +130,6 @@ fun main() {
                 }
 
                 2 -> {
-                    val fileUtilities: FileUtilities = FileUtilitiesDefault()
                     val join: Join = FfmpegJoin(commandRunner, fileUtilities)
 
                     try {
@@ -167,7 +166,6 @@ fun main() {
                     val requiredSpace = videoFile.length() + subtitleFile.length()
 
                     if (requiredSpace < File("/").freeSpace) {
-                        val fileUtilities: FileUtilities = FileUtilitiesDefault()
                         val codecs: Codecs = FfmpegCodecs()
                         val videoSubtitle: VideoSubtitle = FfmpegVideoSubtitle(commandRunner, fileUtilities, codecs, userNotifier, streamsImplementations)
 
@@ -187,7 +185,6 @@ fun main() {
                     val requiredSpace = selectedFiles.size * 2
 
                     if (requiredSpace < File("/").freeSpace) {
-                        val fileUtilities: FileUtilities = FileUtilitiesDefault()
 
                         val audioAdjustment: AudioAdjustment = FfmpegAudioAdjustment(userNotifier, commandRunner, fileUtilities, streamsImplementations, messages)
 
@@ -206,7 +203,6 @@ fun main() {
                     val selectedFile = fileSelector.selectVideoFiles(ignoreSize = true).first()
 
                     if (selectedFile.length() < File("/").freeSpace) {
-                        val fileUtilities: FileUtilities = FileUtilitiesDefault()
                         val codecs: Codecs = FfmpegCodecs()
 
                         val fileReencoder: FileReencoder = FfmpegFileReencoder(codecs, userNotifier, streamsImplementations, commandRunner, fileUtilities)
@@ -242,7 +238,7 @@ fun main() {
 
                 7 -> {
                     try {
-                        val videoFileSelector: VideoFileSelector = JFileChooserVideoFileSelector()
+                        val videoFileSelector: VideoFileSelector = JFileChooserVideoFileSelector(userNotifier, fileUtilities, messages)
 
                         val qualityCalculator: QualityCalculator = QualityCalculatorDefault(videoFileSelector, commandRunner, userNotifier)
                         val qualityResult = qualityCalculator.calculateComparison()

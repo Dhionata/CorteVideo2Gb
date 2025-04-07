@@ -1,9 +1,9 @@
 package ui.progress
 
-import data.Message
 import data.segment.TimeCalculator
 import java.awt.event.WindowAdapter
 import java.awt.event.WindowEvent
+import java.util.*
 import java.util.logging.Logger
 import javax.swing.BoxLayout
 import javax.swing.JFrame
@@ -14,9 +14,9 @@ import kotlin.system.exitProcess
 
 class ProgressDefault(
     private val timeCalculator: TimeCalculator,
+    private val messages: ResourceBundle,
     override var process: Process? = null,
 ) : Progress {
-    private val messages = Message().messages
     private val logger = Logger.getLogger(this.javaClass.name)
     private val progressBar: JProgressBar = JProgressBar(0, 10000)
     private val statusLabel = JLabel(messages.getString("tempo_restante"))

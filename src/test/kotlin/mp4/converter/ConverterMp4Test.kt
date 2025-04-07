@@ -2,6 +2,7 @@ package mp4.converter
 
 import audio.flac.AudioStreamToFlac
 import audio.flac.FfmpegAudioStreamToFlac
+import data.Message
 import data.command.CommandRunner
 import data.command.CommandRunnerDefault
 import data.fileUtilities.FileUtilities
@@ -22,20 +23,22 @@ import video.codecs.FfmpegCodecs
 import video.codecs.FfmpegVideoCodec
 import video.codecs.VideoCodec
 import java.io.File
+import java.util.*
 
 class ConverterMp4Test {
     private val file: File = TODO("Implement your")
 
+    private val messages: ResourceBundle = Message().messages
     private val timeCalculator: TimeCalculator = DefaultTimeCalculator()
     private val codecs: Codecs = FfmpegCodecs()
     private val fileUtilities: FileUtilities = FileUtilitiesDefault()
-    private val progress: Progress = ProgressDefault(timeCalculator)
+    private val progress: Progress = ProgressDefault(timeCalculator, messages)
     private val streamsImplementations: Set<Streams> = setOf(
         FfprobeStreams(timeCalculator), MediainfoStreams(timeCalculator)
     )
     private val commandRunner: CommandRunner = CommandRunnerDefault(streamsImplementations, progress)
     private val audioStreamToFlac: AudioStreamToFlac = FfmpegAudioStreamToFlac(fileUtilities, commandRunner, streamsImplementations)
-    private val userNotifier: UserNotifier = JOptionPaneUserNotifier()
+    private val userNotifier: UserNotifier = JOptionPaneUserNotifier(messages)
     private val videoCodec: VideoCodec = FfmpegVideoCodec(commandRunner, fileUtilities, codecs, userNotifier, audioStreamToFlac)
     private val converterMp4: ConverterMp4 = FfmpegConverterMp4(commandRunner, audioStreamToFlac, videoCodec, fileUtilities, streamsImplementations)
 
