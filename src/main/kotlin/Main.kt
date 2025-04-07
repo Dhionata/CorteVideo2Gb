@@ -15,7 +15,6 @@ import data.segment.DefaultTimeCalculator
 import data.segment.TimeCalculator
 import data.streams.FfprobeStreams
 import data.streams.MediainfoStreams
-import data.streams.Streams
 import dependencies.installer.ProgramInstaller
 import dependencies.installer.WingetProgramInstaller
 import dependencies.manager.DependencyManager
@@ -75,16 +74,9 @@ fun main() {
 
             when (option) {
                 0 -> {
-                    val timeCalculator: TimeCalculator = DefaultTimeCalculator()
                     val codecs: Codecs = FfmpegCodecs()
                     val fileUtilities: FileUtilities = FileUtilitiesDefault()
 
-                    val progress: Progress = ProgressDefault(timeCalculator)
-
-                    val streamsImplementations: Set<Streams> = setOf(
-                        FfprobeStreams(timeCalculator), MediainfoStreams(timeCalculator)
-                    )
-                    val commandRunner: CommandRunner = CommandRunnerDefault(streamsImplementations, progress)
                     val bitRateCalculator: BitRateCalculator = FfprobeBitrateCalculator(commandRunner)
                     val audioStreamToFlac: AudioStreamToFlac = FfmpegAudioStreamToFlac(fileUtilities, commandRunner, streamsImplementations)
                     val videoCodec: VideoCodec = FfmpegVideoCodec(commandRunner, fileUtilities, codecs, userNotifier, audioStreamToFlac)
@@ -111,12 +103,7 @@ fun main() {
                 }
 
                 1 -> {
-                    val timeCalculator: TimeCalculator = DefaultTimeCalculator()
-                    val streamsImplementations: Set<Streams> = setOf(
-                        FfprobeStreams(timeCalculator), MediainfoStreams(timeCalculator)
-                    )
                     val fileUtilities: FileUtilities = FileUtilitiesDefault()
-                    val commandRunner: CommandRunner = CommandRunnerDefault(streamsImplementations, ProgressDefault(timeCalculator))
                     val audioStreamToFlac: AudioStreamToFlac = FfmpegAudioStreamToFlac(fileUtilities, commandRunner, streamsImplementations)
 
                     val audioMerger: AudioMerger = FfprobeAudioMerger(streamsImplementations, audioStreamToFlac, userNotifier, commandRunner)
@@ -144,15 +131,6 @@ fun main() {
 
                 2 -> {
                     val fileUtilities: FileUtilities = FileUtilitiesDefault()
-
-                    val timeCalculator: TimeCalculator = DefaultTimeCalculator()
-                    val streamsImplementations = setOf(
-                        FfprobeStreams(timeCalculator), MediainfoStreams(timeCalculator)
-                    )
-
-                    val progress: Progress = ProgressDefault(timeCalculator)
-
-                    val commandRunner: CommandRunner = CommandRunnerDefault(streamsImplementations, progress)
                     val join: Join = FfmpegJoin(commandRunner, fileUtilities)
 
                     try {
@@ -190,14 +168,7 @@ fun main() {
 
                     if (requiredSpace < File("/").freeSpace) {
                         val fileUtilities: FileUtilities = FileUtilitiesDefault()
-                        val timeCalculator: TimeCalculator = DefaultTimeCalculator()
-                        val streamsImplementations: Set<Streams> = setOf(
-                            FfprobeStreams(timeCalculator), MediainfoStreams(timeCalculator)
-                        )
                         val codecs: Codecs = FfmpegCodecs()
-                        val progress: Progress = ProgressDefault(timeCalculator)
-                        val commandRunner: CommandRunner = CommandRunnerDefault(streamsImplementations, progress)
-
                         val videoSubtitle: VideoSubtitle = FfmpegVideoSubtitle(commandRunner, fileUtilities, codecs, userNotifier, streamsImplementations)
 
                         try {
@@ -216,15 +187,6 @@ fun main() {
                     val requiredSpace = selectedFiles.size * 2
 
                     if (requiredSpace < File("/").freeSpace) {
-
-                        val timeCalculator: TimeCalculator = DefaultTimeCalculator()
-
-                        val streamsImplementations = setOf(
-                            FfprobeStreams(timeCalculator), MediainfoStreams(timeCalculator)
-                        )
-
-                        val progress: Progress = ProgressDefault(timeCalculator)
-                        val commandRunner: CommandRunner = CommandRunnerDefault(streamsImplementations, progress)
                         val fileUtilities: FileUtilities = FileUtilitiesDefault()
 
                         val audioAdjustment: AudioAdjustment = FfmpegAudioAdjustment(userNotifier, commandRunner, fileUtilities, streamsImplementations, messages)
@@ -246,16 +208,6 @@ fun main() {
                     if (selectedFile.length() < File("/").freeSpace) {
                         val fileUtilities: FileUtilities = FileUtilitiesDefault()
                         val codecs: Codecs = FfmpegCodecs()
-
-                        val timeCalculator: TimeCalculator = DefaultTimeCalculator()
-
-                        val streamsImplementations: Set<Streams> = setOf(
-                            FfprobeStreams(timeCalculator), MediainfoStreams(timeCalculator)
-                        )
-
-                        val progress: Progress = ProgressDefault(timeCalculator)
-
-                        val commandRunner: CommandRunner = CommandRunnerDefault(streamsImplementations, progress)
 
                         val fileReencoder: FileReencoder = FfmpegFileReencoder(codecs, userNotifier, streamsImplementations, commandRunner, fileUtilities)
 
@@ -291,15 +243,6 @@ fun main() {
                 7 -> {
                     try {
                         val videoFileSelector: VideoFileSelector = JFileChooserVideoFileSelector()
-                        val timeCalculator: TimeCalculator = DefaultTimeCalculator()
-
-                        val streamsImplementations = setOf(
-                            FfprobeStreams(timeCalculator), MediainfoStreams(timeCalculator)
-                        )
-
-                        val progress: Progress = ProgressDefault(timeCalculator)
-
-                        val commandRunner: CommandRunner = CommandRunnerDefault(streamsImplementations, progress)
 
                         val qualityCalculator: QualityCalculator = QualityCalculatorDefault(videoFileSelector, commandRunner, userNotifier)
                         val qualityResult = qualityCalculator.calculateComparison()
