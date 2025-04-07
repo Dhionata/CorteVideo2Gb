@@ -2,25 +2,24 @@ package audio.adjust
 
 import data.Message
 import data.command.CommandRunner
-import data.command.CommandRunnerDefault
 import data.fileUtilities.FileUtilities
-import data.fileUtilities.FileUtilitiesDefault
+import data.streams.Streams
 import data.streams.audio.AudioStream
 import data.streams.audio.SimplifiedAudioStream
-import ui.userNotifier.JOptionPaneUserNotifier
 import ui.userNotifier.UserNotifier
 import java.io.File
 import java.util.*
 
 class FfmpegAudioAdjustment(
-    private val userNotifier: UserNotifier = JOptionPaneUserNotifier(),
+    private val userNotifier: UserNotifier,
+    private val commandRunner: CommandRunner,
+    private val fileUtilities: FileUtilities,
+    private val streamsImplementations: Set<Streams>,
     private val messages: ResourceBundle = Message().messages,
-    private val commandRunner: CommandRunner = CommandRunnerDefault(),
-    private val fileUtilities: FileUtilities = FileUtilitiesDefault(),
 ) : AudioAdjustment {
 
     override fun adjustAudio(file: File) {
-        val audioStreams = SimplifiedAudioStream.fromFile(file)
+        val audioStreams = SimplifiedAudioStream.fromFile(file, streamsImplementations)
 
         val adjustmentData: AudioAdjustmentData = userNotifier.adjustAudioStreams(audioStreams)
 

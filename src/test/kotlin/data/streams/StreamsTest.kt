@@ -1,12 +1,15 @@
 package data.streams
 
+import data.segment.DefaultTimeCalculator
+import data.segment.TimeCalculator
 import org.junit.jupiter.api.Assertions
 import org.junit.jupiter.api.Test
 import java.io.File
 
 class StreamsTest {
     private val file: File = TODO("Implement Yours")
-    private val streams: Streams = FfprobeStreams()
+    private val timeCalculator: TimeCalculator = DefaultTimeCalculator()
+    private val streams: Streams = FfprobeStreams(timeCalculator)
 
     @Test
     fun getStreamsInfo() {
@@ -18,7 +21,7 @@ class StreamsTest {
     @Test
     fun getDuration() {
         Assertions.assertDoesNotThrow {
-            streams.getVideoDurationInSeconds(file)
+            streams.getVideoStreamDurationInSeconds(file)
         }
     }
 

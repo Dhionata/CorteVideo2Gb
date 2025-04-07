@@ -1,7 +1,5 @@
 package data.streams.audio
 
-import data.streams.FfprobeStreams
-import data.streams.MediainfoStreams
 import data.streams.Streams
 import java.io.File
 import java.util.logging.Logger
@@ -37,9 +35,9 @@ class SimplifiedAudioStream(
          */
         fun fromFile(
             file: File,
-            providers: Set<Streams> = setOf(FfprobeStreams(), MediainfoStreams()),
+            streamsImplementations: Set<Streams>,
         ): List<AudioStream> {
-            val audioMaps = providers.flatMap { streamsImpl ->
+            val audioMaps = streamsImplementations.flatMap { streamsImpl ->
                 streamsImpl.getAudioStreams(file)
             }
             if (audioMaps.isEmpty()) {

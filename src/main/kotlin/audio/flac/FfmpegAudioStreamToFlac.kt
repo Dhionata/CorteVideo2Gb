@@ -2,15 +2,19 @@ package audio.flac
 
 import data.command.CommandRunner
 import data.fileUtilities.FileUtilities
-import data.fileUtilities.FileUtilitiesDefault
+import data.streams.Streams
 import data.streams.audio.AudioStream
 import java.io.File
 import java.util.logging.Logger
 
-class FfmpegAudioStreamToFlac(private val fileUtilities: FileUtilities = FileUtilitiesDefault()) : AudioStreamToFlac {
+class FfmpegAudioStreamToFlac(
+    private val fileUtilities: FileUtilities,
+    private val commandRunner: CommandRunner,
+    override val streamsImplementations: Set<Streams>,
+) : AudioStreamToFlac {
     private val logger = Logger.getLogger(this.javaClass.name)
 
-    override fun convertToFlacAllUnsupported(inputFile: File, commandRunner: CommandRunner): Set<File> {
+    override fun convertToFlacAllUnsupported(inputFile: File): Set<File> {
         val unsupportedStreams = streamsImplementations.firstNotNullOf { impl -> impl.getUnsupportedAudioStreams(inputFile) }
         val flacFiles = mutableSetOf<File>()
 
@@ -39,7 +43,6 @@ class FfmpegAudioStreamToFlac(private val fileUtilities: FileUtilities = FileUti
     override fun convertSpecificStreamToFLAC(
         inputFile: File,
         streamIndexToConvert: String,
-        commandRunner: CommandRunner,
     ): File? {
         logger.info("Attempting specific conversion: stream index $streamIndexToConvert from ${inputFile.name}")
 
@@ -55,8 +58,7 @@ class FfmpegAudioStreamToFlac(private val fileUtilities: FileUtilities = FileUti
         )
 
         return try {
-            val totalDuration = streamsImplementations.firstNotNullOf { impl -> impl.getVideoDurationInSeconds(inputFile) }
-            commandRunner.runCommand(command, totalDuration)
+            commandRunner.runCommand(command)
             if (flacFile.exists() && flacFile.length() > 0) {
                 logger.info("Successfully converted stream $streamIndexToConvert to ${flacFile.name}")
                 flacFile

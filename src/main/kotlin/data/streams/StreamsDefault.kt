@@ -3,28 +3,37 @@ package data.streams
 
 import com.google.gson.JsonElement
 import com.google.gson.JsonParser
-import data.command.CommandRunner
-import data.command.CommandRunnerDefault
 import data.segment.TimeCalculator
 import data.streams.audio.AudioStream
 import data.streams.audio.SimplifiedAudioStream
 import java.io.File
 import java.util.logging.Logger
 
-abstract class StreamsDefault : Streams {
+abstract class StreamsDefault(private val timeCalculator: TimeCalculator) : Streams {
     private val logger = Logger.getLogger(this.javaClass.name)
 
     abstract override fun getStreamsInfo(file: File): List<Map<String, String>>
 
-    protected fun executeCommand(command: Array<String>, commandRunner: CommandRunner = CommandRunnerDefault()): String {
-        val pair = commandRunner.runCommand(command)
+    protected fun executeCommand(command: Array<String>): String {
 
-        if (pair.first != 0) {
-            logger.severe("Process failed with exit code: ${pair.first}")
-            throw RuntimeException("${command[0]} failed with exit code: ${pair.first}")
+        val process = ProcessBuilder(*command).redirectErrorStream(true).start()
+
+        val outputStringBuilder = StringBuilder()
+        val reader = process.inputStream.bufferedReader()
+
+        reader.forEachLine {
+            outputStringBuilder.append(it).append("\n")
         }
 
-        return pair.second
+        val exitCode = process.waitFor()
+        val output = outputStringBuilder.toString().trim()
+
+        if (exitCode != 0) {
+            logger.severe("Process failed with exit code: $exitCode")
+            throw RuntimeException("${command[0]} failed with exit code: $exitCode")
+        }
+
+        return output
     }
 
     protected fun parseStreams(jsonOutput: String): List<Map<String, String>> {
@@ -61,7 +70,7 @@ abstract class StreamsDefault : Streams {
         return videoStream
     }
 
-    override fun getVideoDurationInSeconds(file: File, timeCalculator: TimeCalculator): Double {
+    override fun getVideoStreamDurationInSeconds(file: File): Double {
         val videoStream = getVideoStream(file)
         val duration = videoStream["tags.DURATION-eng"] ?: videoStream["duration"] ?: videoStream["Duration"] ?: videoStream["tags.DURATION"] ?: "0.0"
 
@@ -72,18 +81,6 @@ abstract class StreamsDefault : Streams {
         }.also {
             logger.info("duration: $duration")
         }
-    }
-
-    override fun getVideoBitRate(file: File): Int {
-        val simplifiedAudioStream = SimplifiedAudioStream(getVideoStream(file), file)
-
-        return (simplifiedAudioStream.bitrate?.toInt() ?: 0).also {
-            logger.info("video bitrate: $it for $file")
-        }
-    }
-
-    override fun getTotalVideoDurationFromList(files: List<File>): Double {
-        return files.sumOf { getVideoDurationInSeconds(it) }
     }
 
     override fun getUnsupportedAudioStreams(file: File): List<AudioStream> {
@@ -115,21 +112,5 @@ abstract class StreamsDefault : Streams {
         }
 
         return map
-    }
-
-    override fun getTotalFrames(file: File): Long {
-        val videoStream = getVideoStream(file)
-        return videoStream["nb_frames"]?.toLong() ?: videoStream["FrameCount"]?.toLong() ?: 0L
-    }
-
-    override fun getVideoFps(file: File): Double {
-        val videoStream = getVideoStream(file)
-        val frameRate = videoStream["r_frame_rate"] ?: videoStream["avg_frame_rate"] ?: videoStream["FrameRate"] ?: "0/0"
-        return if (frameRate.contains("/")) {
-            val (num, den) = frameRate.split("/").map { it.toDouble() }
-            num / den
-        } else {
-            frameRate.toDouble()
-        }
     }
 }

@@ -2,21 +2,19 @@ package video.codecs
 
 import audio.flac.AudioStreamToFlac
 import data.command.CommandRunner
-import data.command.CommandRunnerDefault
 import data.fileUtilities.FileUtilities
-import data.fileUtilities.FileUtilitiesDefault
-import ui.userNotifier.JOptionPaneUserNotifier
 import ui.userNotifier.UserNotifier
 import java.io.File
 
 class FfmpegVideoCodec(
-    private val commandRunner: CommandRunner = CommandRunnerDefault(),
-    private val fileUtilities: FileUtilities = FileUtilitiesDefault(),
-    private val codecs: Codecs = FfmpegCodecs(),
-    private val userNotifier: UserNotifier = JOptionPaneUserNotifier(),
+    private val commandRunner: CommandRunner,
+    private val fileUtilities: FileUtilities,
+    private val codecs: Codecs,
+    private val userNotifier: UserNotifier,
+    private val audioStreamToFlac: AudioStreamToFlac,
 ) : VideoCodec {
 
-    override fun reencode(videoFile: File, flacFiles: Set<File>, audioStreamToFlac: AudioStreamToFlac): File {
+    override fun reencode(videoFile: File, flacFiles: Set<File>): File {
         val availableCodecs = codecs.getAvailableCodecs()
         val selectedCodec = userNotifier.codecSelection(availableCodecs)
 

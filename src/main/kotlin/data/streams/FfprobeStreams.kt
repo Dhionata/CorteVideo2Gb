@@ -1,8 +1,9 @@
 package data.streams
 
+import data.segment.TimeCalculator
 import java.io.File
 
-class FfprobeStreams : StreamsDefault() {
+class FfprobeStreams(timeCalculator: TimeCalculator) : StreamsDefault(timeCalculator) {
 
     override fun getStreamsInfo(file: File): List<Map<String, String>> {
         val command = arrayOf(

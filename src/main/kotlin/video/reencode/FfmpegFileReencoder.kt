@@ -1,26 +1,20 @@
 package video.reencode
 
 import data.command.CommandRunner
-import data.command.CommandRunnerDefault
 import data.fileUtilities.FileUtilities
-import data.fileUtilities.FileUtilitiesDefault
-import data.streams.FfprobeStreams
-import data.streams.MediainfoStreams
 import data.streams.Streams
 import data.streams.audio.AudioStream
-import ui.userNotifier.JOptionPaneUserNotifier
 import ui.userNotifier.UserNotifier
 import video.codecs.Codecs
-import video.codecs.FfmpegCodecs
 import java.io.File
 import java.util.logging.Logger
 
 class FfmpegFileReencoder(
-    private val codecs: Codecs = FfmpegCodecs(),
-    private val userNotifier: UserNotifier = JOptionPaneUserNotifier(),
-    private val streamsList: List<Streams> = listOf<Streams>(FfprobeStreams(), MediainfoStreams()),
-    private val commandRunner: CommandRunner = CommandRunnerDefault(),
-    private val fileUtilities: FileUtilities = FileUtilitiesDefault(),
+    private val codecs: Codecs,
+    private val userNotifier: UserNotifier,
+    private val streamsImplementations: Set<Streams>,
+    private val commandRunner: CommandRunner,
+    private val fileUtilities: FileUtilities,
 ) : FileReencoder {
     private val logger = Logger.getLogger(this.javaClass.name)
 
@@ -29,20 +23,20 @@ class FfmpegFileReencoder(
         val selectedCodec = userNotifier.codecSelection(availableCodecs)
         logger.info("Codec selecionado: $selectedCodec")
 
-        val videoStreams = streamsList.firstNotNullOf { it.getVideoStream(inputFile) }
+        val videoStreams = streamsImplementations.firstNotNullOf { it.getVideoStream(inputFile) }
         if (videoStreams.isEmpty()) {
             throw IllegalArgumentException("Nenhum stream de vídeo encontrado no arquivo de entrada.")
         }
 
-        val durationInSeconds = listOf<Streams>(FfprobeStreams(), MediainfoStreams()).firstNotNullOf { impl ->
-            impl.getVideoDurationInSeconds(inputFile).takeIf { it != 0.0 }
+        val durationInSeconds = streamsImplementations.firstNotNullOf { impl ->
+            impl.getVideoStreamDurationInSeconds(inputFile).takeIf { it != 0.0 }
         }
         if (durationInSeconds <= 0) {
             throw IllegalArgumentException("Não foi possível obter a duração do vídeo.")
         }
         logger.info("Duração do vídeo: $durationInSeconds segundos")
 
-        val audioStreams = streamsList.firstNotNullOf { it.getAudioStreams(inputFile) }
+        val audioStreams = streamsImplementations.firstNotNullOf { it.getAudioStreams(inputFile) }
 
         if (audioStreams.isEmpty()) {
             throw IllegalArgumentException("Nenhum stream de áudio encontrado no arquivo de entrada.")

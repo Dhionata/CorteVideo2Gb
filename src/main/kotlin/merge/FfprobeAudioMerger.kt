@@ -4,31 +4,34 @@ import audio.flac.AudioStreamToFlac
 import data.command.CommandRunner
 import data.fileUtilities.FileUtilities
 import data.fileUtilities.FileUtilitiesDefault
+import data.streams.Streams
 import data.streams.audio.AudioStream
 import data.streams.audio.SimplifiedAudioStream
 import ui.userNotifier.UserNotifier
 import java.io.File
 import java.util.logging.Logger
 
-class FfprobeAudioMerger : AudioMerger {
+class FfprobeAudioMerger(
+    private val streamsImplementations: Set<Streams>,
+    private val audioStreamToFlac: AudioStreamToFlac,
+    private val userNotifier: UserNotifier,
+    private val commandRunner: CommandRunner,
+) : AudioMerger {
     private val logger = Logger.getLogger(this.javaClass.name)
 
     override fun merge(
         file1: File,
         file2: File,
-        commandRunner: CommandRunner,
-        userNotifier: UserNotifier,
-        audioStreamToFlac: AudioStreamToFlac,
     ) {
         val videoFile = userNotifier.selectVideoStream(file1, file2)
 
-        val audioStreams1 = SimplifiedAudioStream.fromFile(file1, setStreams)
-        val audioStreams2 = SimplifiedAudioStream.fromFile(file2, setStreams)
+        val audioStreams1 = SimplifiedAudioStream.fromFile(file1, streamsImplementations)
+        val audioStreams2 = SimplifiedAudioStream.fromFile(file2, streamsImplementations)
 
         val selectedStreamsOriginalInfo = userNotifier.selectAudioStreams(audioStreams1, audioStreams2, file1, file2)
 
         val processedStreamsInfo = processSelectedStreams(
-            selectedStreamsOriginalInfo, audioStreamToFlac, commandRunner
+            selectedStreamsOriginalInfo, audioStreamToFlac
         )
 
         val uniqueInputFiles = (listOf(videoFile) + processedStreamsInfo.map { it.inputFile }).distinctBy { it.path }
@@ -41,14 +44,13 @@ class FfprobeAudioMerger : AudioMerger {
     private fun processSelectedStreams(
         selectedStreams: List<Pair<File, AudioStream>>,
         audioConverter: AudioStreamToFlac,
-        commandRunner: CommandRunner,
     ): List<ProcessedStreamInfo> {
 
         logger.info("Processing ${selectedStreams.size} selected streams for conversion needs...")
         val processedList = mutableListOf<ProcessedStreamInfo>()
 
         selectedStreams.forEach { (originalFile, selectedStream) ->
-            val isSupported = setStreams.firstNotNullOf {
+            val isSupported = streamsImplementations.firstNotNullOf {
                 it.supportedAudioCodecs.contains(selectedStream.codec)
             }
             var fileToUse = originalFile
@@ -62,9 +64,7 @@ class FfprobeAudioMerger : AudioMerger {
                     return@forEach
                 }
 
-                val convertedFile = audioConverter.convertSpecificStreamToFLAC(
-                    originalFile, streamIndexToUse, commandRunner
-                )
+                val convertedFile = audioConverter.convertSpecificStreamToFLAC(originalFile, streamIndexToUse)
 
                 if (convertedFile != null) {
                     fileToUse = convertedFile

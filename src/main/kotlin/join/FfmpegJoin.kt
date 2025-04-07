@@ -1,15 +1,13 @@
 package join
 
 import data.command.CommandRunner
-import data.command.CommandRunnerDefault
 import data.fileUtilities.FileUtilities
-import data.fileUtilities.FileUtilitiesDefault
 import java.io.File
 import java.io.PrintWriter
 
 class FfmpegJoin(
-    private val commandRunner: CommandRunner = CommandRunnerDefault(),
-    private val fileUtilities: FileUtilities = FileUtilitiesDefault(),
+    private val commandRunner: CommandRunner,
+    private val fileUtilities: FileUtilities,
 ) : Join {
     override fun joinFiles(files: List<File>) {
         val concatFile = createConcatFile(files)

@@ -1,12 +1,45 @@
 package mp4.converter
 
+import audio.flac.AudioStreamToFlac
+import audio.flac.FfmpegAudioStreamToFlac
+import data.command.CommandRunner
+import data.command.CommandRunnerDefault
+import data.fileUtilities.FileUtilities
+import data.fileUtilities.FileUtilitiesDefault
+import data.segment.DefaultTimeCalculator
+import data.segment.TimeCalculator
+import data.streams.FfprobeStreams
+import data.streams.MediainfoStreams
+import data.streams.Streams
 import org.junit.jupiter.api.Assertions
 import org.junit.jupiter.api.Test
+import ui.progress.Progress
+import ui.progress.ProgressDefault
+import ui.userNotifier.JOptionPaneUserNotifier
+import ui.userNotifier.UserNotifier
+import video.codecs.Codecs
+import video.codecs.FfmpegCodecs
+import video.codecs.FfmpegVideoCodec
+import video.codecs.VideoCodec
 import java.io.File
 
 class ConverterMp4Test {
     private val file: File = TODO("Implement your")
-    private val converterMp4: ConverterMp4 = FfmpegConverterMp4()
+
+    val timeCalculator: TimeCalculator = DefaultTimeCalculator()
+    val codecs: Codecs = FfmpegCodecs()
+    val fileUtilities: FileUtilities = FileUtilitiesDefault()
+
+    val progress: Progress = ProgressDefault(timeCalculator)
+
+    val streamsImplementations: Set<Streams> = setOf(
+        FfprobeStreams(timeCalculator), MediainfoStreams(timeCalculator)
+    )
+    val commandRunner: CommandRunner = CommandRunnerDefault(streamsImplementations, progress)
+    val audioStreamToFlac: AudioStreamToFlac = FfmpegAudioStreamToFlac(fileUtilities, commandRunner, streamsImplementations)
+    val userNotifier: UserNotifier = JOptionPaneUserNotifier()
+    val videoCodec: VideoCodec = FfmpegVideoCodec(commandRunner, fileUtilities, codecs, userNotifier, audioStreamToFlac)
+    private val converterMp4: ConverterMp4 = FfmpegConverterMp4(commandRunner, audioStreamToFlac, videoCodec, fileUtilities, streamsImplementations)
 
     @Test
     fun convertToMp4Test() {

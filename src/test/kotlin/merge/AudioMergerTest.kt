@@ -1,13 +1,37 @@
 package merge
 
+import audio.flac.AudioStreamToFlac
+import audio.flac.FfmpegAudioStreamToFlac
+import data.command.CommandRunner
+import data.command.CommandRunnerDefault
+import data.fileUtilities.FileUtilities
+import data.fileUtilities.FileUtilitiesDefault
+import data.segment.DefaultTimeCalculator
+import data.segment.TimeCalculator
+import data.streams.FfprobeStreams
+import data.streams.MediainfoStreams
+import data.streams.Streams
 import org.junit.jupiter.api.Assertions
 import org.junit.jupiter.api.Test
+import ui.progress.Progress
+import ui.progress.ProgressDefault
+import ui.userNotifier.JOptionPaneUserNotifier
+import ui.userNotifier.UserNotifier
 import java.io.File
 
 class AudioMergerTest {
     private val file1: File = TODO("Implement the path to the first file")
     private val file2: File = TODO("Implement the path to the second file")
-    private val audioMerger: AudioMerger = FfprobeAudioMerger()
+
+    private val timeCalculator: TimeCalculator = DefaultTimeCalculator()
+    private val streamsImplementations = setOf<Streams>(FfprobeStreams(timeCalculator), MediainfoStreams(timeCalculator))
+
+    private val progress: Progress = ProgressDefault(timeCalculator)
+    private val commandRunner: CommandRunner = CommandRunnerDefault(streamsImplementations, progress)
+    private val fileUtilities: FileUtilities = FileUtilitiesDefault()
+    private val audioStreamToFlac: AudioStreamToFlac = FfmpegAudioStreamToFlac(fileUtilities, commandRunner, streamsImplementations)
+    private val userNotifier: UserNotifier = JOptionPaneUserNotifier()
+    private val audioMerger: AudioMerger = FfprobeAudioMerger(streamsImplementations, audioStreamToFlac, userNotifier, commandRunner)
 
     @Test
     fun mergeTest() {

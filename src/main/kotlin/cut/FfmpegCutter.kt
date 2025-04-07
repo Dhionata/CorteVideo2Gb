@@ -2,22 +2,23 @@ package cut
 
 import data.bitrate.BitRateCalculator
 import data.command.CommandRunner
-import data.command.CommandRunnerDefault
 import data.fileUtilities.FileUtilities
-import data.fileUtilities.FileUtilitiesDefault
 import data.segment.TimeCalculator
 import mp4.converter.ConverterMp4
 import java.io.File
 import java.util.logging.Logger
 
-class FfmpegCutter : Cutter {
+class FfmpegCutter(
+    private val bitRateCalculator: BitRateCalculator,
+    private val timeCalculator: TimeCalculator,
+    private val converterMp4: ConverterMp4,
+    private val commandRunner: CommandRunner,
+    private val fileUtilities: FileUtilities,
+) : Cutter {
     private val logger = Logger.getLogger(this.javaClass.name)
 
     override fun cut(
         selectedFile: File,
-        bitRateCalculator: BitRateCalculator,
-        timeCalculator: TimeCalculator,
-        converterMp4: ConverterMp4,
     ) {
         val mp4File = converterMp4.convertToMp4(selectedFile)
         logger.info("output .mp4 file: $mp4File")
@@ -36,8 +37,6 @@ class FfmpegCutter : Cutter {
     private fun processSegments(
         mp4File: File,
         segmentTimeSeconds: Double,
-        commandRunner: CommandRunner = CommandRunnerDefault(),
-        fileUtilities: FileUtilities = FileUtilitiesDefault(),
     ) {
         val outputDir = File(mp4File.parent, mp4File.nameWithoutExtension)
 

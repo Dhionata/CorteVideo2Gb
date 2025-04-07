@@ -1,7 +1,5 @@
 package data.streams
 
-import data.segment.DefaultTimeCalculator
-import data.segment.TimeCalculator
 import data.streams.audio.AudioStream
 import java.io.File
 
@@ -27,9 +25,5 @@ interface Streams {
     fun getAudioStreams(file: File): List<AudioStream>
     fun getUnsupportedAudioStreams(file: File): List<AudioStream>
     fun getVideoStream(file: File): Map<String, String>
-    fun getVideoBitRate(file: File): Int
-    fun getVideoDurationInSeconds(file: File, timeCalculator: TimeCalculator = DefaultTimeCalculator()): Double
-    fun getTotalVideoDurationFromList(files: List<File>): Double
-    fun getVideoFps(file: File): Double
-    fun getTotalFrames(file: File): Long
+    fun getVideoStreamDurationInSeconds(file: File): Double
 }

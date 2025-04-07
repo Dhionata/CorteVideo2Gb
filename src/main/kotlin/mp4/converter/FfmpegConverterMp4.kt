@@ -3,23 +3,26 @@ package mp4.converter
 import audio.flac.AudioStreamToFlac
 import data.command.CommandRunner
 import data.fileUtilities.FileUtilities
-import data.fileUtilities.FileUtilitiesDefault
+import data.streams.Streams
 import video.codecs.VideoCodec
 import java.io.File
 import java.util.logging.Logger
 
-class FfmpegConverterMp4 : ConverterMp4 {
+class FfmpegConverterMp4(
+    private val commandRunner: CommandRunner,
+    private val audioStreamToFlac: AudioStreamToFlac,
+    private val videoCodec: VideoCodec,
+    private val fileUtilities: FileUtilities,
+    override val streamsImplementations: Set<Streams>,
+) : ConverterMp4 {
     private val logger = Logger.getLogger(this.javaClass.name)
 
     private val unsupportedVideoCodecInMp4 = listOf("wmv3", "vc1")
 
     override fun convertToMp4(
         inputFile: File,
-        commandRunner: CommandRunner,
-        audioStreamToFlac: AudioStreamToFlac,
-        videoCodec: VideoCodec,
     ): File {
-        if (inputFile.extension == "mp4" && streams.firstNotNullOf { it.getUnsupportedAudioStreams(inputFile).isEmpty() }) {
+        if (inputFile.extension == "mp4" && streamsImplementations.firstNotNullOf { it.getUnsupportedAudioStreams(inputFile).isEmpty() }) {
             return inputFile.also {
                 logger.info(
                     "The file extension is already ${inputFile.extension} and the streams are supported"
@@ -30,9 +33,9 @@ class FfmpegConverterMp4 : ConverterMp4 {
         logger.info("${inputFile.extension} file detected, converting to MP4 with unsupported audio codecs to flac.")
 
         val finalOutputFile = prepareOutputFile(inputFile)
-        val flacFiles = audioStreamToFlac.convertToFlacAllUnsupported(inputFile, commandRunner)
+        val flacFiles = audioStreamToFlac.convertToFlacAllUnsupported(inputFile)
 
-        val finalFile = if (streams.firstNotNullOf { it.getVideoStream(inputFile) }.any {
+        val finalFile = if (streamsImplementations.firstNotNullOf { it.getVideoStream(inputFile) }.any {
                 it.value in unsupportedVideoCodecInMp4
             }) {
             logger.warning("Unsupported Video Codec for ${inputFile.name}\nReencoding")
@@ -50,7 +53,7 @@ class FfmpegConverterMp4 : ConverterMp4 {
         return finalOutputFile
     }
 
-    private fun prepareOutputFile(inputFile: File, fileUtilities: FileUtilities = FileUtilitiesDefault()): File {
+    private fun prepareOutputFile(inputFile: File): File {
         val mp4File = File(inputFile.parentFile, "${inputFile.nameWithoutExtension}.mp4")
 
         return fileUtilities.generateUniqueFileName(mp4File).also {

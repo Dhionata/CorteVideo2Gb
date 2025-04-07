@@ -1,12 +1,10 @@
 package dependencies.manager
 
 import data.Message
+import data.command.CommandRunner
 import data.fileUtilities.FileUtilitiesDefault
 import dependencies.installer.ProgramInstaller
-import dependencies.installer.WingetProgramInstaller
-import dependencies.programChecker.DefaultProgramChecker
 import dependencies.programChecker.ProgramChecker
-import ui.userNotifier.JOptionPaneUserNotifier
 import ui.userNotifier.UserNotifier
 import java.io.File
 import java.text.MessageFormat
@@ -15,9 +13,9 @@ import java.util.logging.Logger
 import kotlin.system.exitProcess
 
 class DependencyManager(
-    private val programChecker: ProgramChecker = DefaultProgramChecker(),
-    private val programInstaller: ProgramInstaller = WingetProgramInstaller(),
-    private val userNotifier: UserNotifier = JOptionPaneUserNotifier(),
+    private val programChecker: ProgramChecker,
+    private val programInstaller: ProgramInstaller,
+    private val userNotifier: UserNotifier,
     private val messages: ResourceBundle = Message().messages,
 ) {
     private val logger = Logger.getLogger(this.javaClass.name)
@@ -54,15 +52,15 @@ class DependencyManager(
         )
     )
 
-    fun checkAndInstallDependencies() {
+    fun checkAndInstallDependencies(commandRunner: CommandRunner) {
         dependencies.forEach { dependency ->
-            if (!programChecker.isProgramInstalled(dependency.command, dependency.version)) {
+            if (!programChecker.isProgramInstalled(dependency.command, dependency.version, commandRunner)) {
                 val shouldInstallText = MessageFormat.format(messages.getString("nao_instalado_deseja_instalar"), dependency.name)
                 val shouldInstall = userNotifier.confirmation(shouldInstallText)
 
                 if (shouldInstall) {
                     logger.info("installing ${dependency.name}...")
-                    val success = programInstaller.installProgram(dependency.installArgs)
+                    val success = programInstaller.installProgram(dependency.installArgs, commandRunner)
 
                     if (!success) {
                         val manualInstallText = MessageFormat.format(messages.getString("instale_manualmente"), dependency.name)

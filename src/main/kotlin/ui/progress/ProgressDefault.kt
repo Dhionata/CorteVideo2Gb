@@ -1,7 +1,6 @@
 package ui.progress
 
 import data.Message
-import data.segment.DefaultTimeCalculator
 import data.segment.TimeCalculator
 import java.awt.event.WindowAdapter
 import java.awt.event.WindowEvent
@@ -13,19 +12,19 @@ import javax.swing.JPanel
 import javax.swing.JProgressBar
 import kotlin.system.exitProcess
 
-class ProgressFrame(
-    private val process: Process? = null,
-    private val timeCalculator: TimeCalculator = DefaultTimeCalculator(),
+class ProgressDefault(
+    private val timeCalculator: TimeCalculator,
+    override var process: Process? = null,
 ) : Progress {
     private val messages = Message().messages
     private val logger = Logger.getLogger(this.javaClass.name)
     private val progressBar: JProgressBar = JProgressBar(0, 10000)
     private val statusLabel = JLabel(messages.getString("tempo_restante"))
     private val frame = JFrame(messages.getString("progresso_do_comando"))
-    override var userCancelled: Boolean = false
+    private var userCancelled: Boolean = false
 
     init {
-        logger.info("ProgressFrame called")
+        logger.info("ProgressDefault called")
         progressBar.isStringPainted = true
         progressBar.string = "0.00%"
         val panel = JPanel().apply {

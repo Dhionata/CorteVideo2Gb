@@ -1,11 +1,14 @@
 package ui.progress
 
+import data.segment.DefaultTimeCalculator
+import data.segment.TimeCalculator
 import org.junit.jupiter.api.Assertions
 import org.junit.jupiter.api.Test
 
 class ProgressTest {
 
-    private val progress: Progress = ProgressFrame()
+    private val timeCalculator: TimeCalculator = DefaultTimeCalculator()
+    private val progress: Progress = ProgressDefault(timeCalculator)
 
     @Test
     fun progressFrame() {

@@ -1,25 +1,19 @@
 package video.subtitle
 
 import data.command.CommandRunner
-import data.command.CommandRunnerDefault
 import data.fileUtilities.FileUtilities
-import data.fileUtilities.FileUtilitiesDefault
-import data.streams.FfprobeStreams
-import data.streams.MediainfoStreams
 import data.streams.Streams
-import ui.userNotifier.JOptionPaneUserNotifier
 import ui.userNotifier.UserNotifier
 import video.codecs.Codecs
-import video.codecs.FfmpegCodecs
 import java.io.File
 import java.util.logging.Logger
 
 class FfmpegVideoSubtitle(
-    private val commandRunner: CommandRunner = CommandRunnerDefault(),
-    private val fileUtilities: FileUtilities = FileUtilitiesDefault(),
-    private val codecs: Codecs = FfmpegCodecs(),
-    private val userNotifier: UserNotifier = JOptionPaneUserNotifier(),
-    private val streamsList: List<Streams> = listOf(FfprobeStreams(), MediainfoStreams()),
+    private val commandRunner: CommandRunner,
+    private val fileUtilities: FileUtilities,
+    private val codecs: Codecs,
+    private val userNotifier: UserNotifier,
+    private val streamsImplementations: Set<Streams>,
 ) : VideoSubtitle {
     private val logger = Logger.getLogger(this.javaClass.name)
 
@@ -65,12 +59,12 @@ class FfmpegVideoSubtitle(
             command.add("slow")
         }
 
-        val unsupportedAudioStreams = streamsList.firstNotNullOf { it.getUnsupportedAudioStreams(videoFile) }
+        val unsupportedAudioStreams = streamsImplementations.firstNotNullOf { it.getUnsupportedAudioStreams(videoFile) }
         val streamIndexToFlacFileIndex = unsupportedAudioStreams.mapIndexed { index, audioStream ->
             audioStream.index?.toInt() to (index + 1)
         }.toMap()
 
-        val audioStreams = streamsList.firstNotNullOf { it.getAudioStreams(videoFile) }
+        val audioStreams = streamsImplementations.firstNotNullOf { it.getAudioStreams(videoFile) }
 
         command.add("-map")
         command.add("0:v")
