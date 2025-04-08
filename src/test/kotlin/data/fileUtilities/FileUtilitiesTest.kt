@@ -9,12 +9,6 @@ class FileUtilitiesTest {
 
     private val fileUtilities: FileUtilities = FileUtilitiesDefault()
 
-    /* interface FileUtilities {
-
-
-        fun areItEmpty(file: File): Boolean
-    } */
-
     @Test
     fun areItEmpty() {
         val tempDir = Files.createTempDirectory("testDir").toFile()
@@ -24,7 +18,7 @@ class FileUtilitiesTest {
             if (!file.exists()) {
                 file.createNewFile()
             }
-            Assertions.assertFalse(fileUtilities.areItEmpty(file))
+            Assertions.assertTrue(fileUtilities.areItEmpty(file))
         }
 
         tempDir.deleteRecursively()
