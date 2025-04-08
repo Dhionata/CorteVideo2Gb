@@ -9,26 +9,40 @@ import java.io.File
 class StreamsTest {
     private val file: File = TODO("Implement Yours")
     private val timeCalculator: TimeCalculator = DefaultTimeCalculator()
-    private val streams: Streams = FfprobeStreams(timeCalculator)
+    private val streams: Set<Streams> = setOf(FfprobeStreams(timeCalculator), MediainfoStreams(timeCalculator))
 
     @Test
     fun getStreamsInfo() {
         Assertions.assertDoesNotThrow {
-            streams.getStreamsInfo(file)
+            streams.forEach { it.getStreamsInfo(file) }
         }
     }
 
     @Test
-    fun getDuration() {
+    fun getVideoStreamDurationInSeconds() {
         Assertions.assertDoesNotThrow {
-            streams.getVideoStreamDurationInSeconds(file)
+            streams.forEach { it.getVideoStreamDurationInSeconds(file) }
         }
     }
 
     @Test
     fun getUnsupportedAudioStreams() {
         Assertions.assertDoesNotThrow {
-            streams.getUnsupportedAudioStreams(file)
+            streams.forEach { it.getUnsupportedAudioStreams(file) }
+        }
+    }
+
+    @Test
+    fun getVideoStream() {
+        Assertions.assertDoesNotThrow {
+            streams.forEach { it.getVideoStream(file) }
+        }
+    }
+
+    @Test
+    fun getAudioStreams() {
+        Assertions.assertDoesNotThrow {
+            streams.forEach { it.getAudioStreams(file) }
         }
     }
 }
