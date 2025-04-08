@@ -24,7 +24,7 @@ class FileUtilitiesTest {
             if (!file.exists()) {
                 file.createNewFile()
             }
-            Assertions.assertFalse(fileUtilities.areItEmpty(file))
+            Assertions.assertTrue(fileUtilities.areItEmpty(file))
         }
 
         tempDir.deleteRecursively()

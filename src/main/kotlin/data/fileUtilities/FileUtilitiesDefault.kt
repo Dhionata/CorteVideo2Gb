@@ -65,7 +65,7 @@ class FileUtilitiesDefault : FileUtilities {
     }
 
     override fun areItEmpty(file: File): Boolean {
-        return if (file.length() == 0L) {
+        return if (file.walk().count { it.length() != 0L } == 0) {
             logger.warning("-- The file ${file.name} is empty! It will be ignored! --")
             true
         } else {
