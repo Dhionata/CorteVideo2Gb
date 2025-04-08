@@ -1,15 +1,67 @@
-package data
+package data.fileUtilities
 
-import data.fileUtilities.FileUtilities
-import data.fileUtilities.FileUtilitiesDefault
 import org.junit.jupiter.api.Assertions
+import org.junit.jupiter.api.Test
 import java.io.File
 import java.nio.file.Files
-import kotlin.test.Test
 
 class FileUtilitiesTest {
 
     private val fileUtilities: FileUtilities = FileUtilitiesDefault()
+
+    /* interface FileUtilities {
+
+
+        fun areItEmpty(file: File): Boolean
+    } */
+
+    @Test
+    fun areItEmpty() {
+        val tempDir = Files.createTempDirectory("testDir").toFile()
+        val file = File(tempDir, "file.txt")
+
+        Assertions.assertDoesNotThrow {
+            if (!file.exists()) {
+                file.createNewFile()
+            }
+            Assertions.assertFalse(fileUtilities.areItEmpty(file))
+        }
+
+        tempDir.deleteRecursively()
+    }
+
+    @Test
+    fun openOnExit() {
+        val tempDir = Files.createTempDirectory("testDir").toFile()
+        val file = File(tempDir, "file.txt")
+
+        Assertions.assertDoesNotThrow {
+            if (!file.exists()) {
+                file.createNewFile()
+            }
+            fileUtilities.openOnExit(file)
+        }
+
+        Assertions.assertTrue(file.exists())
+        tempDir.deleteRecursively()
+    }
+
+    @Test
+    fun clearDirectory() {
+        val tempDir = Files.createTempDirectory("testDir").toFile()
+        val file1 = File(tempDir, "file1.txt")
+
+        Assertions.assertDoesNotThrow {
+            if (!file1.exists()) {
+                file1.createNewFile()
+            }
+
+            fileUtilities.clearDirectory(tempDir)
+        }
+
+        Assertions.assertTrue(tempDir.listFiles()?.isEmpty() == true)
+        tempDir.deleteRecursively()
+    }
 
     @Test
     fun generateUniqueFileName_FileDoesNotExist() {
