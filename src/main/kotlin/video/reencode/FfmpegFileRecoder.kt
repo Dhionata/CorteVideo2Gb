@@ -9,16 +9,16 @@ import video.codecs.Codecs
 import java.io.File
 import java.util.logging.Logger
 
-class FfmpegFileReencoder(
+class FfmpegFileRecoder(
     private val codecs: Codecs,
     private val userNotifier: UserNotifier,
     private val streamsImplementations: Set<Streams>,
     private val commandRunner: CommandRunner,
     private val fileUtilities: FileUtilities,
-) : FileReencoder {
+) : FileRecoder {
     private val logger = Logger.getLogger(this.javaClass.name)
 
-    override fun reencodeFile(inputFile: File, desiredSizeInGB: Double?): File {
+    override fun recodeFile(inputFile: File, desiredSizeInGB: Double?): File {
         val availableCodecs = codecs.getAvailableCodecs()
         val selectedCodec = userNotifier.codecSelection(availableCodecs)
         logger.info("Codec selecionado: $selectedCodec")

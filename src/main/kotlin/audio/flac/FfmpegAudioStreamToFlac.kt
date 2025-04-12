@@ -10,7 +10,7 @@ import java.util.logging.Logger
 class FfmpegAudioStreamToFlac(
     private val fileUtilities: FileUtilities,
     private val commandRunner: CommandRunner,
-    override val streamsImplementations: Set<Streams>,
+    private val streamsImplementations: Set<Streams>,
 ) : AudioStreamToFlac {
     private val logger = Logger.getLogger(this.javaClass.name)
 

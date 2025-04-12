@@ -13,35 +13,35 @@ class FfmpegConverterMp4(
     private val audioStreamToFlac: AudioStreamToFlac,
     private val videoCodec: VideoCodec,
     private val fileUtilities: FileUtilities,
-    override val streamsImplementations: Set<Streams>,
+    private val streamsImplementations: Set<Streams>,
 ) : ConverterMp4 {
     private val logger = Logger.getLogger(this.javaClass.name)
 
     private val unsupportedVideoCodecInMp4 = listOf("wmv3", "vc1")
 
     override fun convertToMp4(
-        inputFile: File,
+        file: File,
     ): File {
-        if (inputFile.extension == "mp4" && streamsImplementations.firstNotNullOf { it.getUnsupportedAudioStreams(inputFile).isEmpty() }) {
-            return inputFile.also {
+        if (file.extension == "mp4" && streamsImplementations.firstNotNullOf { it.getUnsupportedAudioStreams(file).isEmpty() }) {
+            return file.also {
                 logger.info(
-                    "The file extension is already ${inputFile.extension} and the streams are supported"
+                    "The file extension is already ${file.extension} and the streams are supported"
                 )
             }
         }
 
-        logger.info("${inputFile.extension} file detected, converting to MP4 with unsupported audio codecs to flac.")
+        logger.info("${file.extension} file detected, converting to MP4 with unsupported audio codecs to flac.")
 
-        val finalOutputFile = prepareOutputFile(inputFile)
-        val flacFiles = audioStreamToFlac.convertToFlacAllUnsupported(inputFile)
+        val finalOutputFile = prepareOutputFile(file)
+        val flacFiles = audioStreamToFlac.convertToFlacAllUnsupported(file)
 
-        val finalFile = if (streamsImplementations.firstNotNullOf { it.getVideoStream(inputFile) }.any {
+        val finalFile = if (streamsImplementations.firstNotNullOf { it.getVideoStream(file) }.any {
                 it.value in unsupportedVideoCodecInMp4
             }) {
-            logger.warning("Unsupported Video Codec for ${inputFile.name}\nReencoding")
-            videoCodec.reencode(inputFile, flacFiles)
+            logger.warning("Unsupported Video Codec for ${file.name}\nReencoding")
+            videoCodec.reencode(file, flacFiles)
         } else {
-            inputFile
+            file
         }
 
         logger.info("finalFile: $finalFile")

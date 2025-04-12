@@ -15,8 +15,10 @@ import data.segment.DefaultTimeCalculator
 import data.segment.TimeCalculator
 import data.streams.FfprobeStreams
 import data.streams.MediainfoStreams
+import data.streams.Streams
 import dependencies.installer.ProgramInstaller
 import dependencies.installer.WingetProgramInstaller
+import dependencies.manager.DefaultDependencyManager
 import dependencies.manager.DependencyManager
 import dependencies.programChecker.DefaultProgramChecker
 import dependencies.programChecker.ProgramChecker
@@ -40,8 +42,8 @@ import video.codecs.FfmpegVideoCodec
 import video.codecs.VideoCodec
 import video.quality.QualityCalculator
 import video.quality.QualityCalculatorDefault
-import video.reencode.FfmpegFileReencoder
-import video.reencode.FileReencoder
+import video.reencode.FfmpegFileRecoder
+import video.reencode.FileRecoder
 import video.subtitle.FfmpegVideoSubtitle
 import video.subtitle.VideoSubtitle
 import java.io.File
@@ -57,7 +59,7 @@ fun main() {
 
         val timeCalculator: TimeCalculator = DefaultTimeCalculator()
 
-        val streamsImplementations = setOf(
+        val streamsImplementations: Set<Streams> = setOf(
             FfprobeStreams(timeCalculator), MediainfoStreams(timeCalculator)
         )
 
@@ -65,7 +67,9 @@ fun main() {
 
         val commandRunner: CommandRunner = CommandRunnerDefault(streamsImplementations, progress)
 
-        DependencyManager(programChecker, programInstaller, userNotifier, messages).checkAndInstallDependencies(commandRunner)
+        val dependencyManager: DependencyManager = DefaultDependencyManager(programChecker, programInstaller, userNotifier, messages)
+
+        dependencyManager.checkAndInstallDependencies(commandRunner)
 
         val fileUtilities: FileUtilities = FileUtilitiesDefault()
 
@@ -205,13 +209,13 @@ fun main() {
                     if (selectedFile.length() < File("/").freeSpace) {
                         val codecs: Codecs = FfmpegCodecs()
 
-                        val fileReencoder: FileReencoder = FfmpegFileReencoder(codecs, userNotifier, streamsImplementations, commandRunner, fileUtilities)
+                        val fileRecoder: FileRecoder = FfmpegFileRecoder(codecs, userNotifier, streamsImplementations, commandRunner, fileUtilities)
 
                         try {
                             var expectedSize: Double? = null
                             expectedSize = userNotifier.expectedSize()
 
-                            fileReencoder.reencodeFile(selectedFile, expectedSize)
+                            fileRecoder.recodeFile(selectedFile, expectedSize)
                         } catch (e: Exception) {
                             userNotifier.showError("${messages.getString("erro_reencodar")}\n${e.message}")
                         }

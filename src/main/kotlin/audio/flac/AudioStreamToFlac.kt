@@ -1,12 +1,9 @@
 package audio.flac
 
-import data.streams.Streams
 import data.streams.audio.AudioStream
 import java.io.File
 
 interface AudioStreamToFlac {
-
-    val streamsImplementations: Set<Streams>
 
     fun convertToFlacAllUnsupported(
         inputFile: File,
