@@ -18,10 +18,10 @@ import ui.progress.Progress
 import ui.progress.ProgressDefault
 import ui.userNotifier.JOptionPaneUserNotifier
 import ui.userNotifier.UserNotifier
-import video.codecs.Codecs
-import video.codecs.FfmpegCodecs
-import video.codecs.FfmpegVideoCodec
-import video.codecs.VideoCodec
+import video.codecs.CodecsProvider
+import video.codecs.FfmpegCodecsProvider
+import video.combine.FfmpegVideoFlacCombiner
+import video.combine.VideoFlacCombiner
 import java.io.File
 import java.util.*
 
@@ -30,7 +30,7 @@ class ConverterMp4Test {
 
     private val messages: ResourceBundle = Message().messages
     private val timeCalculator: TimeCalculator = DefaultTimeCalculator()
-    private val codecs: Codecs = FfmpegCodecs()
+    private val codecsProvider: CodecsProvider = FfmpegCodecsProvider()
     private val fileUtilities: FileUtilities = FileUtilitiesDefault()
     private val progress: Progress = ProgressDefault(timeCalculator, messages)
     private val streamsImplementations: Set<Streams> = setOf(
@@ -39,8 +39,8 @@ class ConverterMp4Test {
     private val commandRunner: CommandRunner = CommandRunnerDefault(streamsImplementations, progress)
     private val audioStreamToFlac: AudioStreamToFlac = FfmpegAudioStreamToFlac(fileUtilities, commandRunner, streamsImplementations)
     private val userNotifier: UserNotifier = JOptionPaneUserNotifier(messages)
-    private val videoCodec: VideoCodec = FfmpegVideoCodec(commandRunner, fileUtilities, codecs, userNotifier, audioStreamToFlac)
-    private val converterMp4: ConverterMp4 = FfmpegConverterMp4(commandRunner, audioStreamToFlac, videoCodec, fileUtilities, streamsImplementations)
+    private val videoFlacCombiner: VideoFlacCombiner = FfmpegVideoFlacCombiner(commandRunner, fileUtilities, codecsProvider, userNotifier, audioStreamToFlac)
+    private val converterMp4: ConverterMp4 = FfmpegConverterMp4(commandRunner, audioStreamToFlac, videoFlacCombiner, fileUtilities, streamsImplementations)
 
     @Test
     fun convertToMp4Test() {

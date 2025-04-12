@@ -2,7 +2,7 @@ package video.codecs
 
 import java.util.logging.Logger
 
-class FfmpegCodecs : Codecs {
+class FfmpegCodecsProvider : CodecsProvider {
     private val logger = Logger.getLogger(this.javaClass.name)
 
     override fun getAvailableCodecs(): Array<String> {

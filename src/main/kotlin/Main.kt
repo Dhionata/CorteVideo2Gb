@@ -36,10 +36,10 @@ import ui.progress.Progress
 import ui.progress.ProgressDefault
 import ui.userNotifier.JOptionPaneUserNotifier
 import ui.userNotifier.UserNotifier
-import video.codecs.Codecs
-import video.codecs.FfmpegCodecs
-import video.codecs.FfmpegVideoCodec
-import video.codecs.VideoCodec
+import video.codecs.CodecsProvider
+import video.codecs.FfmpegCodecsProvider
+import video.combine.FfmpegVideoFlacCombiner
+import video.combine.VideoFlacCombiner
 import video.quality.QualityCalculator
 import video.quality.QualityCalculatorDefault
 import video.reencode.FfmpegFileRecoder
@@ -80,12 +80,12 @@ fun main() {
 
             when (option) {
                 0 -> {
-                    val codecs: Codecs = FfmpegCodecs()
+                    val codecsProvider: CodecsProvider = FfmpegCodecsProvider()
 
                     val bitRateCalculator: BitRateCalculator = FfprobeBitrateCalculator(commandRunner)
                     val audioStreamToFlac: AudioStreamToFlac = FfmpegAudioStreamToFlac(fileUtilities, commandRunner, streamsImplementations)
-                    val videoCodec: VideoCodec = FfmpegVideoCodec(commandRunner, fileUtilities, codecs, userNotifier, audioStreamToFlac)
-                    val converterMp4: ConverterMp4 = FfmpegConverterMp4(commandRunner, audioStreamToFlac, videoCodec, fileUtilities, streamsImplementations)
+                    val videoFlacCombiner: VideoFlacCombiner = FfmpegVideoFlacCombiner(commandRunner, fileUtilities, codecsProvider, userNotifier, audioStreamToFlac)
+                    val converterMp4: ConverterMp4 = FfmpegConverterMp4(commandRunner, audioStreamToFlac, videoFlacCombiner, fileUtilities, streamsImplementations)
 
                     val cutter: Cutter = FfmpegCutter(bitRateCalculator, timeCalculator, converterMp4, commandRunner, fileUtilities)
 
@@ -170,8 +170,8 @@ fun main() {
                     val requiredSpace = videoFile.length() + subtitleFile.length()
 
                     if (requiredSpace < File("/").freeSpace) {
-                        val codecs: Codecs = FfmpegCodecs()
-                        val videoSubtitle: VideoSubtitle = FfmpegVideoSubtitle(commandRunner, fileUtilities, codecs, userNotifier, streamsImplementations)
+                        val codecsProvider: CodecsProvider = FfmpegCodecsProvider()
+                        val videoSubtitle: VideoSubtitle = FfmpegVideoSubtitle(commandRunner, fileUtilities, codecsProvider, userNotifier, streamsImplementations)
 
                         try {
                             videoSubtitle.hardSubtitles(videoFile, subtitleFile)
@@ -207,9 +207,9 @@ fun main() {
                     val selectedFile = fileSelector.selectVideoFiles(ignoreSize = true).first()
 
                     if (selectedFile.length() < File("/").freeSpace) {
-                        val codecs: Codecs = FfmpegCodecs()
+                        val codecsProvider: CodecsProvider = FfmpegCodecsProvider()
 
-                        val fileRecoder: FileRecoder = FfmpegFileRecoder(codecs, userNotifier, streamsImplementations, commandRunner, fileUtilities)
+                        val fileRecoder: FileRecoder = FfmpegFileRecoder(codecsProvider, userNotifier, streamsImplementations, commandRunner, fileUtilities)
 
                         try {
                             var expectedSize: Double? = null

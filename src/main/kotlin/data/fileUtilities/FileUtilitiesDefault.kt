@@ -50,8 +50,8 @@ class FileUtilitiesDefault : FileUtilities {
         return finalOutputFile
     }
 
-    override fun clearDirectory(dir: File) {
-        dir.listFiles()?.forEach {
+    override fun clearDirectory(directory: File) {
+        directory.listFiles()?.forEach {
             it.delete()
             logger.info("Deleted ${it.name}")
         }

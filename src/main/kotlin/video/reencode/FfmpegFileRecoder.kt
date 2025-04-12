@@ -5,12 +5,12 @@ import data.fileUtilities.FileUtilities
 import data.streams.Streams
 import data.streams.audio.AudioStream
 import ui.userNotifier.UserNotifier
-import video.codecs.Codecs
+import video.codecs.CodecsProvider
 import java.io.File
 import java.util.logging.Logger
 
 class FfmpegFileRecoder(
-    private val codecs: Codecs,
+    private val codecsProvider: CodecsProvider,
     private val userNotifier: UserNotifier,
     private val streamsImplementations: Set<Streams>,
     private val commandRunner: CommandRunner,
@@ -19,7 +19,7 @@ class FfmpegFileRecoder(
     private val logger = Logger.getLogger(this.javaClass.name)
 
     override fun recodeFile(inputFile: File, desiredSizeInGB: Double?): File {
-        val availableCodecs = codecs.getAvailableCodecs()
+        val availableCodecs = codecsProvider.getAvailableCodecs()
         val selectedCodec = userNotifier.codecSelection(availableCodecs)
         logger.info("Codec selecionado: $selectedCodec")
 

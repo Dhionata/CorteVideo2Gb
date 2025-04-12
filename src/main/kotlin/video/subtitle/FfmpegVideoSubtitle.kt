@@ -4,21 +4,21 @@ import data.command.CommandRunner
 import data.fileUtilities.FileUtilities
 import data.streams.Streams
 import ui.userNotifier.UserNotifier
-import video.codecs.Codecs
+import video.codecs.CodecsProvider
 import java.io.File
 import java.util.logging.Logger
 
 class FfmpegVideoSubtitle(
     private val commandRunner: CommandRunner,
     private val fileUtilities: FileUtilities,
-    private val codecs: Codecs,
+    private val codecsProvider: CodecsProvider,
     private val userNotifier: UserNotifier,
     private val streamsImplementations: Set<Streams>,
 ) : VideoSubtitle {
     private val logger = Logger.getLogger(this.javaClass.name)
 
     override fun hardSubtitles(videoFile: File, subtitleFile: File) {
-        val availableCodecs = codecs.getAvailableCodecs()
+        val availableCodecs = codecsProvider.getAvailableCodecs()
 
         val outputFile = fileUtilities.generateUniqueFileName(
             File(videoFile.parentFile, "${videoFile.nameWithoutExtension}_with_subs.mp4")

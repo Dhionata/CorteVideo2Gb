@@ -1,21 +1,22 @@
-package video.codecs
+package video.combine
 
 import audio.flac.AudioStreamToFlac
 import data.command.CommandRunner
 import data.fileUtilities.FileUtilities
 import ui.userNotifier.UserNotifier
+import video.codecs.CodecsProvider
 import java.io.File
 
-class FfmpegVideoCodec(
+class FfmpegVideoFlacCombiner(
     private val commandRunner: CommandRunner,
     private val fileUtilities: FileUtilities,
-    private val codecs: Codecs,
+    private val codecsProvider: CodecsProvider,
     private val userNotifier: UserNotifier,
     private val audioStreamToFlac: AudioStreamToFlac,
-) : VideoCodec {
+) : VideoFlacCombiner {
 
-    override fun reencode(videoFile: File, flacFiles: Set<File>): File {
-        val availableCodecs = codecs.getAvailableCodecs()
+    override fun combine(videoFile: File, flacFiles: Set<File>): File {
+        val availableCodecs = codecsProvider.getAvailableCodecs()
         val selectedCodec = userNotifier.codecSelection(availableCodecs)
 
         val outputFile = fileUtilities.generateUniqueFileName(

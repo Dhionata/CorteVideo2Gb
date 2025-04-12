@@ -22,10 +22,10 @@ import ui.progress.Progress
 import ui.progress.ProgressDefault
 import ui.userNotifier.JOptionPaneUserNotifier
 import ui.userNotifier.UserNotifier
-import video.codecs.Codecs
-import video.codecs.FfmpegCodecs
-import video.codecs.FfmpegVideoCodec
-import video.codecs.VideoCodec
+import video.codecs.CodecsProvider
+import video.codecs.FfmpegCodecsProvider
+import video.combine.FfmpegVideoFlacCombiner
+import video.combine.VideoFlacCombiner
 import java.io.File
 import java.util.*
 
@@ -43,9 +43,9 @@ class CutterTest {
     private val bitRateCalculator: BitRateCalculator = FfprobeBitrateCalculator(commandRunner)
     private val fileUtilities: FileUtilities = FileUtilitiesDefault()
     private val audioStreamToFlac: AudioStreamToFlac = FfmpegAudioStreamToFlac(fileUtilities, commandRunner, streamsImplementations)
-    private val codecs: Codecs = FfmpegCodecs()
-    private val videoCodec: VideoCodec = FfmpegVideoCodec(commandRunner, fileUtilities, codecs, userNotifier, audioStreamToFlac)
-    private val converterMp4: ConverterMp4 = FfmpegConverterMp4(commandRunner, audioStreamToFlac, videoCodec, fileUtilities, streamsImplementations)
+    private val codecsProvider: CodecsProvider = FfmpegCodecsProvider()
+    private val videoFlacCombiner: VideoFlacCombiner = FfmpegVideoFlacCombiner(commandRunner, fileUtilities, codecsProvider, userNotifier, audioStreamToFlac)
+    private val converterMp4: ConverterMp4 = FfmpegConverterMp4(commandRunner, audioStreamToFlac, videoFlacCombiner, fileUtilities, streamsImplementations)
     private val ffmpegCutter: Cutter = FfmpegCutter(bitRateCalculator, timeCalculator, converterMp4, commandRunner, fileUtilities)
 
     @Test

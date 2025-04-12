@@ -4,14 +4,14 @@ import audio.flac.AudioStreamToFlac
 import data.command.CommandRunner
 import data.fileUtilities.FileUtilities
 import data.streams.Streams
-import video.codecs.VideoCodec
+import video.combine.VideoFlacCombiner
 import java.io.File
 import java.util.logging.Logger
 
 class FfmpegConverterMp4(
     private val commandRunner: CommandRunner,
     private val audioStreamToFlac: AudioStreamToFlac,
-    private val videoCodec: VideoCodec,
+    private val videoFlacCombiner: VideoFlacCombiner,
     private val fileUtilities: FileUtilities,
     private val streamsImplementations: Set<Streams>,
 ) : ConverterMp4 {
@@ -39,7 +39,7 @@ class FfmpegConverterMp4(
                 it.value in unsupportedVideoCodecInMp4
             }) {
             logger.warning("Unsupported Video Codec for ${file.name}\nReencoding")
-            videoCodec.reencode(file, flacFiles)
+            videoFlacCombiner.combine(file, flacFiles)
         } else {
             file
         }
