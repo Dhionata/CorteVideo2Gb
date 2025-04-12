@@ -52,7 +52,7 @@ interface FileRecoder {
      *                          audio stream bitrates and video duration.
      * @return A [File] object representing the newly created, re-encoded output file.
      *         The filename is typically derived from the `inputFile` name with a
-     *         suffix (e.g., "_reencoded") and the user-specified extension.
+     *         suffix (e.g., "_recoded") and the user-specified extension.
      * @throws IllegalArgumentException if the `inputFile` lacks necessary streams,
      *                                  if duration cannot be determined, or if the
      *                                  `desiredSizeInGB` is too small to accommodate

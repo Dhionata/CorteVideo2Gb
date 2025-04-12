@@ -71,7 +71,7 @@ class FfmpegFileRecoder(
 
         val outputFile = fileUtilities.generateUniqueFileName(
             File(
-                inputFile.parentFile, "${inputFile.nameWithoutExtension}_reencoded.${inputFile.extension}${if (extension != "") "." else ""}$extension"
+                inputFile.parentFile, "${inputFile.nameWithoutExtension}_recoded.${inputFile.extension}${if (extension != "") "." else ""}$extension"
             )
         )
 
