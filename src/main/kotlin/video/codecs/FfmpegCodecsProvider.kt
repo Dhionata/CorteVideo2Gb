@@ -1,5 +1,6 @@
 package video.codecs
 
+import java.io.IOException
 import java.util.logging.Logger
 
 class FfmpegCodecsProvider : CodecsProvider {
@@ -7,35 +8,47 @@ class FfmpegCodecsProvider : CodecsProvider {
 
     override fun getAvailableCodecs(): Array<String> {
         val availableEncoders = mutableListOf<String>()
+        var inListSection = false
 
         try {
             val process = ProcessBuilder("ffmpeg", "-encoders").redirectErrorStream(true).start()
+
             process.inputStream.bufferedReader().use { reader ->
-                var line: String
-                var inListSection = false
+                reader.forEachLine { line ->
+                    val trimmedLine = line.trim()
 
-                while (reader.readLine().also { line = it } != null) {
-                    line = line.trim()
-
-                    if (line.startsWith("------")) {
-                        inListSection = true
-                        continue
+                    if (!inListSection) {
+                        if (trimmedLine.startsWith("------")) {
+                            inListSection = true
+                        }
+                        return@forEachLine
                     }
 
-                    if (inListSection && line.isNotBlank()) {
-                        val matchResult = Regex("""^[VASFSXBD\.]{6}\s+(\S+)""").find(line)
-
-                        if (matchResult != null) {
-                            val encoderName = matchResult.groupValues[1]
+                    if (trimmedLine.isNotBlank()) {
+                        val matchResult = Regex("""^[VASFXBD.]{6}\s+(\S+)""").find(trimmedLine)
+                        matchResult?.let {
+                            val encoderName = it.groupValues[1]
                             availableEncoders.add(encoderName)
                         }
                     }
                 }
             }
-            process.waitFor()
+
+            val exitCode = process.waitFor()
+            if (exitCode != 0) {
+                logger.warning("ffmpeg process exited with code: $exitCode")
+            }
+
+        } catch (e: IOException) {
+            logger.severe("Failed to run ffmpeg. Is it installed and in the system PATH? Error: ${e.message}")
+            e.printStackTrace()
         } catch (e: Exception) {
+            logger.severe("An error occurred while getting FFmpeg codecs: ${e.message}")
             e.printStackTrace()
         }
-        return availableEncoders.toTypedArray().also { logger.info("availableEncoders:\n$it") }
+
+        return availableEncoders.toTypedArray().also {
+            logger.info("Found ${it.size} available encoders. List: ${it.contentToString()}")
+        }
     }
 }
