@@ -225,12 +225,10 @@ fun main() {
                 }
 
                 6 -> {
-                    val selectedFiles = fileSelector.selectVideoFiles(true)
-
                     try {
                         val changeExtension: ChangeExtension = ChangeExtensionDefault()
 
-                        selectedFiles.forEach { file ->
+                        fileSelector.selectVideoFiles(true).forEach { file ->
                             if (!changeExtension.changeExtension(file)) {
                                 userNotifier.showError("${file.name} != .mp4")
                             }
@@ -242,17 +240,13 @@ fun main() {
 
                 7 -> {
                     try {
-                        val videoFileSelector: VideoFileSelector = JFileChooserVideoFileSelector(userNotifier, fileUtilities, messages)
-
-                        var videoFiles: List<File> = listOf()
-
+                        var videoFiles: List<File>
                         do {
-                            videoFiles = videoFileSelector.selectVideoFiles(true, true)
+                            videoFiles = fileSelector.selectVideoFiles(true, true)
                             if (videoFiles.size != 2) {
                                 userNotifier.showWarning("${messages.getString("selecione_2_arquivos")}")
                             }
                         } while (videoFiles.size != 2)
-
 
                         val qualityCalculator: QualityCalculator = QualityCalculatorDefault(commandRunner, userNotifier)
                         val qualityResult = qualityCalculator.calculateComparison(videoFiles)
