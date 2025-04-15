@@ -1,20 +1,17 @@
 package video.quality
 
 import data.command.CommandRunner
-import ui.fileSelector.VideoFileSelector
 import ui.userNotifier.UserNotifier
+import java.io.File
 import java.util.logging.Logger
 
 class QualityCalculatorDefault(
-    private val videoFileSelector: VideoFileSelector,
     private val commandRunner: CommandRunner,
     private val userNotifier: UserNotifier,
 ) : QualityCalculator {
     private val logger = Logger.getLogger(this.javaClass.name)
 
-    override fun calculateComparison(): String {
-        val videoFiles = videoFileSelector.selectVideoFiles(true, true)
-
+    override fun calculateComparison(videoFiles: List<File>): String {
         if (videoFiles.size != 2) {
             throw IllegalArgumentException("2 files only!")
         }

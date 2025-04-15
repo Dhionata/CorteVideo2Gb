@@ -244,8 +244,18 @@ fun main() {
                     try {
                         val videoFileSelector: VideoFileSelector = JFileChooserVideoFileSelector(userNotifier, fileUtilities, messages)
 
-                        val qualityCalculator: QualityCalculator = QualityCalculatorDefault(videoFileSelector, commandRunner, userNotifier)
-                        val qualityResult = qualityCalculator.calculateComparison()
+                        var videoFiles: List<File> = listOf()
+
+                        do {
+                            videoFiles = videoFileSelector.selectVideoFiles(true, true)
+                            if (videoFiles.size != 2) {
+                                userNotifier.showWarning("${messages.getString("selecione_2_arquivos")}")
+                            }
+                        } while (videoFiles.size != 2)
+
+
+                        val qualityCalculator: QualityCalculator = QualityCalculatorDefault(commandRunner, userNotifier)
+                        val qualityResult = qualityCalculator.calculateComparison(videoFiles)
 
                         userNotifier.showInfo(qualityResult)
                     } catch (e: Exception) {

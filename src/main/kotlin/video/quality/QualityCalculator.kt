@@ -1,42 +1,57 @@
 package video.quality
 
+import data.command.CommandRunner
+import ui.userNotifier.UserNotifier
+import java.io.File
+
 /**
  * Defines a contract for components responsible for calculating a video quality
- * comparison metric between two video files (typically an original/reference
- * video and a processed/distorted version).
+ * comparison metric between two video files. Typically, this involves comparing
+ * an original/reference video against a processed/distorted version.
  *
- * Implementations are expected to:
- * 1.  Guide the user to select exactly two video files for comparison.
- * 2.  Potentially determine which file serves as the reference (e.g., based on size or user input).
- * 3.  Allow the user to choose a specific comparison algorithm (e.g., VMAF, PSNR, SSIM).
- * 4.  Execute an external tool (like FFmpeg with appropriate filters like `libvmaf`, `ssim`, `psnr`)
- *     to perform the comparison calculation.
- * 5.  Parse the output of the external tool to extract the relevant result line containing the score.
+ * Implementations are expected to handle the following logical steps, potentially
+ * involving user interaction or external tools:
+ * 1.  Receive exactly two video files for comparison.
+ * 2.  Determine which file serves as the reference (e.g., based on file size, metadata, or user input).
+ *     [QualityCalculatorDefault] uses file size, assuming the larger file is the reference.
+ * 3.  Allow selection of a comparison algorithm (e.g., VMAF, PSNR, SSIM).
+ *     [QualityCalculatorDefault] uses a [UserNotifier] to prompt the user for this selection.
+ * 4.  Execute an external tool (commonly FFmpeg) with the appropriate filter
+ *     (e.g., `libvmaf`, `ssim`, `psnr`) to perform the calculation.
+ *     [QualityCalculatorDefault] uses a [CommandRunner] to execute FFmpeg.
+ * 5.  Parse the output of the external tool to extract the specific line containing the
+ *     calculated quality score(s).
  *
- * @see QualityCalculatorDefault An example implementation using [ui.fileSelector.VideoFileSelector]
- *                              for file selection, [ui.userNotifier.UserNotifier] for method selection,
- *                              and [data.command.CommandRunner] to execute FFmpeg.
+ * @see QualityCalculatorDefault An example implementation using [UserNotifier] for method selection
+ *                              and [CommandRunner] to execute FFmpeg. It determines the reference
+ *                              video based on file size.
  */
 interface QualityCalculator {
 
     /**
-     * Initiates the video quality comparison process.
+     * Calculates a quality comparison metric between two provided video files.
      *
-     * This method orchestrates the workflow:
-     * - Prompts the user to select two video files.
-     * - Prompts the user to select a comparison method (e.g., "libvmaf", "ssim", "psnr").
-     * - Executes the comparison using an underlying tool (like FFmpeg).
-     * - Parses and returns the specific line from the tool's output that contains the calculated
-     *   quality score(s).
+     * This method orchestrates the comparison process based on the implementation's strategy:
+     * - It takes exactly two video files as input.
+     * - It determines the reference and distorted videos (e.g., [QualityCalculatorDefault] uses file size).
+     * - It selects a comparison method (e.g., [QualityCalculatorDefault] prompts the user via [UserNotifier]).
+     * - It executes the comparison using an underlying tool (e.g., [QualityCalculatorDefault] uses FFmpeg via [CommandRunner]).
+     * - It parses the tool's output and returns the single line containing the relevant quality score(s).
      *
-     * @return A [String] representing the raw output line from the comparison tool
-     *         (e.g., FFmpeg's filter output) that contains the calculated quality metric
-     *         (e.g., "VMAF score: 95.123" or frame-level PSNR/SSIM values).
-     * @throws IllegalArgumentException Implementations like [QualityCalculatorDefault] may throw
-     *                                  this if the user does not select exactly two files.
-     * @throws Exception Other exceptions may occur if the underlying command execution fails
-     *                   (e.g., FFmpeg not found, invalid files, filter errors).
+     * @param videoFiles A [List] containing exactly two [File] objects: the reference video
+     *                   and the distorted video to compare against it. The implementation
+     *                   is responsible for identifying which is which if necessary.
+     * @return A single [String] line extracted from the comparison tool's output (e.g., FFmpeg's stderr)
+     *         that contains the calculated quality metric. Examples:
+     *         - `"[Parsed_ssim_0 @ ...] SSIM Y:0.98... U:0.99... V:0.99... All:0.98..."`
+     *         - `"[Parsed_psnr_0 @ ...] PSNR y:45. PSNR u:48. PSNR v:49. average:46...."`
+     *         - `"[Parsed_libvmaf_0 @ ...] VMAF score: 95.123456"`
+     * @throws IllegalArgumentException Implementations like [QualityCalculatorDefault] will throw
+     *                                  this if `videoFiles` does not contain exactly two files.
+     * @throws Exception May throw other exceptions if the underlying command execution fails
+     *                   (e.g., FFmpeg command not found, invalid video file format,
+     *                   filter configuration errors, issues during parsing).
      * @see QualityCalculatorDefault.calculateComparison
      */
-    fun calculateComparison(): String
+    fun calculateComparison(videoFiles: List<File>): String
 }
