@@ -204,18 +204,23 @@ fun main() {
                 }
 
                 5 -> {
-                    val selectedFile = fileSelector.selectVideoFiles(ignoreSize = true).first()
+                    val selectedFiles = fileSelector.selectVideoFiles(ignoreSize = true)
 
-                    if (selectedFile.length() < File("/").freeSpace) {
+                    if (selectedFiles.sumOf { it.length() } < File("/").freeSpace) {
                         val codecsProvider: CodecsProvider = FfmpegCodecsProvider()
 
                         val fileRecoder: FileRecoder = FfmpegFileRecoder(codecsProvider, userNotifier, streamsImplementations, commandRunner, fileUtilities)
 
                         try {
-                            var expectedSize: Double? = null
-                            expectedSize = userNotifier.expectedSize()
+                            val expectedSize = userNotifier.expectedSize()
 
-                            fileRecoder.recodeFile(selectedFile, expectedSize)
+                            selectedFiles.forEach { selectedFile ->
+                                if (expectedSize != null) {
+                                    fileRecoder.recodeFile(selectedFile, expectedSize)
+                                } else {
+                                    userNotifier.showError(messages.getString("tamanho_invalido"))
+                                }
+                            }
                         } catch (e: Exception) {
                             userNotifier.showError("${messages.getString("erro_reencodar")}\n${e.message}")
                         }
