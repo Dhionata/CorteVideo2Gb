@@ -378,9 +378,10 @@ class JOptionPaneUserNotifier(private val messages: ResourceBundle) : UserNotifi
                 showWarning(messages.getString("numero_valido"))
                 continue
             }
+
             val size = result.toDoubleOrNull()
 
-            if (size == null || size >= 100) {
+            if (size == null || size > 0) {
                 showWarning(messages.getString("tamanho_valido"))
                 continue
             }

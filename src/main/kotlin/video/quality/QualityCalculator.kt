@@ -13,12 +13,12 @@ import java.io.File
  * involving user interaction or external tools:
  * 1.  Receive exactly two video files for comparison.
  * 2.  Determine which file serves as the reference (e.g., based on file size, metadata, or user input).
- *     [QualityCalculatorDefault] uses file size, assuming the larger file is the reference.
+ *     *Example:* [QualityCalculatorDefault] uses file size, assuming the larger file is the reference.
  * 3.  Allow selection of a comparison algorithm (e.g., VMAF, PSNR, SSIM).
- *     [QualityCalculatorDefault] uses a [UserNotifier] to prompt the user for this selection.
+ *     *Example:* [QualityCalculatorDefault] uses a [UserNotifier] to prompt the user for this selection.
  * 4.  Execute an external tool (commonly FFmpeg) with the appropriate filter
  *     (e.g., `libvmaf`, `ssim`, `psnr`) to perform the calculation.
- *     [QualityCalculatorDefault] uses a [CommandRunner] to execute FFmpeg.
+ *     *Example:* [QualityCalculatorDefault] uses a [CommandRunner] to execute FFmpeg.
  * 5.  Parse the output of the external tool to extract the specific line containing the
  *     calculated quality score(s).
  *
@@ -40,7 +40,8 @@ interface QualityCalculator {
      *
      * @param videoFiles A [List] containing exactly two [File] objects: the reference video
      *                   and the distorted video to compare against it. The implementation
-     *                   is responsible for identifying which is which if necessary.
+     *                   is responsible for identifying which is which if necessary (e.g.,
+     *                   [QualityCalculatorDefault] assumes the larger one is the reference).
      * @return A single [String] line extracted from the comparison tool's output (e.g., FFmpeg's stderr)
      *         that contains the calculated quality metric. Examples:
      *         - `"[Parsed_ssim_0 @ ...] SSIM Y:0.98... U:0.99... V:0.99... All:0.98..."`

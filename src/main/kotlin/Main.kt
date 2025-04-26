@@ -215,11 +215,7 @@ fun main() {
                             val expectedSize = userNotifier.expectedSize()
 
                             selectedFiles.forEach { selectedFile ->
-                                if (expectedSize != null) {
-                                    fileRecoder.recodeFile(selectedFile, expectedSize)
-                                } else {
-                                    userNotifier.showError(messages.getString("tamanho_invalido"))
-                                }
+                                fileRecoder.recodeFile(selectedFile, expectedSize)
                             }
                         } catch (e: Exception) {
                             userNotifier.showError("${messages.getString("erro_reencodar")}\n${e.message}")
