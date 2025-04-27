@@ -1,5 +1,6 @@
 package video.reencode
 
+import data.bitrate.BitRateCalculator
 import data.command.CommandRunner
 import data.fileUtilities.FileUtilities
 import data.streams.Streams
@@ -15,67 +16,40 @@ class FfmpegFileRecoder(
     private val streamsImplementations: Set<Streams>,
     private val commandRunner: CommandRunner,
     private val fileUtilities: FileUtilities,
+    private val bitrateCalculator: BitRateCalculator,
 ) : FileRecoder {
     private val logger = Logger.getLogger(this.javaClass.name)
 
     override fun recodeFile(inputFile: File, desiredSizeInGB: Double?): File {
         val availableCodecs = codecsProvider.getAvailableCodecs()
         val selectedCodec = userNotifier.codecSelection(availableCodecs)
-        logger.info("Codec selecionado: $selectedCodec")
-
-        val videoStreams = streamsImplementations.firstNotNullOf { it.getVideoStream(inputFile) }
-        if (videoStreams.isEmpty()) {
-            throw IllegalArgumentException("Nenhum stream de vídeo encontrado no arquivo de entrada.")
-        }
-
-        val durationInSeconds = streamsImplementations.firstNotNullOf { impl ->
-            impl.getVideoStreamDurationInSeconds(inputFile).takeIf { it != 0.0 }
-        }
-        if (durationInSeconds <= 0) {
-            throw IllegalArgumentException("Não foi possível obter a duração do vídeo.")
-        }
-        logger.info("Duração do vídeo: $durationInSeconds segundos")
+        logger.info("Selected codec: $selectedCodec")
 
         val audioStreams = streamsImplementations.firstNotNullOf { it.getAudioStreams(inputFile) }
+        val durationInSeconds = streamsImplementations.firstNotNullOf { it.getVideoStreamDurationInSeconds(inputFile) }
+        logger.info("Video duration: $durationInSeconds seconds")
+        logger.info("Found ${audioStreams.size} audio streams.")
 
-        if (audioStreams.isEmpty()) {
-            throw IllegalArgumentException("Nenhum stream de áudio encontrado no arquivo de entrada.")
-        }
-
-        val useBitrateCalculation = desiredSizeInGB is Number && desiredSizeInGB > 0.0
-        var videoBitrate: Double? = null
+        val useBitrateCalculation = desiredSizeInGB != null && desiredSizeInGB > 0.0
+        var videoBitrate = 0.0
 
         if (useBitrateCalculation) {
-            var totalAudioBitrate = 0.0 // em bits por segundo
-
-            audioStreams.forEach { audioStream ->
-                val audioBitrate = audioStream.bitrate?.toDoubleOrNull() ?: 320_000.0
-                totalAudioBitrate += audioBitrate
-            }
-            logger.info("Bitrate total dos streams de áudio: $totalAudioBitrate bits por segundo")
-
-            val desiredSizeInBits = desiredSizeInGB * 8_589_934_592.0
-            val totalBitrate = desiredSizeInBits / durationInSeconds
-            logger.info("Bitrate total calculado: $totalBitrate bits por segundo")
-
-            videoBitrate = totalBitrate - totalAudioBitrate
-
-            if (videoBitrate <= 0) {
-                throw IllegalArgumentException("O tamanho desejado é muito pequeno para acomodar os streams de áudio.")
-            }
-            logger.info("Bitrate de vídeo calculado: $videoBitrate bits por segundo")
-        } else {
-            logger.info("Tamanho desejado não definido ou zero; utilizando modo de qualidade constante (-cq:v 0).")
+            videoBitrate = bitrateCalculator.calculateBitRate(inputFile)
         }
-        val extension = userNotifier.whichExtension(inputFile.extension)
+
+        if (videoBitrate <= 0.0) {
+            logger.warning("Desired size not specified or invalid. Using Constant Quality mode.")
+        }
+
+        val requestedExtension = userNotifier.whichExtension(inputFile.extension)
 
         val outputFile = fileUtilities.generateUniqueFileName(
-            File(
-                inputFile.parentFile, "${inputFile.nameWithoutExtension}_recoded.${inputFile.extension}${if (extension != "") "." else ""}$extension"
-            )
+            File(inputFile.parentFile, "${inputFile.nameWithoutExtension}_recoded.${requestedExtension.ifBlank { inputFile.extension }}"),
         )
 
-        val ffmpegCommand = buildFfmpegCommand(inputFile, audioStreams, selectedCodec, useBitrateCalculation, videoBitrate, outputFile)
+        val ffmpegCommand = buildFfmpegCommand(
+            inputFile, outputFile, selectedCodec, audioStreams, videoBitrate
+        )
 
         commandRunner.runCommand(ffmpegCommand.toTypedArray())
         return outputFile
@@ -83,32 +57,35 @@ class FfmpegFileRecoder(
 
     private fun buildFfmpegCommand(
         inputFile: File,
-        audioStreams: List<AudioStream>,
-        selectedCodec: String,
-        useBitrateCalculation: Boolean,
-        videoBitrate: Double?,
         outputFile: File,
-    ): MutableList<String> {
-        logger.info("Arquivo de saída: ${outputFile.path}")
+        selectedCodec: String,
+        audioStreams: List<AudioStream>,
+        videoBitrate: Double?,
+    ): List<String> {
 
         val ffmpegCommand = mutableListOf<String>()
         ffmpegCommand.add("ffmpeg")
+        ffmpegCommand.add("-hide_banner")
         ffmpegCommand.add("-i")
         ffmpegCommand.add(inputFile.path)
 
         ffmpegCommand.add("-map")
-        ffmpegCommand.add("0:v")
+        ffmpegCommand.add("0:v:0")
 
         audioStreams.forEach { audioStream ->
-            val index = audioStream.index ?: error("Índice do stream de áudio não encontrado")
+            val index = audioStream.index ?: throw IllegalStateException("Audio stream index is missing for stream with title: ${audioStream.title}")
             ffmpegCommand.add("-map")
             ffmpegCommand.add("0:$index")
         }
 
+        ffmpegCommand.add("-map")
+        ffmpegCommand.add("0:s?")
+
         ffmpegCommand.add("-c:v")
         ffmpegCommand.add(selectedCodec)
 
-        if (useBitrateCalculation) {
+        if (videoBitrate != null && videoBitrate > 0) {
+            logger.info { "Using Bitrate mode: $videoBitrate bps" }
             ffmpegCommand.add("-b:v")
             ffmpegCommand.add(videoBitrate.toString())
         } else {
@@ -116,9 +93,13 @@ class FfmpegFileRecoder(
             ffmpegCommand.add("0")
         }
 
+        ffmpegCommand.add("-c:s")
+        ffmpegCommand.add("mov_text")
+
         val codecPresetMap = mapOf(
             "libsvtav1" to "0",
             "av1_nvenc" to "p7",
+            "hevc_nvenc" to "p7",
         )
 
         val preset = codecPresetMap[selectedCodec] ?: "slower"
@@ -126,11 +107,9 @@ class FfmpegFileRecoder(
         ffmpegCommand.add("-preset")
         ffmpegCommand.add(preset)
 
-        val inputExtension = inputFile.extension.lowercase()
-        val outputExtension = outputFile.extension.lowercase()
-
         audioStreams.forEachIndexed { i, audioStream ->
-            val audioCodec = if (audioStream.codec?.equals("pcm_bluray", ignoreCase = true) == true && (outputExtension != inputExtension)) {
+            val audioCodec = if (audioStream.codec?.contains("pcm", true) == true && (outputFile.extension != inputFile.extension)) {
+                logger.info { "Converting PCM audio stream ${audioStream.index} to FLAC for MP4 container compatibility." }
                 "flac"
             } else {
                 "copy"
@@ -146,7 +125,7 @@ class FfmpegFileRecoder(
 
         ffmpegCommand.add("-map_metadata")
         ffmpegCommand.add("0")
-        ffmpegCommand.add("-sn")
+
         ffmpegCommand.add(outputFile.path)
 
         return ffmpegCommand
