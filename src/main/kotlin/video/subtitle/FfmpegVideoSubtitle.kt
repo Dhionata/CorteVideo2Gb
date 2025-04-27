@@ -35,6 +35,7 @@ class FfmpegVideoSubtitle(
 
         val command = mutableListOf<String>()
         command.add("ffmpeg")
+        command.add("-hide_banner")
         command.add("-i")
         command.add(videoFile.path)
 
@@ -44,6 +45,9 @@ class FfmpegVideoSubtitle(
 
         command.add("-c:v")
         command.add(selectedCodec)
+
+        command.add("-map")
+        command.add("0:s?")
 
         if (selectedCodec.lowercase() == "av1_nvenc") {
             command.add("-cq:v")
@@ -86,9 +90,11 @@ class FfmpegVideoSubtitle(
             }
         }
 
+        command.add("-c:s")
+        command.add("mov_text")
+
         command.add("-map_metadata")
         command.add("0")
-        command.add("-sn")
         command.add(outputFile.path)
 
         commandRunner.runCommand(command.toTypedArray())
