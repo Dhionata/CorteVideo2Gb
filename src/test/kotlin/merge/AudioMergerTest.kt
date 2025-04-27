@@ -7,11 +7,11 @@ import data.command.CommandRunner
 import data.command.CommandRunnerDefault
 import data.fileUtilities.FileUtilities
 import data.fileUtilities.FileUtilitiesDefault
-import data.segment.DefaultTimeCalculator
-import data.segment.TimeCalculator
 import data.streams.FfprobeStreams
 import data.streams.MediainfoStreams
 import data.streams.Streams
+import data.timeCalculator.DefaultTimeCalculator
+import data.timeCalculator.TimeCalculator
 import org.junit.jupiter.api.Assertions
 import org.junit.jupiter.api.Test
 import ui.progress.Progress
@@ -34,7 +34,7 @@ class AudioMergerTest {
     private val fileUtilities: FileUtilities = FileUtilitiesDefault()
     private val audioStreamToFlac: AudioStreamToFlac = FfmpegAudioStreamToFlac(fileUtilities, commandRunner, streamsImplementations)
     private val userNotifier: UserNotifier = JOptionPaneUserNotifier(messages)
-    private val audioMerger: AudioMerger = FfprobeAudioMerger(streamsImplementations, audioStreamToFlac, userNotifier, commandRunner)
+    private val audioMerger: AudioMerger = FfprobeAudioMerger(streamsImplementations, audioStreamToFlac, userNotifier, commandRunner, fileUtilities)
 
     @Test
     fun mergeTest() {

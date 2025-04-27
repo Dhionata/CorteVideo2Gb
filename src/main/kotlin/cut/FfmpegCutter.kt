@@ -3,7 +3,7 @@ package cut
 import data.bitrate.BitRateCalculator
 import data.command.CommandRunner
 import data.fileUtilities.FileUtilities
-import data.segment.TimeCalculator
+import data.timeCalculator.TimeCalculator
 import mp4.converter.ConverterMp4
 import java.io.File
 import java.util.logging.Logger
@@ -60,6 +60,7 @@ class FfmpegCutter(
 
             val ffmpegCommand = mutableListOf<String>(
                 "ffmpeg",
+                "-hide_banner",
                 "-i",
                 mp4File.path,
                 "-c",
@@ -69,7 +70,7 @@ class FfmpegCutter(
                 "-map_metadata",
                 "0",
                 "-f",
-                "segment",
+                "timeCalculator",
                 "-segment_time",
                 segmentTime.toString(),
                 "-reset_timestamps",
