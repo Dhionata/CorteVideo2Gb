@@ -46,71 +46,61 @@ class FfmpegAudioAdjustment(
 
         val command = mutableListOf<String>()
         command.add("ffmpeg")
+        command.add("-hide_banner")
         command.add("-i")
         command.add(inputFile)
 
         val filterComplexParts = mutableListOf<String>()
-        val mapArgs = mutableListOf<String>()
-        val codecArgs = mutableListOf<String>()
-
-        var needsReEncoding = false
-
-        mapArgs.add("-map")
-        mapArgs.add("0:v:0?")
-        codecArgs.add("-c:v")
-        codecArgs.add("copy")
-
-        val audioOutputTags = mutableListOf<String>()
+        val adjustedStreamLabels = mutableMapOf<String, String>()
 
         allAudioStreams.forEach { streamDetail ->
             val streamIndex = streamDetail.index
-
-            if (streamIndex != null) {
-                val originalIndexString = streamIndex
-
-                if (selectedStreamOriginalIndexes.contains(originalIndexString)) {
-                    val filterOutputTag = "a${originalIndexString}_adj"
-                    filterComplexParts.add("[0:$originalIndexString]asetpts='$ptsExpression'[$filterOutputTag]")
-                    audioOutputTags.add("[$filterOutputTag]")
-                    needsReEncoding = true
-                } else {
-                    mapArgs.add("-map")
-                    mapArgs.add("0:$originalIndexString")
-                }
+            if (streamIndex != null && selectedStreamOriginalIndexes.contains(streamIndex)) {
+                val filterOutputTag = "a${streamIndex}_adj"
+                filterComplexParts.add("[0:$streamIndex]asetpts='$ptsExpression'[$filterOutputTag]")
+                adjustedStreamLabels[streamIndex] = filterOutputTag
             }
         }
 
         if (filterComplexParts.isNotEmpty()) {
             command.add("-filter_complex")
             command.add(filterComplexParts.joinToString(";"))
-
-            audioOutputTags.forEach { tag ->
-                mapArgs.add("-map")
-                mapArgs.add(tag)
-            }
         }
 
-        command.addAll(mapArgs)
+        command.add("-map")
+        command.add("0:v:0?")
+        command.add("-c:v")
+        command.add("copy")
 
-        codecArgs.add("-c:a")
-
-        if (needsReEncoding) {
-            codecArgs.add("flac")
-        } else {
-            codecArgs.add("copy")
+        var outputAudioIndex = 0
+        allAudioStreams.forEach { streamDetail ->
+            val streamIndex = streamDetail.index
+            if (streamIndex != null) {
+                if (adjustedStreamLabels.containsKey(streamIndex)) {
+                    val filterLabel = adjustedStreamLabels[streamIndex]!!
+                    command.add("-map")
+                    command.add("[$filterLabel]")
+                    command.add("-c:a:$outputAudioIndex")
+                    command.add("flac")
+                } else {
+                    command.add("-map")
+                    command.add("0:$streamIndex")
+                    command.add("-c:a:$outputAudioIndex")
+                    command.add("copy")
+                }
+                outputAudioIndex++
+            }
         }
 
         command.add("-map")
         command.add("0:s?")
-        codecArgs.add("-c:s")
-        codecArgs.add("copy")
+        command.add("-c:s")
+        command.add("copy")
 
         command.add("-map")
         command.add("0:d?")
-        codecArgs.add("-c:d")
-        codecArgs.add("copy")
-
-        command.addAll(codecArgs)
+        command.add("-c:d")
+        command.add("copy")
 
         command.add("-map_metadata")
         command.add("0")
