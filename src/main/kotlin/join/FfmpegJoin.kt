@@ -15,7 +15,7 @@ class FfmpegJoin(
         val outputFile = File(outputFileBase.parentFile, "${outputFileBase.nameWithoutExtension}.mp4")
 
         val ffmpegCommand = mutableListOf<String>(
-            "ffmpeg", "-f", "concat", "-safe", "0", "-i", concatFile.path, "-c", "copy", "-map", "0"
+            "ffmpeg", "-hide_banner", "-f", "concat", "-safe", "0", "-i", concatFile.path, "-c", "copy", "-map", "0"
         )
 
         ffmpegCommand.add("-map_metadata")

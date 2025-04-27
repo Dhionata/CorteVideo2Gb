@@ -64,7 +64,7 @@ class FfmpegConverterMp4(
     private fun buildFfmpegCommand(
         inputFile: File, flacFiles: Set<File>, finalOutputFile: File, audioStreamToFlac: AudioStreamToFlac,
     ): Array<String> {
-        val ffmpegCommand = mutableListOf<String>("ffmpeg", "-i", inputFile.path)
+        val ffmpegCommand = mutableListOf<String>("ffmpeg", "-hide_banner", "-i", inputFile.path)
 
         flacFiles.forEach { file ->
             ffmpegCommand.add("-i")
@@ -73,6 +73,9 @@ class FfmpegConverterMp4(
 
         ffmpegCommand.add("-map")
         ffmpegCommand.add("0:v")
+
+        ffmpegCommand.add("-map")
+        ffmpegCommand.add("0:s?")
 
         val audioStreams = audioStreamToFlac.mapToAudioStream(inputFile, ffmpegCommand)
 
@@ -84,10 +87,11 @@ class FfmpegConverterMp4(
             ffmpegCommand.add("copy")
         }
 
+        ffmpegCommand.add("-c:s")
+        ffmpegCommand.add("mov_text")
+
         ffmpegCommand.add("-map_metadata")
         ffmpegCommand.add("0")
-
-        ffmpegCommand.add("-sn")
 
         ffmpegCommand.add(finalOutputFile.path)
 

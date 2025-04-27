@@ -11,7 +11,7 @@ class FfmpegCodecsProvider : CodecsProvider {
         var inListSection = false
 
         try {
-            val process = ProcessBuilder("ffmpeg", "-encoders").redirectErrorStream(true).start()
+            val process = ProcessBuilder("ffmpeg", "-hide_banner", "-encoders").redirectErrorStream(true).start()
 
             process.inputStream.bufferedReader().use { reader ->
                 reader.forEachLine { line ->
