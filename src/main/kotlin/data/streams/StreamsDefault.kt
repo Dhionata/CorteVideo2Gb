@@ -3,9 +3,9 @@ package data.streams
 
 import com.google.gson.JsonElement
 import com.google.gson.JsonParser
-import data.segment.TimeCalculator
 import data.streams.audio.AudioStream
 import data.streams.audio.SimplifiedAudioStream
+import data.timeCalculator.TimeCalculator
 import java.io.File
 import java.util.logging.Logger
 
