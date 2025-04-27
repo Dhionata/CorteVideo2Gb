@@ -1,4 +1,4 @@
-package data.segment
+package data.timeCalculator
 
 import java.util.logging.Logger
 import kotlin.math.pow
@@ -9,7 +9,7 @@ class DefaultTimeCalculator : TimeCalculator {
     override fun calculateSegmentTime(bitrate: Double): Double {
         val targetSizeBits = 1.7 * 8 * 1024.0.pow(3) //(GB)
         val segmentTime = targetSizeBits / bitrate
-        return segmentTime.also { logger.info("Calculated segment time: $it") }
+        return segmentTime.also { logger.info("Calculated timeCalculator time: $it") }
     }
 
     override fun parseTimeToSeconds(timeString: String): Double {

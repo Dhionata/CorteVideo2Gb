@@ -1,11 +1,11 @@
-package data.segment
+package data.timeCalculator
 
 /**
  * Defines a contract for components that perform calculations related to time durations,
  * particularly in the context of media files and segmentation.
  *
  * Implementations typically handle:
- * - Calculating appropriate segment durations based on bitrate and target size.
+ * - Calculating appropriate timeCalculator durations based on bitrate and target size.
  * - Parsing standard time string formats (e.g., HH:MM:SS) into seconds.
  * - Extracting duration information from potentially complex strings (like command output or metadata).
  *
@@ -14,15 +14,15 @@ package data.segment
 interface TimeCalculator {
 
     /**
-     * Calculates the recommended duration (in seconds) for a media segment
+     * Calculates the recommended duration (in seconds) for a media timeCalculator
      * based on the provided bitrate, aiming for a predefined target file size.
      *
      * Implementations like [DefaultTimeCalculator] often use a fixed target size
-     * (e.g., slightly less than 2GB) to determine how long each segment should be
+     * (e.g., slightly less than 2GB) to determine how long each timeCalculator should be
      * to stay under that limit, given the `bitrate`.
      *
      * @param bitrate The bitrate of the media file, typically in bits per second (bps).
-     * @return The calculated segment duration in seconds as a [Double].
+     * @return The calculated timeCalculator duration in seconds as a [Double].
      * @see DefaultTimeCalculator.calculateSegmentTime
      */
     fun calculateSegmentTime(bitrate: Double): Double
