@@ -16,11 +16,9 @@ import java.io.File
  *     b. Potentially convert incompatible audio streams to a suitable format (e.g., FLAC,
  *        as seen in [FfmpegVideoSubtitle]).
  * 5.  Copy metadata from the original video file to the output (`-map_metadata 0`).
- * 6.  Ensure that the original subtitle stream is *not* included as a separate track
- *     in the output file (`-sn`), as it's now part of the video itself.
- * 7.  Generate a new video file (typically MP4) containing the video with embedded subtitles and
+ * 6.  Generate a new video file (typically MP4) containing the video with embedded subtitles and
  *     the processed audio streams.
- * 8.  Handle file paths, potentially copying the subtitle file temporarily if it's not
+ * 7.  Handle file paths, potentially copying the subtitle file temporarily if it's not
  *     in the same directory as the video file.
  *
  * @see FfmpegVideoSubtitle An example implementation using FFmpeg. It utilizes:
