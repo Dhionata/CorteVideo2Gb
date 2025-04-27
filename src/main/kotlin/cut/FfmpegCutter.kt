@@ -70,7 +70,7 @@ class FfmpegCutter(
                 "-map_metadata",
                 "0",
                 "-f",
-                "timeCalculator",
+                "segment",
                 "-segment_time",
                 segmentTime.toString(),
                 "-reset_timestamps",
