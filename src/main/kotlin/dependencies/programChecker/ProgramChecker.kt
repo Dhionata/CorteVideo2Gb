@@ -20,7 +20,7 @@ interface ProgramChecker {
      * with a given argument (typically a version flag).
      *
      * Implementations like [DefaultProgramChecker] construct a command using
-     * `programName` and `versionArgument` (e.g., `arrayOf("ffmpeg", "-version")`)
+     * `programName` and `versionArgument` (e.g., `arrayOf("ffmpeg", "-hide_banner", "-version")`)
      * and use the provided [commandRunner] to execute it.
      *
      * The program is considered "installed" if the command executes successfully,

@@ -1,8 +1,8 @@
 package ui.progress
 
 import data.Message
-import data.segment.DefaultTimeCalculator
-import data.segment.TimeCalculator
+import data.timeCalculator.DefaultTimeCalculator
+import data.timeCalculator.TimeCalculator
 import org.junit.jupiter.api.Assertions
 import org.junit.jupiter.api.Test
 import java.util.*

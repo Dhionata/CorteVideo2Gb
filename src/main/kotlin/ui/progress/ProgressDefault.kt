@@ -1,6 +1,6 @@
 package ui.progress
 
-import data.segment.TimeCalculator
+import data.timeCalculator.TimeCalculator
 import java.awt.event.WindowAdapter
 import java.awt.event.WindowEvent
 import java.util.*
