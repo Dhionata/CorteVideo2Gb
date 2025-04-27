@@ -11,11 +11,11 @@ import data.command.CommandRunner
 import data.command.CommandRunnerDefault
 import data.fileUtilities.FileUtilities
 import data.fileUtilities.FileUtilitiesDefault
-import data.segment.DefaultTimeCalculator
-import data.segment.TimeCalculator
 import data.streams.FfprobeStreams
 import data.streams.MediainfoStreams
 import data.streams.Streams
+import data.timeCalculator.DefaultTimeCalculator
+import data.timeCalculator.TimeCalculator
 import dependencies.installer.ProgramInstaller
 import dependencies.installer.WingetProgramInstaller
 import dependencies.manager.DefaultDependencyManager
@@ -110,7 +110,7 @@ fun main() {
                 1 -> {
                     val audioStreamToFlac: AudioStreamToFlac = FfmpegAudioStreamToFlac(fileUtilities, commandRunner, streamsImplementations)
 
-                    val audioMerger: AudioMerger = FfprobeAudioMerger(streamsImplementations, audioStreamToFlac, userNotifier, commandRunner)
+                    val audioMerger: AudioMerger = FfprobeAudioMerger(streamsImplementations, audioStreamToFlac, userNotifier, commandRunner, fileUtilities)
 
                     val selectedFile1 = fileSelector.selectVideoFiles(ignoreSize = true)
                     val selectedFile2 = fileSelector.selectVideoFiles(ignoreSize = true)
@@ -208,8 +208,9 @@ fun main() {
 
                     if (selectedFiles.sumOf { it.length() } < File("/").freeSpace) {
                         val codecsProvider: CodecsProvider = FfmpegCodecsProvider()
+                        val bitrateCalculator: BitRateCalculator = FfprobeBitrateCalculator(commandRunner)
 
-                        val fileRecoder: FileRecoder = FfmpegFileRecoder(codecsProvider, userNotifier, streamsImplementations, commandRunner, fileUtilities)
+                        val fileRecoder: FileRecoder = FfmpegFileRecoder(codecsProvider, userNotifier, streamsImplementations, commandRunner, fileUtilities, bitrateCalculator)
 
                         try {
                             val expectedSize = userNotifier.expectedSize()
