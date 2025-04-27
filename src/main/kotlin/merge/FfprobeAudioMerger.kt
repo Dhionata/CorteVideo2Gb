@@ -3,7 +3,6 @@ package merge
 import audio.flac.AudioStreamToFlac
 import data.command.CommandRunner
 import data.fileUtilities.FileUtilities
-import data.fileUtilities.FileUtilitiesDefault
 import data.streams.Streams
 import data.streams.audio.AudioStream
 import data.streams.audio.SimplifiedAudioStream
@@ -16,6 +15,7 @@ class FfprobeAudioMerger(
     private val audioStreamToFlac: AudioStreamToFlac,
     private val userNotifier: UserNotifier,
     private val commandRunner: CommandRunner,
+    private val fileUtilities: FileUtilities,
 ) : AudioMerger {
     private val logger = Logger.getLogger(this.javaClass.name)
 
@@ -35,7 +35,7 @@ class FfprobeAudioMerger(
         )
 
         val uniqueInputFiles = (listOf(videoFile) + processedStreamsInfo.map { it.inputFile }).distinctBy { it.path }
-        val ffmpegCommand = buildFfmpegCommand(videoFile, uniqueInputFiles, processedStreamsInfo)
+        val ffmpegCommand = buildFfmpegCommand(videoFile, uniqueInputFiles, processedStreamsInfo, fileUtilities)
 
         commandRunner.runCommand(ffmpegCommand)
         logger.info("Merge command executed successfully.")
@@ -110,16 +110,20 @@ class FfprobeAudioMerger(
         videoFile: File,
         uniqueInputFiles: List<File>,
         processedStreamsInfo: List<ProcessedStreamInfo>,
-        fileUtilities: FileUtilities = FileUtilitiesDefault(),
+        fileUtilities: FileUtilities,
     ): Array<String> {
         val fileToIndexMap = uniqueInputFiles.withIndex().associate { (idx, file) -> file.path to idx }
 
         val command = mutableListOf("ffmpeg")
 
+        command.add("-hide_banner")
+
         uniqueInputFiles.forEach { file -> command.addAll(listOf("-i", file.path)) }
 
         val videoInputIndex = fileToIndexMap[videoFile.path] ?: 0
         command.addAll(listOf("-map", "${videoInputIndex}:v"))
+        command.addAll(listOf("-c:v", "copy"))
+        logger.info("Mapping video: -map ${videoInputIndex}:v:0? -c:v copy")
 
         processedStreamsInfo.forEachIndexed { outputAudioIndex, info ->
             val ffmpegInputIndex = fileToIndexMap[info.inputFile.path]
@@ -131,6 +135,7 @@ class FfprobeAudioMerger(
 
             val mapSpecifier = "$ffmpegInputIndex:${info.streamIndexInFile}"
             command.addAll(listOf("-map", mapSpecifier))
+            command.addAll(listOf("-c:a:$outputAudioIndex", "copy"))
             logger.info("Mapping audio track $outputAudioIndex: -map $mapSpecifier from ${info.inputFile.name}")
         }
 
@@ -140,11 +145,23 @@ class FfprobeAudioMerger(
             command.addAll(listOf("-map_metadata", "$index"))
         }
 
-        command.addAll(listOf("-c", "copy", "-strict", "-2"))
-
         val outputFile = fileUtilities.generateUniqueFileName(
-            File(videoFile.parentFile, "${videoFile.nameWithoutExtension} merged.mp4")
+            File(videoFile.parentFile, "${videoFile.nameWithoutExtension} merged.${videoFile.extension}")
         )
+
+        command.add("-map")
+        command.add("${videoInputIndex}:s?")
+
+        if (outputFile.extension.lowercase() == "mp4" || outputFile.extension.lowercase() == "mov" || outputFile.extension.lowercase() == "m4v") {
+            command.addAll(listOf("-c:s", "mov_text"))
+            logger.info("Mapping subtitles: -map ${videoInputIndex}:s? -c:s mov_text (for MP4 output)")
+        } else {
+            command.addAll(listOf("-c:s", "copy"))
+            logger.info("Mapping subtitles: -map ${videoInputIndex}:s? -c:s copy")
+        }
+
+        command.addAll(listOf("-strict", "-2"))
+
         command.add(outputFile.path)
 
         return command.toTypedArray()
