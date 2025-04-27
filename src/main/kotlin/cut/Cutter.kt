@@ -7,15 +7,15 @@ import java.io.File
  * into multiple smaller segments.
  *
  * The primary goal is often to break down large files that exceed a specific size limit
- * (e.g., 2GB) into manageable parts, ensuring each resulting segment is below that limit.
+ * (e.g., 2GB) into manageable parts, ensuring each resulting timeCalculator is below that limit.
  *
  * Implementations typically handle:
  * - Potentially converting the input file to a suitable format (like MP4) if necessary.
  * - Determining if the file actually needs splitting based on its size.
- * - Calculating appropriate segment durations, possibly based on bitrate.
- * - Executing the splitting process, often using external tools like FFmpeg's segment muxer.
- * - Potentially iterating and adjusting segment duration if initial cuts produce oversized segments.
- * - Placing the resulting segment files into a designated output directory.
+ * - Calculating appropriate timeCalculator durations, possibly based on bitrate.
+ * - Executing the splitting process, often using external tools like FFmpeg's timeCalculator muxer.
+ * - Potentially iterating and adjusting timeCalculator duration if initial cuts produce oversized segments.
+ * - Placing the resulting timeCalculator files into a designated output directory.
  *
  * @see FfmpegCutter An example implementation using FFmpeg.
  */

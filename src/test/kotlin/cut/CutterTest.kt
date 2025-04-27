@@ -9,11 +9,11 @@ import data.command.CommandRunner
 import data.command.CommandRunnerDefault
 import data.fileUtilities.FileUtilities
 import data.fileUtilities.FileUtilitiesDefault
-import data.segment.DefaultTimeCalculator
-import data.segment.TimeCalculator
 import data.streams.FfprobeStreams
 import data.streams.MediainfoStreams
 import data.streams.Streams
+import data.timeCalculator.DefaultTimeCalculator
+import data.timeCalculator.TimeCalculator
 import mp4.converter.ConverterMp4
 import mp4.converter.FfmpegConverterMp4
 import org.junit.jupiter.api.Assertions
