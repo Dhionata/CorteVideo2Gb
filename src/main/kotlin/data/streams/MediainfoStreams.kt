@@ -1,6 +1,6 @@
 package data.streams
 
-import data.segment.TimeCalculator
+import data.timeCalculator.TimeCalculator
 import java.io.File
 
 class MediainfoStreams(timeCalculator: TimeCalculator) : StreamsDefault(timeCalculator) {
