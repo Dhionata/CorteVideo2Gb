@@ -65,7 +65,7 @@ fun main() {
 
         val progress: Progress = ProgressDefault(timeCalculator, messages)
 
-        val commandRunner: CommandRunner = CommandRunnerDefault(streamsImplementations, progress)
+        val commandRunner: CommandRunner = CommandRunnerDefault(streamsImplementations, progress, timeCalculator)
 
         val dependencyManager: DependencyManager = DefaultDependencyManager(programChecker, programInstaller, userNotifier, messages)
 

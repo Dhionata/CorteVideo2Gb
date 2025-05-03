@@ -36,7 +36,7 @@ class ConverterMp4Test {
     private val streamsImplementations: Set<Streams> = setOf(
         FfprobeStreams(timeCalculator), MediainfoStreams(timeCalculator)
     )
-    private val commandRunner: CommandRunner = CommandRunnerDefault(streamsImplementations, progress)
+    private val commandRunner: CommandRunner = CommandRunnerDefault(streamsImplementations, progress, timeCalculator)
     private val audioStreamToFlac: AudioStreamToFlac = FfmpegAudioStreamToFlac(fileUtilities, commandRunner, streamsImplementations)
     private val userNotifier: UserNotifier = JOptionPaneUserNotifier(messages)
     private val videoFlacCombiner: VideoFlacCombiner = FfmpegVideoFlacCombiner(commandRunner, fileUtilities, codecsProvider, userNotifier, audioStreamToFlac)

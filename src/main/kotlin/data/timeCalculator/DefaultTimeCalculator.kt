@@ -1,5 +1,7 @@
 package data.timeCalculator
 
+import data.streams.Streams
+import java.io.File
 import java.util.logging.Logger
 import kotlin.math.pow
 
@@ -47,5 +49,22 @@ class DefaultTimeCalculator : TimeCalculator {
             logger.warning(e.message)
             0.0
         }
+    }
+
+    override fun totalDuration(command: Array<String>, streamsImplementations: Set<Streams>): Double {
+        val file: File? = if (command.any { File(it).exists() }) {
+            File(command.first { File(it).exists() })
+        } else {
+            null
+        }
+
+        val streamTime = if (file != null && file.isFile) {
+            streamsImplementations.firstNotNullOf { streamImplementation ->
+                streamImplementation.getVideoStreamDurationInSeconds(file).takeIf { it != 0.0 }
+            }
+        } else {
+            0.0
+        }
+        return streamTime
     }
 }

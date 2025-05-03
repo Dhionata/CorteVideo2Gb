@@ -1,5 +1,7 @@
 package data.timeCalculator
 
+import data.streams.Streams
+
 /**
  * Defines a contract for components that perform calculations related to time durations,
  * particularly in the context of media files and segmentation.
@@ -59,4 +61,6 @@ interface TimeCalculator {
      * @see DefaultTimeCalculator.extractDurationFromKeyToSeconds
      */
     fun extractDurationFromKeyToSeconds(durationKey: String): Double
+
+    fun totalDuration(command: Array<String>, streamsImplementations: Set<Streams>): Double
 }

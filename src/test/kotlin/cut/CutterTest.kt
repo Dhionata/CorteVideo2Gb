@@ -39,7 +39,7 @@ class CutterTest {
     )
     private val userNotifier: UserNotifier = JOptionPaneUserNotifier(messages)
     private val progress: Progress = ProgressDefault(timeCalculator, messages)
-    private val commandRunner: CommandRunner = CommandRunnerDefault(streamsImplementations, progress)
+    private val commandRunner: CommandRunner = CommandRunnerDefault(streamsImplementations, progress, timeCalculator)
     private val bitRateCalculator: BitRateCalculator = FfprobeBitrateCalculator(commandRunner)
     private val fileUtilities: FileUtilities = FileUtilitiesDefault()
     private val audioStreamToFlac: AudioStreamToFlac = FfmpegAudioStreamToFlac(fileUtilities, commandRunner, streamsImplementations)

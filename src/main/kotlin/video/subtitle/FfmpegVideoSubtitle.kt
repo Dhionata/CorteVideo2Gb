@@ -27,9 +27,18 @@ class FfmpegVideoSubtitle(
         val selectedCodec = userNotifier.codecSelection(availableCodecs)
 
         if (videoFile.parentFile != subtitleFile.parentFile && !File(videoFile.parentFile, subtitleFile.name).exists()) {
-            subtitleFile.copyTo(File(videoFile.parentFile, subtitleFile.name)).also {
+            logger.info("Copying ${subtitleFile.name} to ${videoFile.parentFile}")
+
+            val copy = subtitleFile.copyTo(File(videoFile.parentFile, subtitleFile.name)).also {
                 it.deleteOnExit()
                 logger.info("${subtitleFile.name} temporarily copied to video folder")
+            }
+
+            if (!copy.exists()) {
+                userNotifier.showWarning("Failed to copy ${subtitleFile.name} to video folder")
+                return
+            } else {
+                logger.info("${subtitleFile.name} copied successfully")
             }
         }
 
@@ -39,7 +48,7 @@ class FfmpegVideoSubtitle(
         command.add("-i")
         command.add(videoFile.path)
 
-        val subtitleFilter = if (subtitleFile.extension == "ass") "ass=${subtitleFile.name}" else "subtitles=${subtitleFile.name}"
+        val subtitleFilter = if (subtitleFile.extension == "ass") "ass='${subtitleFile.name}'" else "subtitles='${subtitleFile.name}'"
         command.add("-vf")
         command.add(subtitleFilter)
 
@@ -97,6 +106,6 @@ class FfmpegVideoSubtitle(
         command.add("0")
         command.add(outputFile.path)
 
-        commandRunner.runCommand(command.toTypedArray())
+        commandRunner.runCommand(command.toTypedArray(), videoFile.parentFile)
     }
 }
