@@ -1,28 +1,31 @@
 package data.timeCalculator
 
+import data.streams.Streams
+
 /**
  * Defines a contract for components that perform calculations related to time durations,
  * particularly in the context of media files and segmentation.
  *
  * Implementations typically handle:
- * - Calculating appropriate timeCalculator durations based on bitrate and target size.
+ * - Calculating appropriate segment durations based on bitrate and target size.
  * - Parsing standard time string formats (e.g., HH:MM:SS) into seconds.
  * - Extracting duration information from potentially complex strings (like command output or metadata).
+ * - Determining the total duration of media files using various stream analysis methods.
  *
  * @see DefaultTimeCalculator An example implementation providing these time calculation utilities.
  */
 interface TimeCalculator {
 
     /**
-     * Calculates the recommended duration (in seconds) for a media timeCalculator
+     * Calculates the recommended duration (in seconds) for a media segment
      * based on the provided bitrate, aiming for a predefined target file size.
      *
      * Implementations like [DefaultTimeCalculator] often use a fixed target size
-     * (e.g., slightly less than 2GB) to determine how long each timeCalculator should be
+     * (e.g., slightly less than 2GB) to determine how long each segment should be
      * to stay under that limit, given the `bitrate`.
      *
      * @param bitrate The bitrate of the media file, typically in bits per second (bps).
-     * @return The calculated timeCalculator duration in seconds as a [Double].
+     * @return The calculated segment duration in seconds as a [Double].
      * @see DefaultTimeCalculator.calculateSegmentTime
      */
     fun calculateSegmentTime(bitrate: Double): Double
@@ -31,10 +34,10 @@ interface TimeCalculator {
      * Parses a time string representation into a total number of seconds.
      *
      * Implementations like [DefaultTimeCalculator] typically expect a format like
-     * "HH:MM:SS" (hours:minutes:seconds) and convert it into a single [Double]
-     * value representing the total duration in seconds.
+     * "HH:MM:SS" or "HH:MM:SS.ms" (hours:minutes:seconds.milliseconds) and convert it
+     * into a single [Double] value representing the total duration in seconds.
      *
-     * @param timeString The time string to parse (e.g., "01:23:45").
+     * @param timeString The time string to parse (e.g., "01:23:45" or "00:05:10.345").
      * @return The total duration in seconds as a [Double].
      * @throws RuntimeException Implementations may throw an exception (like [RuntimeException]
      *                          in [DefaultTimeCalculator]) if the `timeString` does not match
@@ -59,4 +62,26 @@ interface TimeCalculator {
      * @see DefaultTimeCalculator.extractDurationFromKeyToSeconds
      */
     fun extractDurationFromKeyToSeconds(durationKey: String): Double
+
+    /**
+     * Determines the total duration (in seconds) of a media file referenced within a command string array.
+     *
+     * Implementations like [DefaultTimeCalculator] typically search the `command` array for a string
+     * that represents a valid, existing file path. If a file is found, they then iterate through the
+     * provided `streamsImplementations` (different strategies for reading media metadata, e.g., using ffprobe).
+     * The method attempts to extract the video duration using each `Streams` implementation until one
+     * successfully returns a non-zero duration.
+     *
+     * @param command An array of strings, expected to contain the path to the media file among its elements
+     *                (e.g., derived from command-line arguments passed to an application).
+     * @param streamsImplementations A set of [Streams] implementations, each providing a potential method
+     *                               to extract media duration information from a file. The first implementation
+     *                               that returns a valid (non-zero) duration will be used.
+     * @return The total duration of the media file in seconds as a [Double]. Returns 0.0 if no valid file path
+     *         is found within the `command` array, if the found path doesn't point to a file, or if none of
+     *         the provided `streamsImplementations` can successfully determine the duration.
+     * @see DefaultTimeCalculator.totalDuration
+     * @see Streams.getVideoStreamDurationInSeconds
+     */
+    fun totalDuration(command: Array<String>, streamsImplementations: Set<Streams>): Double
 }

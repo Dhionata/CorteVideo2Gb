@@ -74,7 +74,7 @@ class FfmpegAudioStreamToFlac(
 
     override fun mapToAudioStream(
         inputFile: File,
-        ffmpegCommand: MutableList<String>,
+        commandList: MutableList<String>,
     ): List<AudioStream> {
         val audioStreams = streamsImplementations.firstNotNullOf { it.getAudioStreams(inputFile) }
         val unsupportedAudioStreams = streamsImplementations.firstNotNullOf { it.getUnsupportedAudioStreams(inputFile) }
@@ -93,8 +93,8 @@ class FfmpegAudioStreamToFlac(
             } else {
                 "0:$streamIndex"
             }
-            ffmpegCommand.add("-map")
-            ffmpegCommand.add(inputSpecifier)
+            commandList.add("-map")
+            commandList.add(inputSpecifier)
         }
         return audioStreams
     }

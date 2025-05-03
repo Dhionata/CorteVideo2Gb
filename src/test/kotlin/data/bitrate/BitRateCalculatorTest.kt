@@ -25,7 +25,7 @@ class BitRateCalculatorTest {
     private val streamsImplementations: Set<Streams> = setOf(
         FfprobeStreams(timeCalculator), MediainfoStreams(timeCalculator)
     )
-    private val commandRunner: CommandRunner = CommandRunnerDefault(streamsImplementations, progress)
+    private val commandRunner: CommandRunner = CommandRunnerDefault(streamsImplementations, progress, timeCalculator)
 
     private val bitRateCalculator: BitRateCalculator = FfprobeBitrateCalculator(commandRunner)
 
