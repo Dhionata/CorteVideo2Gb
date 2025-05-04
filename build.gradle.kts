@@ -1,6 +1,3 @@
-import jdk.tools.jlink.resources.plugins
-import org.gradle.api.file.DuplicatesStrategy
-
 plugins {
     kotlin("jvm") version "+"
 }
