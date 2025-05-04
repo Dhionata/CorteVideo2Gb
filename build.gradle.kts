@@ -1,9 +1,12 @@
+import jdk.tools.jlink.resources.plugins
+import org.gradle.api.file.DuplicatesStrategy
+
 plugins {
     kotlin("jvm") version "+"
 }
 
 group = "br.com.dhionata"
-version = "1.5.2.1"
+version = "1.5.3"
 
 repositories {
     mavenCentral()
