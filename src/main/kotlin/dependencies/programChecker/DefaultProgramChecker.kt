@@ -8,7 +8,7 @@ class DefaultProgramChecker : ProgramChecker {
 
     override fun isProgramInstalled(programName: String, version: String, commandRunner: CommandRunner): Boolean {
         return try {
-            val command = arrayOf<String>(programName, version)
+            val command = arrayOf(programName, version)
             val pair = commandRunner.runCommand(command)
             pair.first == 0
         } catch (e: Exception) {
