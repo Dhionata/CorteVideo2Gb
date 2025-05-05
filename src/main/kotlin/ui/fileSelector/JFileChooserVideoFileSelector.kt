@@ -66,7 +66,7 @@ class JFileChooserVideoFileSelector(
         if (files.size < 2) {
             files.forEach { file ->
                 logger.info("Selected file: ${file.path} is ${file.length()} in size")
-                if (file.length() <= 2_000_000_000 && file.extension == "mp4" && ignoreSize == false) {
+                if (file.length() <= 2_000_000_000 && file.extension == "mp4" && !ignoreSize) {
                     if (userNotifier.smallFile() == 0) {
                         return selectVideoFiles()
                     } else {
