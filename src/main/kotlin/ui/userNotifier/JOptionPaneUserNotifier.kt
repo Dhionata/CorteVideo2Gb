@@ -148,6 +148,7 @@ class JOptionPaneUserNotifier(private val messages: ResourceBundle) : UserNotifi
             messages.getString("reencodar"),
             ".any -> .mp4",
             messages.getString("calcular_qualidade"),
+            messages.getString("converter_para_mp4"),
         )
         return showOptionDialog(options = options)
     }

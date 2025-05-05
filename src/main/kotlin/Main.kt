@@ -137,7 +137,7 @@ fun main() {
                     val join: Join = FfmpegJoin(commandRunner, fileUtilities)
 
                     try {
-                        val selectedFiles = fileSelector.selectVideoFiles(true, true)
+                        val selectedFiles = fileSelector.selectVideoFiles(many = true, ignoreSize = true)
 
                         if (selectedFiles.size < 2) throw IllegalArgumentException(messages.getString("selecione_mais_de_dois_arquivos_para_unir"))
 
@@ -155,7 +155,7 @@ fun main() {
                 }
 
                 3 -> {
-                    val selectedFiles = fileSelector.selectVideoFiles(true, true)
+                    val selectedFiles = fileSelector.selectVideoFiles(many = true, ignoreSize = true)
 
                     val file2 = if (selectedFiles.size < 2) {
                         fileSelector.selectVideoFiles(ignoreSize = true).first()
@@ -163,7 +163,7 @@ fun main() {
                         selectedFiles[1]
                     }
 
-                    val listOfLegendsExtensions = listOf<String>("srt", "ass")
+                    val listOfLegendsExtensions = listOf("srt", "ass")
                     val videoFile = if (selectedFiles.first().extension.lowercase() !in listOfLegendsExtensions) selectedFiles.first() else file2
                     val subtitleFile = if (file2.extension.lowercase() in listOfLegendsExtensions) file2 else selectedFiles.first()
 
@@ -244,7 +244,7 @@ fun main() {
                     try {
                         var videoFiles: List<File>
                         do {
-                            videoFiles = fileSelector.selectVideoFiles(true, true)
+                            videoFiles = fileSelector.selectVideoFiles(many = true, ignoreSize = true)
                             if (videoFiles.size != 2) {
                                 userNotifier.showWarning("${messages.getString("selecione_2_arquivos")}")
                             }
@@ -256,6 +256,25 @@ fun main() {
                         userNotifier.showInfo(qualityResult)
                     } catch (e: Exception) {
                         userNotifier.showError("${messages.getString("erro_quality_calculator")}\n${e.message}")
+                    }
+                }
+
+                8 -> {
+                    try {
+                        val videoFiles: List<File> = fileSelector.selectVideoFiles(many = true, ignoreSize = true)
+
+                        val audioStreamToFlac: AudioStreamToFlac = FfmpegAudioStreamToFlac(fileUtilities, commandRunner, streamsImplementations)
+                        val codecsProvider: CodecsProvider = FfmpegCodecsProvider()
+                        val videoFlacCombiner: VideoFlacCombiner = FfmpegVideoFlacCombiner(commandRunner, fileUtilities, codecsProvider, userNotifier, audioStreamToFlac)
+                        val converterMp4: ConverterMp4 = FfmpegConverterMp4(commandRunner, audioStreamToFlac, videoFlacCombiner, fileUtilities, streamsImplementations)
+
+                        videoFiles.forEach {
+                            converterMp4.convertToMp4(it)
+                        }
+
+                        userNotifier.showInfo(messages.getString("converter_concluido"))
+                    } catch (e: Exception) {
+                        userNotifier.showError("${messages.getString("erro_converter")}\n${e.message}")
                     }
                 }
 
