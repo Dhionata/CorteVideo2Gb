@@ -27,7 +27,7 @@ class SimplifiedAudioStream(
     }
 
     companion object {
-        private val logger: Logger = Logger.getLogger(this.javaClass.name)
+        private val logger: Logger = Logger.getLogger(this::class.java.name)
 
         /**
          * Creates a list of AudioStream instances from a file.

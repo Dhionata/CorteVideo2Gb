@@ -80,8 +80,8 @@ interface UserNotifier {
      * in a dialog, possibly in multiple steps if two files are involved.
      * User selections should be logged. Cancellation might terminate the application.
      *
-     * @param audioStream1 A list of [AudioStream] objects available in `file1`.
-     * @param audioStream2 A list of [AudioStream] objects available in `file2`.
+     * @param audioStreams1 A list of [AudioStream] objects available in `file1`.
+     * @param audioStreams2 A list of [AudioStream] objects available in `file2`.
      *                    *(Note: Parameter name might ideally be `audioStream2`)*.
      * @param file1 The first source [File].
      * @param file2 The second source [File].
@@ -91,8 +91,8 @@ interface UserNotifier {
      * @see AudioStream
      */
     fun selectAudioStreams(
-        audioStream1: List<AudioStream>,
-        audioStream2: List<AudioStream>,
+        audioStreams1: List<AudioStream>,
+        audioStreams2: List<AudioStream>,
         file1: File,
         file2: File,
     ): List<Pair<File, AudioStream>>
