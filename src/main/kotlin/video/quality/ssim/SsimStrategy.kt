@@ -4,7 +4,7 @@ import video.quality.ComparisonStrategy
 import java.io.File
 
 class SsimStrategy : ComparisonStrategy {
-    override val displayName: String = "ssim"
+    override val displayName: String = "SSIM (CPU)"
 
     override fun buildFfmpegFilterArgs(originalVideo: File, distortedVideo: File): List<String> {
         return listOf(

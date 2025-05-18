@@ -7,7 +7,7 @@ class VmafCpuStrategy : ComparisonStrategy {
     override val displayName: String = "VMAF (CPU)"
 
     override fun buildFfmpegFilterArgs(originalVideo: File, distortedVideo: File): List<String> {
-        val filterConfig = "libvmaf=n_threads=${Runtime.getRuntime().availableProcessors()}:log_path=log_vmaf_cpu.json"
+        val filterConfig = "libvmaf=n_threads=${Runtime.getRuntime().availableProcessors()}"
         return listOf(
             "-i", distortedVideo.path,
             "-i", originalVideo.path,

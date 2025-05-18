@@ -242,16 +242,15 @@ fun main() {
 
                 7 -> {
                     try {
-                        var videoFiles: List<File>
+                        var originalVideo: File
+                        var distortedVideo: File
                         do {
-                            videoFiles = fileSelector.selectVideoFiles(many = true, ignoreSize = true)
-                            if (videoFiles.size != 2) {
-                                userNotifier.showWarning("${messages.getString("selecione_2_arquivos")}")
-                            }
-                        } while (videoFiles.size != 2)
+                            originalVideo = fileSelector.selectVideoFiles(ignoreSize = true).first()
+                            distortedVideo = fileSelector.selectVideoFiles(ignoreSize = true).first()
+                        } while (originalVideo.length() == 0L || distortedVideo.length() == 0L)
 
                         val qualityCalculator: QualityCalculator = QualityCalculatorDefault(commandRunner, userNotifier)
-                        val qualityResult = qualityCalculator.calculateComparison(videoFiles)
+                        val qualityResult = qualityCalculator.calculateComparison(originalVideo, distortedVideo)
 
                         userNotifier.showInfo(qualityResult)
                     } catch (e: Exception) {

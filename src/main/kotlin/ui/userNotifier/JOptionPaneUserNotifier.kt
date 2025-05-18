@@ -1,6 +1,7 @@
 package ui.userNotifier
 
 import audio.adjust.AudioAdjustmentData
+import data.Message
 import data.streams.audio.AudioStream
 import java.awt.BorderLayout
 import java.awt.Component
@@ -28,7 +29,7 @@ import javax.swing.UIManager
 import javax.swing.border.EmptyBorder
 import kotlin.system.exitProcess
 
-class JOptionPaneUserNotifier(private val messages: ResourceBundle) : UserNotifier {
+class JOptionPaneUserNotifier(private val messages: ResourceBundle = Message().messages) : UserNotifier {
     private val logger = Logger.getLogger(this.javaClass.name)
 
     init {

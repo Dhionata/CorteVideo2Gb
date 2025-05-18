@@ -4,7 +4,7 @@ import video.quality.ComparisonStrategy
 import java.io.File
 
 class PsnrStrategy : ComparisonStrategy {
-    override val displayName: String = "psnr"
+    override val displayName: String = "PSNR (CPU)"
 
     override fun buildFfmpegFilterArgs(originalVideo: File, distortedVideo: File): List<String> {
         return listOf(

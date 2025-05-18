@@ -2,57 +2,85 @@ package video.quality
 
 import data.command.CommandRunner
 import ui.userNotifier.UserNotifier
+import video.quality.psnr.PsnrGpuStrategy
+import video.quality.psnr.PsnrStrategy
+import video.quality.ssim.SsimGpuStrategy
+import video.quality.ssim.SsimStrategy
+import video.quality.vmaf.VmafCpuStrategy
+import video.quality.vmaf.VmafGpuStrategy
 import java.io.File
 
 /**
  * Defines a contract for components responsible for calculating a video quality
- * comparison metric between two video files. Typically, this involves comparing
- * an original/reference video against a processed/distorted version.
+ * comparison metric between two video files. This typically involves comparing
+ * an original (reference) video against a processed (distorted) version.
  *
- * Implementations are expected to handle the following logical steps, potentially
- * involving user interaction or external tools:
- * 1.  Receive exactly two video files for comparison.
- * 2.  Determine which file serves as the reference (e.g., based on file size, metadata, or user input).
- *     *Example:* [QualityCalculatorDefault] uses file size, assuming the larger file is the reference.
- * 3.  Allow selection of a comparison algorithm (e.g., VMAF, PSNR, SSIM).
- *     *Example:* [QualityCalculatorDefault] uses a [UserNotifier] to prompt the user for this selection.
- * 4.  Execute an external tool (commonly FFmpeg) with the appropriate filter
- *     (e.g., `libvmaf`, `ssim`, `psnr`) to perform the calculation.
- *     *Example:* [QualityCalculatorDefault] uses a [CommandRunner] to execute FFmpeg.
- * 5.  Parse the output of the external tool to extract the specific line containing the
- *     calculated quality score(s).
+ * Implementations, such as [QualityCalculatorDefault], are expected to:
+ * 1.  Operate on two video files: an original (reference) and a distorted version.
+ *     The `calculateComparison` method in this interface explicitly accepts these
+ *     as `originalVideo` and `distortedVideo` parameters.
+ * 2.  Select a comparison algorithm (e.g., VMAF, PSNR, SSIM). This selection
+ *     can be based on a provided strategy, user input, or a default.
+ *     [QualityCalculatorDefault], for instance, uses the `comparisonStrategy` passed to its
+ *     `calculateComparison` method. If this parameter is `null`, it prompts the user
+ *     (via [UserNotifier]) to choose from its `availableStrategies` (which, by default,
+ *     include VMAF CPU/GPU, SSIM CPU/GPU, and PSNR CPU/GPU variants).
+ * 3.  Construct and execute a command for an external tool (commonly FFmpeg)
+ *     using the selected algorithm's specific filters (e.g., `libvmaf`, `ssim`, `psnr`).
+ *     [QualityCalculatorDefault] uses a [CommandRunner] to build and execute these FFmpeg commands.
+ * 4.  Parse the output from the external tool to extract the relevant quality score(s).
+ *     [QualityCalculatorDefault] relies on the chosen [ComparisonStrategy] to parse the result.
  *
- * @see QualityCalculatorDefault An example implementation using [UserNotifier] for method selection
- *                              and [CommandRunner] to execute FFmpeg. It determines the reference
- *                              video based on file size.
+ * @see QualityCalculatorDefault A default implementation that:
+ *                              - Accepts `originalVideo` and `distortedVideo` directly in its `calculateComparison` method.
+ *                              - For strategy selection:
+ *                                  - Uses a `ComparisonStrategy` if one is explicitly passed to its `calculateComparison` method.
+ *                                  - If no strategy is passed (`null`), it prompts the user to select from its `availableStrategies`
+ *                                    (VMAF CPU/GPU, SSIM CPU/GPU, PSNR CPU/GPU variants by default) via a [UserNotifier].
+ *                              - Employs a [CommandRunner] for executing FFmpeg commands.
+ *                              - Relies on the chosen `ComparisonStrategy` for parsing FFmpeg's output.
  */
 interface QualityCalculator {
+    val availableStrategies: List<ComparisonStrategy>
+        get() = listOf(
+            VmafCpuStrategy(), VmafGpuStrategy(), SsimStrategy(), SsimGpuStrategy(), PsnrStrategy(), PsnrGpuStrategy()
+        )
 
     /**
-     * Calculates a quality comparison metric between two provided video files.
+     * Calculates a quality comparison metric between a given original (reference) video and a distorted video.
      *
-     * This method orchestrates the comparison process based on the implementation's strategy:
-     * - It takes exactly two video files as input.
-     * - It determines the reference and distorted videos (e.g., [QualityCalculatorDefault] uses file size).
-     * - It selects a comparison method (e.g., [QualityCalculatorDefault] prompts the user via [UserNotifier]).
-     * - It executes the comparison using an underlying tool (e.g., [QualityCalculatorDefault] uses FFmpeg via [CommandRunner]).
-     * - It parses the tool's output and returns the single line containing the relevant quality score(s).
+     * This method orchestrates the comparison process. Based on [QualityCalculatorDefault]'s approach,
+     * this typically involves:
+     * - Determining the [ComparisonStrategy] to use:
+     *   [QualityCalculatorDefault] will use the `comparisonStrategy` parameter if it's provided (not `null`).
+     *   If `comparisonStrategy` is `null`, [QualityCalculatorDefault] then prompts the user (via [UserNotifier])
+     *   to select from its `availableStrategies` (defaulting to VMAF CPU/GPU, SSIM CPU/GPU, PSNR CPU/GPU variants).
+     * - Building and executing an FFmpeg command (via [CommandRunner] in [QualityCalculatorDefault])
+     *   based on the chosen strategy, the `originalVideo`, and the `distortedVideo`.
+     * - Parsing the command's output using the chosen strategy's parsing logic to extract the quality metric.
      *
-     * @param videoFiles A [List] containing exactly two [File] objects: the reference video
-     *                   and the distorted video to compare against it. The implementation
-     *                   is responsible for identifying which is which if necessary (e.g.,
-     *                   [QualityCalculatorDefault] assumes the larger one is the reference).
+     * @param originalVideo The reference [File] object for the original video.
+     * @param distortedVideo The [File] object for the distorted video to be compared against the original.
+     * @param comparisonStrategy An optional [ComparisonStrategy] to be used for the calculation.
+     *                           If a strategy is provided (not `null`), [QualityCalculatorDefault] will use it.
+     *                           If `null`, [QualityCalculatorDefault] will prompt the user to select a strategy
+     *                           from its `availableStrategies` (e.g., VMAF CPU/GPU, SSIM CPU/GPU,
+     *                           PSNR CPU/GPU by default) using a [UserNotifier].
      * @return A single [String] line extracted from the comparison tool's output (e.g., FFmpeg's stderr)
-     *         that contains the calculated quality metric. Examples:
+     *         containing the calculated quality metric. If parsing fails, [QualityCalculatorDefault]
+     *         returns a message like `"Could not parse comparison result for [Strategy Name] from FFmpeg output."`.
+     *         Examples of successful output:
      *         - `"[Parsed_ssim_0 @ ...] SSIM Y:0.98... U:0.99... V:0.99... All:0.98..."`
      *         - `"[Parsed_psnr_0 @ ...] PSNR y:45. PSNR u:48. PSNR v:49. average:46...."`
      *         - `"[Parsed_libvmaf_0 @ ...] VMAF score: 95.123456"`
-     * @throws IllegalArgumentException Implementations like [QualityCalculatorDefault] will throw
-     *                                  this if `videoFiles` does not contain exactly two files.
-     * @throws Exception May throw other exceptions if the underlying command execution fails
+     * @throws Exception May throw exceptions related to command execution failures
      *                   (e.g., FFmpeg command not found, invalid video file format,
-     *                   filter configuration errors, issues during parsing).
-     * @see QualityCalculatorDefault.calculateComparison
+     *                   filter configuration errors), issues during strategy selection (e.g., if user interaction fails),
+     *                   or problems during the parsing of the tool's output if the strategy's parser encounters an unrecoverable error.
+     * @see QualityCalculatorDefault.calculateComparison for a specific implementation which
+     *      takes `originalVideo` and `distortedVideo` directly, uses a provided `ComparisonStrategy`
+     *      or prompts the user for one if `null` (using [UserNotifier] and `availableStrategies`),
+     *      and utilizes FFmpeg (via [CommandRunner]) for the comparison.
      */
-    fun calculateComparison(videoFiles: List<File>): String
+    fun calculateComparison(originalVideo: File, distortedVideo: File, comparisonStrategy: ComparisonStrategy? = null): String
 }
