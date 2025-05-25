@@ -17,13 +17,18 @@ class FfmpegCutter(
 ) : Cutter {
     private val logger = Logger.getLogger(this.javaClass.name)
 
+    companion object AppConstants {
+        const val MAX_FILE_SIZE_BYTES: Long = 2_000_000_000L
+        const val CUT_RETRY_SEGMENT_TIME_FACTOR: Double = 0.9
+    }
+
     override fun cut(
         selectedFile: File,
     ) {
         val mp4File = converterMp4.convertToMp4(selectedFile)
         logger.info("output .mp4 file: $mp4File")
 
-        if (mp4File.length() < 2_000_000_000L) {
+        if (mp4File.length() < MAX_FILE_SIZE_BYTES) {
             logger.info("${mp4File.name} < 2GB")
             return
         }
@@ -83,14 +88,14 @@ class FfmpegCutter(
             if (areAllSegmentsBelowLimit(outputDir)) {
                 break
             } else {
-                segmentTime = segmentTime * 0.9
+                segmentTime = segmentTime * CUT_RETRY_SEGMENT_TIME_FACTOR
                 fileUtilities.clearDirectory(outputDir)
                 logger.info("Decreased segmentTimeSeconds to $segmentTime")
             }
         }
     }
 
-    private fun areAllSegmentsBelowLimit(outputDir: File, sizeLimit: Long = 2_000_000_000L): Boolean {
+    private fun areAllSegmentsBelowLimit(outputDir: File, sizeLimit: Long = MAX_FILE_SIZE_BYTES): Boolean {
         val segmentFiles = outputDir.listFiles()?.filter { it.isFile } ?: emptyList()
 
         return segmentFiles.all { it.length() < sizeLimit }
