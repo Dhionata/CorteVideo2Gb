@@ -62,5 +62,5 @@ interface FileRecoder {
      * @see FfmpegFileRecoder.recodeFile Where the specific FFmpeg command logic,
      *                                   bitrate calculation, and audio handling reside.
      */
-    fun recodeFile(inputFile: File, desiredSizeInGB: Double?): File
+    fun recodeFile(inputFile: File, desiredSizeInGB: Double? = null): File
 }

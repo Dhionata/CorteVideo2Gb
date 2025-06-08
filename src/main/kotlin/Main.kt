@@ -208,9 +208,9 @@ fun main() {
 
                     if (selectedFiles.sumOf { it.length() } < File("/").freeSpace) {
                         val codecsProvider: CodecsProvider = FfmpegCodecsProvider()
-                        val bitrateCalculator: BitRateCalculator = FfprobeBitrateCalculator(commandRunner)
+                        val bitRateCalculator: BitRateCalculator = FfprobeBitrateCalculator(commandRunner)
 
-                        val fileRecoder: FileRecoder = FfmpegFileRecoder(codecsProvider, userNotifier, streamsImplementations, commandRunner, fileUtilities, bitrateCalculator)
+                        val fileRecoder: FileRecoder = FfmpegFileRecoder(codecsProvider, userNotifier, streamsImplementations, commandRunner, fileUtilities, bitRateCalculator)
 
                         try {
                             val expectedSize = userNotifier.expectedSize()

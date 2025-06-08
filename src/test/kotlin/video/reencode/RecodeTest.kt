@@ -13,6 +13,7 @@ import data.streams.Streams
 import data.timeCalculator.DefaultTimeCalculator
 import data.timeCalculator.TimeCalculator
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertDoesNotThrow
 import ui.progress.Progress
 import ui.progress.ProgressDefault
 import ui.userNotifier.JOptionPaneUserNotifier
@@ -41,6 +42,8 @@ class RecodeTest {
 
     @Test
     fun testRecode() {
-
+        assertDoesNotThrow {
+            fileRecoder.recodeFile(originalVideoFile)
+        }
     }
 }
