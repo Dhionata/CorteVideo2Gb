@@ -26,13 +26,13 @@ import java.util.*
 class RecodeTest {
 
     private val messages: ResourceBundle = Message().messages
-    private val codecsProvider: CodecsProvider = FfmpegCodecsProvider()
     private val userNotifier: UserNotifier = JOptionPaneUserNotifier(messages)
     private val timeCalculator: TimeCalculator = DefaultTimeCalculator()
     private val progress: Progress = ProgressDefault(timeCalculator, messages)
 
     private val streamsImplementations: Set<Streams> = setOf(FfprobeStreams(timeCalculator), MediainfoStreams(timeCalculator))
     private val commandRunner: CommandRunner = CommandRunnerDefault(streamsImplementations, progress, timeCalculator)
+    private val codecsProvider: CodecsProvider = FfmpegCodecsProvider(commandRunner)
     private val fileUtilities: FileUtilities = FileUtilitiesDefault()
     private val bitRateCalculator: BitRateCalculator = FfprobeBitrateCalculator(commandRunner)
 

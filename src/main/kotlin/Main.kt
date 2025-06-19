@@ -80,7 +80,7 @@ fun main() {
 
             when (option) {
                 0 -> {
-                    val codecsProvider: CodecsProvider = FfmpegCodecsProvider()
+                    val codecsProvider: CodecsProvider = FfmpegCodecsProvider(commandRunner)
 
                     val bitRateCalculator: BitRateCalculator = FfprobeBitrateCalculator(commandRunner)
                     val audioStreamToFlac: AudioStreamToFlac = FfmpegAudioStreamToFlac(fileUtilities, commandRunner, streamsImplementations)
@@ -170,7 +170,7 @@ fun main() {
                     val requiredSpace = videoFile.length() + subtitleFile.length()
 
                     if (requiredSpace < File("/").freeSpace) {
-                        val codecsProvider: CodecsProvider = FfmpegCodecsProvider()
+                        val codecsProvider: CodecsProvider = FfmpegCodecsProvider(commandRunner)
                         val videoSubtitle: VideoSubtitle = FfmpegVideoSubtitle(commandRunner, fileUtilities, codecsProvider, userNotifier, streamsImplementations)
 
                         try {
@@ -207,7 +207,7 @@ fun main() {
                     val selectedFiles = fileSelector.selectVideoFiles(ignoreSize = true)
 
                     if (selectedFiles.sumOf { it.length() } < File("/").freeSpace) {
-                        val codecsProvider: CodecsProvider = FfmpegCodecsProvider()
+                        val codecsProvider: CodecsProvider = FfmpegCodecsProvider(commandRunner)
                         val bitRateCalculator: BitRateCalculator = FfprobeBitrateCalculator(commandRunner)
 
                         val fileRecoder: FileRecoder = FfmpegFileRecoder(codecsProvider, userNotifier, streamsImplementations, commandRunner, fileUtilities, bitRateCalculator)
@@ -263,7 +263,7 @@ fun main() {
                         val videoFiles: List<File> = fileSelector.selectVideoFiles(many = true, ignoreSize = true)
 
                         val audioStreamToFlac: AudioStreamToFlac = FfmpegAudioStreamToFlac(fileUtilities, commandRunner, streamsImplementations)
-                        val codecsProvider: CodecsProvider = FfmpegCodecsProvider()
+                        val codecsProvider: CodecsProvider = FfmpegCodecsProvider(commandRunner)
                         val videoFlacCombiner: VideoFlacCombiner = FfmpegVideoFlacCombiner(commandRunner, fileUtilities, codecsProvider, userNotifier, audioStreamToFlac)
                         val converterMp4: ConverterMp4 = FfmpegConverterMp4(commandRunner, audioStreamToFlac, videoFlacCombiner, fileUtilities, streamsImplementations)
 

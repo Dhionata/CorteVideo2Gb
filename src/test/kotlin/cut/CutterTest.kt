@@ -43,7 +43,7 @@ class CutterTest {
     private val bitRateCalculator: BitRateCalculator = FfprobeBitrateCalculator(commandRunner)
     private val fileUtilities: FileUtilities = FileUtilitiesDefault()
     private val audioStreamToFlac: AudioStreamToFlac = FfmpegAudioStreamToFlac(fileUtilities, commandRunner, streamsImplementations)
-    private val codecsProvider: CodecsProvider = FfmpegCodecsProvider()
+    private val codecsProvider: CodecsProvider = FfmpegCodecsProvider(commandRunner)
     private val videoFlacCombiner: VideoFlacCombiner = FfmpegVideoFlacCombiner(commandRunner, fileUtilities, codecsProvider, userNotifier, audioStreamToFlac)
     private val converterMp4: ConverterMp4 = FfmpegConverterMp4(commandRunner, audioStreamToFlac, videoFlacCombiner, fileUtilities, streamsImplementations)
     private val ffmpegCutter: Cutter = FfmpegCutter(bitRateCalculator, timeCalculator, converterMp4, commandRunner, fileUtilities)
