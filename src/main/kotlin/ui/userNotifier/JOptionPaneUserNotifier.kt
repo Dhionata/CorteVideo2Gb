@@ -33,25 +33,31 @@ class JOptionPaneUserNotifier(private val messages: ResourceBundle = Message().m
     private val logger = Logger.getLogger(this.javaClass.name)
 
     init {
-        UIManager.setLookAndFeel(UIManager.getSystemLookAndFeelClassName())
+        try {
+            UIManager.setLookAndFeel(UIManager.getSystemLookAndFeelClassName())
+            logger.info("System Look and Feel set successfully.")
+        } catch (e: Exception) {
+            logger.severe("Failed to set System Look and Feel: ${e.message}")
+        }
     }
 
     override fun showError(message: String) {
+        logger.severe("Showing error dialog: \"$message\"")
         JOptionPane.showMessageDialog(null, message, messages.getString("erro"), JOptionPane.ERROR_MESSAGE)
-        logger.severe(message)
     }
 
     override fun showWarning(message: String) {
+        logger.warning("Showing warning dialog: \"$message\"")
         JOptionPane.showMessageDialog(null, message, messages.getString("atencao"), JOptionPane.WARNING_MESSAGE)
-        logger.warning(message)
     }
 
     override fun showInfo(message: String) {
+        logger.info("Showing info dialog: \"$message\"")
         JOptionPane.showMessageDialog(null, message, messages.getString("informacao"), JOptionPane.INFORMATION_MESSAGE)
-        logger.info(message)
     }
 
     override fun again(): Boolean {
+        logger.info("Asking user 'Do you want to do another operation?'")
         val option = JOptionPane.showConfirmDialog(
             null,
             messages.getString("executar_novamente"),
@@ -59,12 +65,13 @@ class JOptionPaneUserNotifier(private val messages: ResourceBundle = Message().m
             JOptionPane.YES_NO_OPTION,
             JOptionPane.QUESTION_MESSAGE,
         )
-        logger.info("Option: ${if (option == 0) "true" else if (option == 1) "false" else "X"}")
-
-        return option == 0
+        val result = option == JOptionPane.YES_OPTION
+        logger.info("User chose to run again: $result (raw option: $option)")
+        return result
     }
 
     private fun showOptionDialog(message: String? = "", options: Array<String>): Int {
+        logger.info("Showing option dialog with message: '$message' and options: ${options.joinToString()}")
         val ownerFrame = JFrame().apply {
             defaultCloseOperation = JFrame.DISPOSE_ON_CLOSE
             setSize(0, 0)
@@ -93,13 +100,13 @@ class JOptionPaneUserNotifier(private val messages: ResourceBundle = Message().m
         }
 
         val buttons = options.mapIndexed { index, optionText ->
-            val button = JButton(optionText)
-            button.alignmentX = Component.CENTER_ALIGNMENT
-            button.addActionListener {
-                selectedOptionIndex = index
-                dialog.dispose()
+            JButton(optionText).apply {
+                alignmentX = Component.CENTER_ALIGNMENT
+                addActionListener {
+                    selectedOptionIndex = index
+                    dialog.dispose()
+                }
             }
-            button
         }
 
         val maxWidth = buttons.maxOfOrNull { it.preferredSize.width } ?: 0
@@ -108,9 +115,6 @@ class JOptionPaneUserNotifier(private val messages: ResourceBundle = Message().m
         buttons.forEach { button ->
             button.preferredSize = Dimension(maxWidth, maxHeight)
             button.maximumSize = Dimension(maxWidth, maxHeight)
-        }
-
-        buttons.forEach { button ->
             buttonsPanel.add(button)
             buttonsPanel.add(Box.createVerticalStrut(5))
         }
@@ -121,21 +125,20 @@ class JOptionPaneUserNotifier(private val messages: ResourceBundle = Message().m
         dialog.contentPane = panel
         dialog.pack()
         dialog.setLocationRelativeTo(null)
-
         dialog.defaultCloseOperation = JDialog.DO_NOTHING_ON_CLOSE
 
         dialog.addWindowListener(object : WindowAdapter() {
             override fun windowClosing(e: WindowEvent?) {
+                logger.warning("User closed the option dialog window. Exiting.")
                 exitProcess(0)
             }
         })
 
         dialog.isVisible = true
-
-        logger.info("Chosen option: ${if (selectedOptionIndex in options.indices) options[selectedOptionIndex] else "X"}")
-
         ownerFrame.dispose()
 
+        val chosenOptionText = if (selectedOptionIndex in options.indices) options[selectedOptionIndex] else "N/A (Closed)"
+        logger.info("User chose option index: $selectedOptionIndex ('$chosenOptionText')")
         return selectedOptionIndex
     }
 
@@ -160,20 +163,31 @@ class JOptionPaneUserNotifier(private val messages: ResourceBundle = Message().m
     }
 
     override fun noFreeSpace() {
+        val message = messages.getString("sem_espaco")
+        logger.warning("Showing 'no free space' warning: \"$message\"")
         JOptionPane.showMessageDialog(
-            null, messages.getString("sem_espaco"), messages.getString("sem_espaco"), JOptionPane.WARNING_MESSAGE
-        ).also { logger.info(messages.getString("sem_espaco")) }
+            null, message, message, JOptionPane.WARNING_MESSAGE
+        )
     }
 
     override fun codecSelection(availableCodecs: Array<String>): String {
+        logger.info("Asking user to select a codec from ${availableCodecs.size} options.")
         val result = JOptionPane.showInputDialog(
-            null, "${messages.getString("selecionar_codec")}", "${messages.getString("selecao_de_codec")}", JOptionPane.QUESTION_MESSAGE, null, availableCodecs, availableCodecs[0]
+            null,
+            "${messages.getString("selecionar_codec")}",
+            "${messages.getString("selecao_de_codec")}",
+            JOptionPane.QUESTION_MESSAGE,
+            null,
+            availableCodecs,
+            availableCodecs.getOrNull(0)
         ) as? String
 
-        logger.info("codecSelection:\n$result")
+        if (result == null) {
+            logger.warning("User cancelled codec selection. Exiting.")
+            exitProcess(0)
+        }
 
-        if (result == null) exitProcess(0)
-
+        logger.info("User selected codec: '$result'")
         return result
     }
 
@@ -183,104 +197,80 @@ class JOptionPaneUserNotifier(private val messages: ResourceBundle = Message().m
         file1: File,
         file2: File,
     ): List<Pair<File, AudioStream>> {
+        logger.info("Starting audio stream selection for file1='${file1.name}' (${audioStreams1.size} streams) and file2='${file2.name}' (${audioStreams2.size} streams).")
         val selectedStreams = mutableListOf<Pair<File, AudioStream>>()
 
-        val panel1 = JPanel().apply {
-            layout = BoxLayout(this, BoxLayout.Y_AXIS)
-        }
-        val panel2 = JPanel().apply {
-            layout = BoxLayout(this, BoxLayout.Y_AXIS)
-        }
+        val panel1 = JPanel().apply { layout = BoxLayout(this, BoxLayout.Y_AXIS) }
+        val panel2 = JPanel().apply { layout = BoxLayout(this, BoxLayout.Y_AXIS) }
 
-        val checkboxes1 = audioStreams1.map { stream ->
-            val checkbox = createCheckbox(stream)
-            panel1.add(checkbox)
-            checkbox
-        }
-
-        val checkboxes2 = audioStreams2.map { stream ->
-            val checkbox = createCheckbox(stream)
-            panel2.add(checkbox)
-            checkbox
-        }
+        val checkboxes1 = audioStreams1.map { stream -> createCheckbox(stream).also { panel1.add(it) } }
+        val checkboxes2 = audioStreams2.map { stream -> createCheckbox(stream).also { panel2.add(it) } }
 
         val panelHolder = JPanel(BorderLayout())
         val dialog = JDialog(null as JFrame?, true).apply {
             layout = BorderLayout()
             isResizable = false
             setLocationRelativeTo(null)
-            pack()
-
             addWindowListener(object : WindowAdapter() {
                 override fun windowClosing(e: WindowEvent) {
+                    logger.warning("User closed the audio stream selection dialog. Exiting.")
                     exitProcess(0)
                 }
             })
         }
-
         dialog.add(panelHolder, BorderLayout.CENTER)
 
         fun showFirstPanel() {
             showPanel(
-                dialog, panelHolder, panel1, file1, messages.getString("selecione_streams_audio"), nextButtonText = messages.getString("avancar"), nextButtonAction = {
+                dialog, panelHolder, panel1, file1, messages.getString("selecione_streams_audio"),
+                nextButtonText = messages.getString("avancar"),
+                nextButtonAction = {
                     showPanel(
-                        dialog,
-                        panelHolder,
-                        panel2,
-                        file2,
-                        messages.getString("selecione_streams_audio"),
+                        dialog, panelHolder, panel2, file2, messages.getString("selecione_streams_audio"),
                         backButtonText = messages.getString("voltar"),
                         backButtonAction = { showFirstPanel() },
                         finishButtonText = messages.getString("concluir"),
                         finishButtonAction = {
                             checkboxes1.forEachIndexed { index, checkbox ->
-                                if (checkbox.isSelected) {
-                                    selectedStreams.add(file1 to audioStreams1[index])
-                                }
+                                if (checkbox.isSelected) selectedStreams.add(file1 to audioStreams1[index])
                             }
                             checkboxes2.forEachIndexed { index, checkbox ->
-                                if (checkbox.isSelected) {
-                                    selectedStreams.add(file2 to audioStreams2[index])
-                                }
+                                if (checkbox.isSelected) selectedStreams.add(file2 to audioStreams2[index])
                             }
                             dialog.dispose()
-                        })
-                })
+                        }
+                    )
+                }
+            )
         }
 
         showFirstPanel()
         dialog.isVisible = true
 
-        return selectedStreams.also { pairs -> pairs.forEach { logger.info("${it.first.name} ${it.second}") } }
+        logger.info("Final selected audio streams: ${selectedStreams.size} stream(s).")
+        selectedStreams.forEach { (file, stream) -> logger.fine("Selected: ${file.name} - Stream Index: ${stream.index}") }
+        return selectedStreams
     }
 
     override fun adjustAudioStreams(
         audioStreams: List<AudioStream>,
     ): AudioAdjustmentData {
-        val selectedStreams = mutableListOf<AudioStream>()
-
+        logger.info("Starting audio adjustment dialog for ${audioStreams.size} streams.")
         if (audioStreams.isEmpty()) {
-            showError(messages.getString("no_audio_streams_found"))
-            throw IllegalArgumentException(messages.getString("no_audio_streams_found"))
+            val errorMessage = messages.getString("no_audio_streams_found")
+            showError(errorMessage)
+            logger.severe("adjustAudioStreams called with no audio streams.")
+            throw IllegalArgumentException(errorMessage)
         }
 
         val panel = JPanel().apply {
             layout = BoxLayout(this, BoxLayout.Y_AXIS)
             alignmentX = Component.LEFT_ALIGNMENT
         }
-
-        val checkboxes = audioStreams.map { stream ->
-            val checkbox = createCheckbox(stream)
-            checkbox.alignmentX = Component.LEFT_ALIGNMENT
-            panel.add(checkbox)
-            checkbox
-        }
-
+        val checkboxes = audioStreams.map { stream -> createCheckbox(stream).apply { alignmentX = Component.LEFT_ALIGNMENT; panel.add(this) } }
         panel.maximumSize = panel.preferredSize
 
-        val adjustmentField = JTextField(10)
-        adjustmentField.maximumSize = adjustmentField.preferredSize
-
+        val adjustmentField = JTextField(10).apply { maximumSize = preferredSize }
         val adjustmentPanel = JPanel().apply {
             layout = BoxLayout(this, BoxLayout.X_AXIS)
             alignmentX = Component.LEFT_ALIGNMENT
@@ -290,15 +280,8 @@ class JOptionPaneUserNotifier(private val messages: ResourceBundle = Message().m
         }
 
         val advanceRadio = JRadioButton(messages.getString("adiantar"))
-        val delayRadio = JRadioButton(messages.getString("atrasar")).apply {
-            isSelected = true
-        }
-
-        ButtonGroup().apply {
-            add(advanceRadio)
-            add(delayRadio)
-        }
-
+        val delayRadio = JRadioButton(messages.getString("atrasar")).apply { isSelected = true }
+        ButtonGroup().apply { add(advanceRadio); add(delayRadio) }
         val radioPanel = JPanel().apply {
             layout = BoxLayout(this, BoxLayout.X_AXIS)
             alignmentX = Component.LEFT_ALIGNMENT
@@ -310,113 +293,109 @@ class JOptionPaneUserNotifier(private val messages: ResourceBundle = Message().m
 
         val mainPanel = JPanel().apply {
             layout = BoxLayout(this, BoxLayout.Y_AXIS)
-            add(panel)
-            add(Box.createVerticalStrut(10))
-            add(adjustmentPanel)
-            add(Box.createVerticalStrut(10))
-            add(radioPanel)
-
+            add(panel); add(Box.createVerticalStrut(10)); add(adjustmentPanel); add(Box.createVerticalStrut(10)); add(radioPanel)
             alignmentX = Component.LEFT_ALIGNMENT
             maximumSize = preferredSize
         }
 
         val options = arrayOf(messages.getString("confirmar"), messages.getString("cancelar"))
-
         val result = JOptionPane.showOptionDialog(
             null, mainPanel, messages.getString("ajustar_fluxos_de_audio"), JOptionPane.DEFAULT_OPTION, JOptionPane.PLAIN_MESSAGE, null, options, options[0]
         )
 
         if (result != JOptionPane.OK_OPTION) {
+            logger.warning("User cancelled audio adjustment. Exiting.")
             exitProcess(0)
         }
 
-        checkboxes.forEachIndexed { index, checkbox ->
-            if (checkbox.isSelected) {
-                selectedStreams.add(audioStreams[index])
-            }
-        }
-
+        val selectedStreams = checkboxes.mapIndexedNotNull { index, checkbox -> if (checkbox.isSelected) audioStreams[index] else null }
         val adjustmentValue = adjustmentField.text.toDoubleOrNull()
 
         if (adjustmentValue == null || adjustmentValue <= 0) {
+            logger.warning("User entered invalid adjustment value: '${adjustmentField.text}'. Retrying.")
             showError(messages.getString("valor_valido"))
             return adjustAudioStreams(audioStreams)
         }
 
         val isAdvance = advanceRadio.isSelected
-
-        return AudioAdjustmentData(
-            selectedStreams, adjustmentValue, isAdvance
-        ).also {
-            logger.info("AudioAdjustmentData:\nSelected Streams: ${it.selectedStreams}\nAdjustment Value: ${it.adjustmentValue}\nIs Advance: ${it.isAdvance}")
-        }
+        val data = AudioAdjustmentData(selectedStreams, adjustmentValue, isAdvance)
+        logger.info("User confirmed audio adjustment with data: $data")
+        return data
     }
 
     override fun confirmation(message: String): Boolean {
+        logger.info("Asking user for confirmation: '$message'")
         val result = JOptionPane.showConfirmDialog(null, message, messages.getString("deseja_instalar"), JOptionPane.YES_NO_OPTION)
 
         if (result == JOptionPane.CLOSED_OPTION) {
+            logger.warning("User closed confirmation dialog. Exiting.")
             exitProcess(0)
         }
 
-        return (result == JOptionPane.YES_OPTION).also {
-            logger.info("result == YES_OPTION == $it")
-        }
+        val confirmed = (result == JOptionPane.YES_OPTION)
+        logger.info("User confirmation response: $confirmed (raw option: $result)")
+        return confirmed
     }
 
     override fun expectedSize(): Double? {
         var result: String?
         do {
+            logger.info("Asking user for desired size in GB.")
             result = JOptionPane.showInputDialog(null, messages.getString("tamanho_desejado"))
 
-            if (result == null) exitProcess(0)
+            if (result == null) {
+                logger.warning("User cancelled 'expected size' input. Exiting.")
+                exitProcess(0)
+            }
 
             if (result.isBlank()) {
-                logger.info("expectedSize == null (empty input)")
+                logger.info("User provided blank input for size, returning null (default quality mode).")
                 return null
             }
 
-            if (!result.matches(Regex("^\\d+(\\.\\d+)?$"))) {
+            val size = result.toDoubleOrNull()
+            if (size == null || size <= 0) {
+                logger.warning("User entered invalid size: '$result'. Prompting again.")
                 showWarning(messages.getString("numero_valido"))
                 continue
             }
 
-            val size = result.toDoubleOrNull()
-
-            if (size == null || size > 0) {
-                showWarning(messages.getString("tamanho_valido"))
-                continue
-            }
-            logger.info("expectedSize == $size")
+            logger.info("User entered expected size: $size GB")
             return size
         } while (true)
     }
 
     override fun whichExtension(original: String): String {
+        logger.info("Asking user for desired extension, original was '$original'.")
         val result = JOptionPane.showInputDialog(
-            null, messages.getString("extensao_desejada_descricao") + "\nOriginal: $original", messages.getString("extensao_desejada"), JOptionPane.QUESTION_MESSAGE
+            null, "${messages.getString("extensao_desejada_descricao")}\nOriginal: $original", messages.getString("extensao_desejada"), JOptionPane.QUESTION_MESSAGE
         )
 
-        if (result == null) exitProcess(0)
+        if (result == null) {
+            logger.warning("User cancelled 'which extension' input. Exiting.")
+            exitProcess(0)
+        }
 
+        logger.info("User entered desired extension: '$result'")
         return result
     }
 
     private fun createCheckbox(audioStream: AudioStream): JCheckBox {
         val intBitrate = audioStream.bitrate?.toIntOrNull()
-        val formatedBitRate = if (intBitrate != null && intBitrate > 10000) intBitrate.div(1000).toString() else audioStream.bitrate
+        val formattedBitRate = if (intBitrate != null && intBitrate > 1000) (intBitrate / 1000).toString() else audioStream.bitrate ?: "N/A"
 
-        val checkboxText = "${
-            if (audioStream.language == "Unknown") {
-                "${messages.getString("titulo")}: ${audioStream.title}"
-            } else {
-                "${messages.getString("idioma")}: ${audioStream.language}"
-            }
-        } | ${messages.getString("codec")}: ${audioStream.codec} | ${messages.getString("taxa_amostragem")}: ${audioStream.sampleRate} Hz | ${
-            messages.getString("canais")
-        }: ${audioStream.channels} | ${messages.getString("taxa_bits")}: $formatedBitRate kb/s"
+        val langOrTitle = if (audioStream.language != null && audioStream.language != "Unknown") {
+            "${messages.getString("idioma")}: ${audioStream.language}"
+        } else {
+            "${messages.getString("titulo")}: ${audioStream.title ?: "N/A"}"
+        }
 
-        return JCheckBox("Stream ${audioStream.index} - $checkboxText").also { logger.info("createCheckbox\n${it.text}") }
+        val checkboxText =
+            "Stream ${audioStream.index} - $langOrTitle | ${messages.getString("codec")}: ${audioStream.codec} | ${messages.getString("taxa_amostragem")}: ${audioStream.sampleRate} Hz | ${
+                messages.getString("canais")
+            }: ${audioStream.channels} | ${messages.getString("taxa_bits")}: $formattedBitRate kb/s"
+        logger.fine("Created checkbox with text: \"$checkboxText\"")
+        return JCheckBox(checkboxText)
     }
 
     private fun showPanel(
@@ -432,20 +411,16 @@ class JOptionPaneUserNotifier(private val messages: ResourceBundle = Message().m
         finishButtonText: String? = null,
         finishButtonAction: (() -> Unit)? = null,
     ) {
-        dialog.title = MessageFormat.format(title, file.name)
+        val formattedTitle = MessageFormat.format(title, file.name)
+        logger.fine("Showing panel in dialog. Title: '$formattedTitle'")
+        dialog.title = formattedTitle
         panelHolder.removeAll()
         panelHolder.add(panel, BorderLayout.CENTER)
 
         val buttonPanel = JPanel(FlowLayout(FlowLayout.RIGHT)).apply {
-            backButtonText?.let {
-                add(JButton(it).apply { addActionListener { backButtonAction?.invoke() } })
-            }
-            nextButtonText?.let {
-                add(JButton(it).apply { addActionListener { nextButtonAction?.invoke() } })
-            }
-            finishButtonText?.let {
-                add(JButton(it).apply { addActionListener { finishButtonAction?.invoke() } })
-            }
+            backButtonText?.let { add(JButton(it).apply { addActionListener { backButtonAction?.invoke() } }) }
+            nextButtonText?.let { add(JButton(it).apply { addActionListener { nextButtonAction?.invoke() } }) }
+            finishButtonText?.let { add(JButton(it).apply { addActionListener { finishButtonAction?.invoke() } }) }
         }
 
         panelHolder.add(buttonPanel, BorderLayout.SOUTH)
@@ -456,27 +431,41 @@ class JOptionPaneUserNotifier(private val messages: ResourceBundle = Message().m
         val maxButtonWidth = buttonPanel.preferredSize.width
         val maxWidth = maxOf(maxPanelWidth, maxButtonWidth)
 
-        dialog.setSize(maxWidth + 20, dialog.preferredSize.height)
+        dialog.setSize(maxWidth + 40, dialog.preferredSize.height) // Add some padding
         dialog.pack()
         dialog.setLocationRelativeTo(null)
     }
 
     override fun selectComparisonMethod(availableMethods: Array<String>): String {
+        logger.info("Asking user to select a comparison method from: ${availableMethods.joinToString()}")
         val result = JOptionPane.showInputDialog(
-            null, messages.getString("selecione_metodo_comparacao"), messages.getString("selecao_metodo"), JOptionPane.QUESTION_MESSAGE, null, availableMethods, availableMethods[0]
+            null,
+            messages.getString("selecione_metodo_comparacao"),
+            messages.getString("selecao_metodo"),
+            JOptionPane.QUESTION_MESSAGE,
+            null,
+            availableMethods,
+            availableMethods.getOrNull(0)
         ) as? String
 
-        if (result == null) exitProcess(0)
+        if (result == null) {
+            logger.warning("User cancelled comparison method selection. Exiting.")
+            exitProcess(0)
+        }
 
+        logger.info("User selected comparison method: '$result'")
         return result
     }
 
     override fun selectVideoStream(file1: File, file2: File): File {
-        val option = showOptionDialog(messages.getString("selecione_fluxo_video"), arrayOf(file1.name, file2.name))
+        logger.info("Asking user to select the main video stream between '${file1.name}' and '${file2.name}'.")
+        val options = arrayOf(file1.name, file2.name)
+        val option = showOptionDialog(messages.getString("selecione_fluxo_video"), options)
         return when (option) {
-            0 -> file1
-            1 -> file2
+            0 -> file1.also { logger.info("User selected '${it.name}' as the video source.") }
+            1 -> file2.also { logger.info("User selected '${it.name}' as the video source.") }
             else -> {
+                logger.warning("User cancelled video stream selection. Exiting.")
                 exitProcess(0)
             }
         }
