@@ -33,7 +33,6 @@ class FfmpegCodecsProvider(private val commandRunner: CommandRunner) : CodecsPro
             }
         } catch (e: RuntimeException) {
             logger.severe("Failed to retrieve FFmpeg codecs using CommandRunner. Command: '${ffmpegCommand.joinToString(" ")}'. Error: ${e.message}")
-
             return emptyArray()
 
         } catch (e: Exception) {
