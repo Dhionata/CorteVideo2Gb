@@ -22,78 +22,76 @@ class FfmpegConverterMp4(
     override fun convertToMp4(
         file: File,
     ): File {
-        if (file.extension == "mp4" && streamsImplementations.firstNotNullOf { it.getUnsupportedAudioStreams(file).isEmpty() }) {
-            return file.also {
-                logger.info(
-                    "The file extension is already ${file.extension} and the streams are supported"
-                )
-            }
+        logger.info("Starting MP4 conversion process for: ${file.name}")
+
+        val hasUnsupportedAudio = streamsImplementations.any { it.getUnsupportedAudioStreams(file).isNotEmpty() }
+        if (file.extension.equals("mp4", ignoreCase = true) && !hasUnsupportedAudio) {
+            logger.info("File is already a compatible MP4. No conversion needed.")
+            return file
         }
 
-        logger.info("${file.extension} file detected, converting to MP4 with unsupported audio codecs to flac.")
+        logger.info("File requires conversion. Extension: ${file.extension}, Has unsupported audio: $hasUnsupportedAudio")
 
         val finalOutputFile = prepareOutputFile(file)
         val flacFiles = audioStreamToFlac.convertToFlacAllUnsupported(file)
+        if (flacFiles.isNotEmpty()) {
+            logger.info("Created ${flacFiles.size} temporary FLAC files for unsupported audio streams.")
+        }
 
-        val finalFile = if (streamsImplementations.firstNotNullOf { it.getVideoStream(file) }.any {
-                it.value in unsupportedVideoCodecInMp4
-            }) {
-            logger.warning("Unsupported Video Codec for ${file.name}\nReencoding")
+        val videoStream = streamsImplementations.firstNotNullOfOrNull { runCatching { it.getVideoStream(file) }.getOrNull() }
+        val videoCodec = videoStream?.get("codec_name") ?: videoStream?.get("Format")
+
+        val needsVideoReencoding = videoCodec in unsupportedVideoCodecInMp4
+        val sourceFileForMuxing = if (needsVideoReencoding) {
+            logger.warning("Unsupported video codec '$videoCodec' found in '${file.name}'. Re-encoding video stream.")
             videoFlacCombiner.combine(file, flacFiles)
         } else {
+            logger.info("Video codec '$videoCodec' is compatible. Video stream will be copied.")
             file
         }
 
-        logger.info("finalFile: $finalFile")
+        logger.info("Final source file for muxing: ${sourceFileForMuxing.name}")
 
-        val ffmpegCommand = buildFfmpegCommand(finalFile, flacFiles, finalOutputFile, audioStreamToFlac)
-
+        val ffmpegCommand = buildFfmpegCommand(sourceFileForMuxing, flacFiles, finalOutputFile)
+        logger.info("Executing final muxing command to create '${finalOutputFile.name}'.")
         commandRunner.runCommand(ffmpegCommand)
 
+        logger.info("Successfully converted '${file.name}' to '${finalOutputFile.name}'.")
         return finalOutputFile
     }
 
     private fun prepareOutputFile(inputFile: File): File {
-        val mp4File = File(inputFile.parentFile, "${inputFile.nameWithoutExtension}.mp4")
-
-        return fileUtilities.generateUniqueFileName(mp4File).also {
-            logger.info("Final output file .mp4: $it")
+        val baseOutputFile = File(inputFile.parentFile, "${inputFile.nameWithoutExtension}.mp4")
+        return fileUtilities.generateUniqueFileName(baseOutputFile).also {
+            logger.info("Prepared unique output file path: ${it.absolutePath}")
         }
     }
 
     private fun buildFfmpegCommand(
-        inputFile: File, flacFiles: Set<File>, finalOutputFile: File, audioStreamToFlac: AudioStreamToFlac,
+        inputFile: File, flacFiles: Set<File>, finalOutputFile: File,
     ): Array<String> {
-        val ffmpegCommand = mutableListOf<String>("ffmpeg", "-hide_banner", "-i", inputFile.path)
+        logger.info("Building FFmpeg command for muxing.")
+        val ffmpegCommand = mutableListOf("ffmpeg", "-hide_banner", "-i", inputFile.path)
 
         flacFiles.forEach { file ->
             ffmpegCommand.add("-i")
             ffmpegCommand.add(file.path)
         }
 
-        ffmpegCommand.add("-map")
-        ffmpegCommand.add("0:v")
-
-        ffmpegCommand.add("-map")
-        ffmpegCommand.add("0:s?")
+        ffmpegCommand.addAll(listOf("-map", "0:v", "-map", "0:s?"))
 
         val audioStreams = audioStreamToFlac.mapToAudioStream(inputFile, ffmpegCommand)
+        logger.info("Mapped ${audioStreams.size} audio streams.")
 
-        ffmpegCommand.add("-c:v")
-        ffmpegCommand.add("copy")
+        ffmpegCommand.addAll(listOf("-c:v", "copy"))
 
-        audioStreams.forEach { audioStream ->
-            ffmpegCommand.add("-c:a:${audioStream.index}")
-            ffmpegCommand.add("copy")
+        audioStreams.forEachIndexed { index, _ ->
+            ffmpegCommand.addAll(listOf("-c:a:$index", "copy"))
         }
+        logger.info("Set all video and audio streams to be copied.")
 
-        ffmpegCommand.add("-c:s")
-        ffmpegCommand.add("mov_text")
-
-        ffmpegCommand.add("-map_metadata")
-        ffmpegCommand.add("0")
-
-        ffmpegCommand.add(finalOutputFile.path)
+        ffmpegCommand.addAll(listOf("-c:s", "mov_text", "-map_metadata", "0", finalOutputFile.path))
+        logger.info("Set subtitle codec and metadata mapping.")
 
         return ffmpegCommand.toTypedArray()
     }
