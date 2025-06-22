@@ -17,34 +17,34 @@ class JFileChooserVideoFileSelector(
     private lateinit var lastDirectory: File
 
     override fun selectVideoFiles(many: Boolean, ignoreSize: Boolean): List<File> {
+        logger.info("Opening file chooser. Multi-select: $many, Ignore size: $ignoreSize")
         val fileChooser = createFileChooser(many)
         val userSelection = fileChooser.showOpenDialog(null)
 
-        return if (userSelection == JFileChooser.APPROVE_OPTION) {
-            if (fileChooser.selectedFiles.isNotEmpty()) {
-                val filteredSelectedFiles = fileChooser.selectedFiles.filter { !fileUtilities.areItEmpty(it) }
+        if (userSelection == JFileChooser.APPROVE_OPTION) {
+            logger.info("User approved file selection.")
+            val selectedFiles = fileChooser.selectedFiles.takeIf { it.isNotEmpty() } ?: fileChooser.selectedFile?.let { arrayOf(it) } ?: emptyArray()
 
-                if (filteredSelectedFiles.isNotEmpty()) {
-                    handleFileSelection(filteredSelectedFiles, ignoreSize)
-                } else {
-                    userNotifier.showWarning(
-                        "Todos Arquivos selecionados de ${fileChooser.selectedFiles.first().parentFile} está vazio!\nSelecione outros arquivos"
-                    )
-                    selectVideoFiles(many, ignoreSize)
-                }
-            } else if (fileChooser.selectedFile != null) {
-                if (fileUtilities.areItEmpty(fileChooser.selectedFile)) {
-                    userNotifier.showWarning(
-                        "Arquivo ${fileChooser.selectedFile.name} está vazio!\nSelecione outro arquivo"
-                    )
-                    selectVideoFiles(many, ignoreSize)
-                } else {
-                    handleFileSelection(listOf(fileChooser.selectedFile), ignoreSize)
-                }
-            } else {
+            if (selectedFiles.isEmpty()) {
+                logger.severe("JFileChooser returned APPROVE_OPTION but no files were selected.")
                 throw RuntimeException("Can't define the file(s) in fileChooser!")
             }
+
+            logger.info("Initially selected ${selectedFiles.size} file(s): ${selectedFiles.joinToString { it.name }}")
+            val filteredSelectedFiles = selectedFiles.filter { !fileUtilities.areItEmpty(it) }
+
+            return if (filteredSelectedFiles.isNotEmpty()) {
+                logger.info("Found ${filteredSelectedFiles.size} non-empty file(s).")
+                handleFileSelection(filteredSelectedFiles, ignoreSize)
+            } else {
+                logger.warning("All selected files were empty. Prompting user to select again.")
+                userNotifier.showWarning(
+                    "All selected files from ${selectedFiles.first().parentFile} are empty!\nPlease select other files."
+                )
+                selectVideoFiles(many, ignoreSize)
+            }
         } else {
+            logger.warning("User cancelled file selection. Exiting application.")
             exitProcess(0)
         }
     }
@@ -53,30 +53,35 @@ class JFileChooserVideoFileSelector(
         return JFileChooser().apply {
             if (::lastDirectory.isInitialized) {
                 currentDirectory = lastDirectory
+                logger.info("Setting file chooser directory to last used: ${lastDirectory.absolutePath}")
+            } else {
+                logger.info("No last directory saved, using default.")
             }
             fileSelectionMode = JFileChooser.FILES_ONLY
-            if (many) {
-                isMultiSelectionEnabled = true
-            }
+            isMultiSelectionEnabled = many
             dialogTitle = messages.getString("dialogTitle")
         }
     }
 
     private fun handleFileSelection(files: List<File>, ignoreSize: Boolean): List<File> {
-        if (files.size < 2) {
-            files.forEach { file ->
-                logger.info("Selected file: ${file.path} is ${file.length()} in size")
-                if (file.length() <= 2_000_000_000 && file.extension == "mp4" && !ignoreSize) {
-                    if (userNotifier.smallFile() == 0) {
-                        return selectVideoFiles()
-                    } else {
-                        logger.info("User choose not to proceed.")
-                        exitProcess(0)
-                    }
+        logger.info("Handling file selection for: ${files.joinToString { it.name }}. Ignore size constraint: $ignoreSize")
+        if (!ignoreSize && files.size == 1) {
+            val file = files.first()
+            logger.info("Performing size check for single file: ${file.name}, size: ${file.length()}, extension: ${file.extension}")
+            if (file.length() <= 2_000_000_000 && file.extension.equals("mp4", ignoreCase = true)) {
+                logger.warning("File is smaller than 2GB and is already an MP4. Prompting user.")
+                if (userNotifier.smallFile() == 0) {
+                    logger.info("User chose to select another file.")
+                    return selectVideoFiles()
+                } else {
+                    logger.warning("User chose to exit.")
+                    exitProcess(0)
                 }
             }
         }
         lastDirectory = files.first().parentFile
+        logger.info("Updating last directory to: ${lastDirectory.absolutePath}")
+        logger.info("Final selected files: ${files.joinToString { it.name }}")
         return files
     }
 }
