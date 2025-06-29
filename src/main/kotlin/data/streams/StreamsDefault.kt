@@ -15,7 +15,7 @@ abstract class StreamsDefault(private val timeCalculator: TimeCalculator) : Stre
     abstract override fun getStreamsInfo(file: File): List<Map<String, String>>
 
     protected fun executeCommand(command: Array<String>): String {
-
+        logger.info("Executing command: ${command.joinToString(" ")}")
         val process = ProcessBuilder(*command).redirectErrorStream(true).start()
 
         val outputStringBuilder = StringBuilder()
@@ -33,10 +33,12 @@ abstract class StreamsDefault(private val timeCalculator: TimeCalculator) : Stre
             throw RuntimeException("${command[0]} failed with exit code: $exitCode")
         }
 
+        logger.info("Command executed successfully.")
         return output
     }
 
     protected fun parseStreams(jsonOutput: String): List<Map<String, String>> {
+        logger.info("Parsing streams from JSON output.")
         val jsonObject = JsonParser.parseString(jsonOutput).asJsonObject
         val streams = mutableListOf<Map<String, String>>()
 
@@ -49,10 +51,12 @@ abstract class StreamsDefault(private val timeCalculator: TimeCalculator) : Stre
             streams.add(trackMap)
         }
 
+        logger.info("Found and parsed ${streams.size} streams.")
         return streams
     }
 
     override fun getAudioStreams(file: File): List<AudioStream> {
+        logger.info("Getting all audio streams for ${file.name}.")
         val streamsInfo = getStreamsInfo(file)
         val audioStreams = streamsInfo.filter { it["codec_type"] == "audio" || it["@type"] == "Audio" }
         val simplifiedAudioStreams = mutableListOf<AudioStream>()
@@ -61,36 +65,54 @@ abstract class StreamsDefault(private val timeCalculator: TimeCalculator) : Stre
             simplifiedAudioStreams.add(SimplifiedAudioStream(it, file))
         }
 
+        logger.info("Found ${simplifiedAudioStreams.size} audio streams in ${file.name}.")
         return simplifiedAudioStreams
     }
 
     override fun getVideoStream(file: File): Map<String, String> {
+        logger.info("Getting video stream for ${file.name}.")
         val streamsInfo = getStreamsInfo(file)
-        val videoStream = streamsInfo.first { it["codec_type"] == "video" || it["@type"] == "Video" }
-        return videoStream
+
+        return try {
+            val videoStream = streamsInfo.first { it["codec_type"] == "video" || it["@type"] == "Video" }
+            logger.info("Video stream found for ${file.name}.")
+            videoStream
+        } catch (e: NoSuchElementException) {
+            logger.severe("No video stream found for ${file.name}.")
+            throw e
+        }
     }
 
     override fun getVideoStreamDurationInSeconds(file: File): Double {
+        logger.info("Getting video stream duration for ${file.name}.")
         val videoStream = getVideoStream(file)
         val duration = videoStream["tags.DURATION-eng"] ?: videoStream["duration"] ?: videoStream["Duration"] ?: videoStream["tags.DURATION"] ?: "0.0"
 
-        return if (duration.contains(":")) {
-            timeCalculator.parseTimeToSeconds(duration)
-        } else {
-            duration.toDouble()
+        logger.info("Found duration string: '$duration' for ${file.name}.")
+
+        return try {
+            if (duration.contains(":")) {
+                timeCalculator.parseTimeToSeconds(duration)
+            } else {
+                duration.toDoubleOrNull() ?: 0.0
+            }
+        } catch (e: Exception) {
+            logger.warning("Could not parse duration string '$duration' for ${file.name}. Defaulting to 0.0. Error: ${e.message}")
+            0.0
         }.also {
-            logger.info("duration: $duration")
+            logger.info("Parsed video duration for ${file.name}: $it seconds.")
         }
     }
 
     override fun getUnsupportedAudioStreams(file: File): List<AudioStream> {
+        logger.info("Checking for unsupported audio streams in ${file.name}.")
         return getAudioStreams(file).filter { audioStream ->
             !supportedAudioCodecs.contains(audioStream.codec)
         }.filter { audioStream ->
             val index = audioStream.index?.toIntOrNull()
             index != null && index >= 0
         }.also {
-            logger.info(it.joinToString(" "))
+            logger.info("Found ${it.size} unsupported audio streams in ${file.name}.")
         }
     }
 
