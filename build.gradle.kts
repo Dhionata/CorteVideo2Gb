@@ -16,8 +16,8 @@ repositories {
 
 dependencies {
     implementation(kotlin("stdlib"))
-    testImplementation(kotlin("test"))
     implementation("com.google.code.gson:gson:+")
+    testImplementation(kotlin("test"))
 
 }
 
