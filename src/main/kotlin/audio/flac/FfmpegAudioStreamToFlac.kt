@@ -4,22 +4,24 @@ import data.command.CommandRunner
 import data.fileUtilities.FileUtilities
 import data.streams.Streams
 import data.streams.audio.AudioStream
+import org.slf4j.LoggerFactory
 import java.io.File
-import java.util.logging.Logger
 
 class FfmpegAudioStreamToFlac(
     private val fileUtilities: FileUtilities,
     private val commandRunner: CommandRunner,
     private val streamsImplementations: Set<Streams>,
 ) : AudioStreamToFlac {
-    private val logger = Logger.getLogger(this.javaClass.name)
+    companion object {
+        private val logger = LoggerFactory.getLogger(FfmpegAudioStreamToFlac::class.java)
+    }
 
     override fun convertToFlacAllUnsupported(inputFile: File): Set<File> {
         val unsupportedStreams = streamsImplementations.firstNotNullOf { impl -> impl.getUnsupportedAudioStreams(inputFile) }
         val flacFiles = mutableSetOf<File>()
 
         unsupportedStreams.forEachIndexed { index, audioStream ->
-            logger.info("Audio stream not supported!\nStreamMap:\n$audioStream")
+            logger.info("Audio stream not supported!\nStreamMap:\n{}", audioStream)
 
             val flacFile = fileUtilities.generateUniqueFileName(
                 File(inputFile.parentFile, "${inputFile.nameWithoutExtension}_${index}.flac")
@@ -63,11 +65,11 @@ class FfmpegAudioStreamToFlac(
                 logger.info("Successfully converted stream $streamIndexToConvert to ${flacFile.name}")
                 flacFile
             } else {
-                logger.warning("Conversion command finished, but output file ${flacFile.name} is missing or empty.")
+                logger.warn("Conversion command finished, but output file ${flacFile.name} is missing or empty.")
                 null
             }
         } catch (e: Exception) {
-            logger.severe("Error during FLAC conversion for stream $streamIndexToConvert from ${inputFile.name}: ${e.message}")
+            logger.error("Error during FLAC conversion for stream $streamIndexToConvert from ${inputFile.name}: ${e.message}", e)
             null
         }
     }

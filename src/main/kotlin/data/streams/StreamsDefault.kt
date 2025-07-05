@@ -6,11 +6,13 @@ import com.google.gson.JsonParser
 import data.streams.audio.AudioStream
 import data.streams.audio.SimplifiedAudioStream
 import data.timeCalculator.TimeCalculator
+import org.slf4j.LoggerFactory
 import java.io.File
-import java.util.logging.Logger
 
 abstract class StreamsDefault(private val timeCalculator: TimeCalculator) : Streams {
-    private val logger = Logger.getLogger(this.javaClass.name)
+    companion object {
+        private val logger = LoggerFactory.getLogger(StreamsDefault::class.java)
+    }
 
     abstract override fun getStreamsInfo(file: File): List<Map<String, String>>
 
@@ -28,9 +30,11 @@ abstract class StreamsDefault(private val timeCalculator: TimeCalculator) : Stre
         val exitCode = process.waitFor()
         val output = outputStringBuilder.toString().trim()
 
+        logger.error("Process exit code: $exitCode")
         if (exitCode != 0) {
-            logger.severe("Process failed with exit code: $exitCode")
             throw RuntimeException("${command[0]} failed with exit code: $exitCode")
+        } else {
+            logger.info(output)
         }
 
         logger.info("Command executed successfully.")
@@ -78,7 +82,7 @@ abstract class StreamsDefault(private val timeCalculator: TimeCalculator) : Stre
             logger.info("Video stream found for ${file.name}.")
             videoStream
         } catch (e: NoSuchElementException) {
-            logger.severe("No video stream found for ${file.name}.")
+            logger.error("No video stream found for ${file.name}.", e)
             throw e
         }
     }
@@ -97,7 +101,7 @@ abstract class StreamsDefault(private val timeCalculator: TimeCalculator) : Stre
                 duration.toDoubleOrNull() ?: 0.0
             }
         } catch (e: Exception) {
-            logger.warning("Could not parse duration string '$duration' for ${file.name}. Defaulting to 0.0. Error: ${e.message}")
+            logger.warn("Could not parse duration string '$duration' for ${file.name}. Defaulting to 0.0. Error: ${e.message}", e)
             0.0
         }.also {
             logger.info("Parsed video duration for ${file.name}: $it seconds.")

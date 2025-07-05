@@ -1,8 +1,8 @@
 package data.streams.audio
 
 import data.streams.Streams
+import org.slf4j.LoggerFactory
 import java.io.File
-import java.util.logging.Logger
 
 class SimplifiedAudioStream(
     override var index: String? = null,
@@ -27,7 +27,7 @@ class SimplifiedAudioStream(
     }
 
     companion object {
-        private val logger: Logger = Logger.getLogger(this::class.java.name)
+        private val logger: org.slf4j.Logger = LoggerFactory.getLogger(SimplifiedAudioStream::class.java)
 
         /**
          * Creates a list of AudioStream instances from a file.
@@ -64,7 +64,7 @@ class SimplifiedAudioStream(
 
 
             if (merged.index == null) {
-                logger.warning("Stream created without an index from original file ${originalFile.name}. Streams inspected: $audioStreamsFromProviders")
+                logger.warn("Stream created without an index from original file ${originalFile.name}. Streams inspected: $audioStreamsFromProviders")
             }
 
             return merged
@@ -100,7 +100,7 @@ class SimplifiedAudioStream(
             }
 
             if (allFoundValues.size > 1) {
-                logger.warning(
+                logger.warn(
                     "Difference found for property '$propertyName'. Values found: ${
                         allFoundValues.joinToString(
                             "', '", "'", "'"

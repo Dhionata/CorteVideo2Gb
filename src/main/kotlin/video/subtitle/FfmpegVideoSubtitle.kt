@@ -3,10 +3,10 @@ package video.subtitle
 import data.command.CommandRunner
 import data.fileUtilities.FileUtilities
 import data.streams.Streams
+import org.slf4j.LoggerFactory
 import ui.userNotifier.UserNotifier
 import video.codecs.CodecsProvider
 import java.io.File
-import java.util.logging.Logger
 
 class FfmpegVideoSubtitle(
     private val commandRunner: CommandRunner,
@@ -15,7 +15,9 @@ class FfmpegVideoSubtitle(
     private val userNotifier: UserNotifier,
     private val streamsImplementations: Set<Streams>,
 ) : VideoSubtitle {
-    private val logger = Logger.getLogger(this.javaClass.name)
+    companion object {
+        private val logger = LoggerFactory.getLogger(FfmpegVideoSubtitle::class.java)
+    }
 
     override fun hardSubtitles(videoFile: File, subtitleFile: File) {
         val availableCodecs = codecsProvider.getAvailableCodecs()

@@ -1,12 +1,14 @@
 package data.fileUtilities
 
+import org.slf4j.LoggerFactory
 import java.awt.Desktop
 import java.io.File
 import java.nio.file.Paths
-import java.util.logging.Logger
 
 class FileUtilitiesDefault : FileUtilities {
-    private val logger = Logger.getLogger(this::class.java.name)
+    companion object {
+        private val logger = LoggerFactory.getLogger(FileUtilitiesDefault::class.java)
+    }
 
     override fun generateUniqueFileName(file: File): File {
         var finalOutputFile = file
@@ -15,13 +17,13 @@ class FileUtilitiesDefault : FileUtilities {
         logger.info("$parentFile")
 
         if (!parentFile.canWrite()) {
-            logger.warning("$parentFile can't write!")
+            logger.warn("$parentFile can't write!")
 
             val homeVideosDir = File(Paths.get(System.getProperty("user.home"), "Videos").toString())
             logger.info("homeVideosDir: $homeVideosDir")
             finalOutputFile = File(homeVideosDir, finalOutputFile.name)
 
-            logger.warning("Path to original file cannot be written, it will set to ${finalOutputFile.parent}")
+            logger.warn("Path to original file cannot be written, it will set to ${finalOutputFile.parent}")
         }
 
         var baseName = finalOutputFile.nameWithoutExtension
@@ -66,7 +68,7 @@ class FileUtilitiesDefault : FileUtilities {
 
     override fun areItEmpty(file: File): Boolean {
         return if (file.walk().count { it.length() != 0L } == 0) {
-            logger.warning("-- The file ${file.name} is empty! It will be ignored! --")
+            logger.warn("-- The file ${file.name} is empty! It will be ignored! --")
             true
         } else {
             false

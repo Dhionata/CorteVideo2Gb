@@ -1,15 +1,17 @@
 package video.quality
 
 import data.command.CommandRunner
+import org.slf4j.LoggerFactory
 import ui.userNotifier.UserNotifier
 import java.io.File
-import java.util.logging.Logger
 
 class QualityCalculatorDefault(
     private val commandRunner: CommandRunner,
     private val userNotifier: UserNotifier,
 ) : QualityCalculator {
-    private val logger = Logger.getLogger(this.javaClass.name)
+    companion object {
+        private val logger = LoggerFactory.getLogger(QualityCalculatorDefault::class.java)
+    }
 
     override fun calculateComparison(originalVideo: File, distortedVideo: File, comparisonStrategy: ComparisonStrategy?): String {
 

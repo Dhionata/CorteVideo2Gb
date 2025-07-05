@@ -5,10 +5,10 @@ import data.command.CommandRunner
 import data.fileUtilities.FileUtilities
 import data.streams.Streams
 import data.streams.audio.AudioStream
+import org.slf4j.LoggerFactory
 import ui.userNotifier.UserNotifier
 import video.codecs.CodecsProvider
 import java.io.File
-import java.util.logging.Logger
 import kotlin.math.pow
 
 class FfmpegFileRecoder(
@@ -19,7 +19,9 @@ class FfmpegFileRecoder(
     private val fileUtilities: FileUtilities,
     private val bitRateCalculator: BitRateCalculator,
 ) : FileRecoder {
-    private val logger = Logger.getLogger(this.javaClass.name)
+    companion object {
+        private val logger = LoggerFactory.getLogger(FfmpegFileRecoder::class.java)
+    }
 
     override fun recodeFile(inputFile: File, desiredSizeInGB: Double?): File {
         val availableCodecs = codecsProvider.getAvailableCodecs()
@@ -38,7 +40,7 @@ class FfmpegFileRecoder(
         }
 
         if (videoBitrate <= 0.0) {
-            logger.warning("Desired size not specified or invalid. Using Constant Quality mode.")
+            logger.warn("Desired size not specified or invalid. Using Constant Quality mode.")
         }
 
         val requestedExtension = userNotifier.whichExtension(inputFile.extension)
@@ -108,7 +110,7 @@ class FfmpegFileRecoder(
         audioStreams.forEachIndexed { i, audioStream ->
             val outputContainerExtension = outputFile.extension.lowercase()
             val audioCodec = if (audioStream.codec?.contains("pcm", true) == true && outputContainerExtension == "mp4") {
-                logger.info { "Audio stream ${audioStream.index} is PCM and output is MP4. Converting to FLAC." }
+                logger.info("Audio stream ${audioStream.index} is PCM and output is MP4. Converting to FLAC.")
                 "flac"
             } else {
                 "copy"

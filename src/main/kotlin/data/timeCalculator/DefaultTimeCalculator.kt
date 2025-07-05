@@ -1,12 +1,14 @@
 package data.timeCalculator
 
 import data.streams.Streams
+import org.slf4j.LoggerFactory
 import java.io.File
-import java.util.logging.Logger
 import kotlin.math.pow
 
 class DefaultTimeCalculator : TimeCalculator {
-    private val logger = Logger.getLogger(this.javaClass.name)
+    companion object {
+        private val logger = LoggerFactory.getLogger(DefaultTimeCalculator::class.java)
+    }
 
     override fun calculateSegmentTime(bitrate: Double): Double {
         val targetSizeBits = 1.7 * 8 * 1024.0.pow(3) //(GB)
@@ -17,20 +19,20 @@ class DefaultTimeCalculator : TimeCalculator {
     override fun parseTimeToSeconds(timeString: String): Double {
         val parts = timeString.split(":")
 
-        logger.fine("parts: $parts")
+        logger.debug("parts: $parts")
 
         if (parts.size != 3) {
             throw RuntimeException("Invalid time string: $timeString")
         }
 
         val hours = parts[0].toDouble()
-        logger.fine("hours: $hours")
+        logger.debug("hours: $hours")
 
         val minutes = parts[1].toDouble()
-        logger.fine("minutes: $minutes")
+        logger.debug("minutes: $minutes")
 
         val seconds = parts[2].toDouble()
-        logger.fine("seconds: $seconds")
+        logger.debug("seconds: $seconds")
 
         return hours * 3600 + minutes * 60 + seconds
     }
@@ -46,7 +48,7 @@ class DefaultTimeCalculator : TimeCalculator {
                 throw RuntimeException("Invalid duration format: $durationKey")
             }
         } catch (e: Exception) {
-            logger.warning(e.message)
+            logger.warn(e.message, e)
             0.0
         }
     }

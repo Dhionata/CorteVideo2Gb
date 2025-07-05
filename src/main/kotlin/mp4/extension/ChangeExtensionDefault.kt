@@ -1,10 +1,12 @@
 package mp4.extension
 
+import org.slf4j.LoggerFactory
 import java.io.File
-import java.util.logging.Logger
 
 class ChangeExtensionDefault : ChangeExtension {
-    private val logger = Logger.getLogger(this.javaClass.name)
+    companion object {
+        private val logger = LoggerFactory.getLogger(ChangeExtensionDefault::class.java)
+    }
 
     override fun changeExtension(file: File): Boolean {
         val newFile = File(file.parentFile, "${file.nameWithoutExtension}.mp4")
@@ -14,11 +16,11 @@ class ChangeExtensionDefault : ChangeExtension {
             if (success) {
                 logger.info("Successfully renamed file.")
             } else {
-                logger.warning("Failed to rename file. 'renameTo' returned false.")
+                logger.warn("Failed to rename file. 'renameTo' returned false.")
             }
             success
         } catch (e: Exception) {
-            logger.severe("Exception occurred during file rename: ${e.message}")
+            logger.error("Exception occurred during file rename: ${e.message}", e)
             false
         }
     }

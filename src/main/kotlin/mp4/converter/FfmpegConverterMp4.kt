@@ -4,9 +4,9 @@ import audio.flac.AudioStreamToFlac
 import data.command.CommandRunner
 import data.fileUtilities.FileUtilities
 import data.streams.Streams
+import org.slf4j.LoggerFactory
 import video.combine.VideoFlacCombiner
 import java.io.File
-import java.util.logging.Logger
 
 class FfmpegConverterMp4(
     private val commandRunner: CommandRunner,
@@ -15,7 +15,9 @@ class FfmpegConverterMp4(
     private val fileUtilities: FileUtilities,
     private val streamsImplementations: Set<Streams>,
 ) : ConverterMp4 {
-    private val logger = Logger.getLogger(this.javaClass.name)
+    companion object {
+        private val logger = LoggerFactory.getLogger(FfmpegConverterMp4::class.java)
+    }
 
     private val unsupportedVideoCodecInMp4 = listOf("wmv3", "vc1")
 
@@ -43,7 +45,7 @@ class FfmpegConverterMp4(
 
         val needsVideoReencoding = videoCodec in unsupportedVideoCodecInMp4
         val sourceFileForMuxing = if (needsVideoReencoding) {
-            logger.warning("Unsupported video codec '$videoCodec' found in '${file.name}'. Re-encoding video stream.")
+            logger.warn("Unsupported video codec '$videoCodec' found in '${file.name}'. Re-encoding video stream.")
             videoFlacCombiner.combine(file, flacFiles)
         } else {
             logger.info("Video codec '$videoCodec' is compatible. Video stream will be copied.")

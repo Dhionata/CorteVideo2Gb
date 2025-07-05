@@ -3,13 +3,15 @@ package data.bitrate
 import com.google.gson.JsonParser
 import com.google.gson.JsonSyntaxException
 import data.command.CommandRunner
+import org.slf4j.LoggerFactory
 import java.io.File
-import java.util.logging.Logger
 
 class FfprobeBitrateCalculator(
     private val commandRunner: CommandRunner,
 ) : BitRateCalculator {
-    private val logger = Logger.getLogger(this.javaClass.name)
+    companion object {
+        private val logger = LoggerFactory.getLogger(FfprobeBitrateCalculator::class.java)
+    }
 
     override fun calculateBitRate(file: File): Double {
         val commandArray = arrayOf(
@@ -20,14 +22,14 @@ class FfprobeBitrateCalculator(
         var videoBitrate = 0.0
 
         if (jsonOutputString.isBlank()) {
-            logger.warning("ffprobe output is blank for ${file.name}.")
+            logger.warn("ffprobe output is blank for ${file.name}.")
             return 0.0
         }
 
         try {
             val jsonElement = JsonParser.parseString(jsonOutputString)
             if (!jsonElement.isJsonObject) {
-                logger.warning("ffprobe output is not a valid JSON object for ${file.name}.")
+                logger.warn("ffprobe output is not a valid JSON object for ${file.name}.")
                 return 0.0
             }
             val jsonObj = jsonElement.asJsonObject
@@ -69,24 +71,24 @@ class FfprobeBitrateCalculator(
                                     }
                                 }
                             }
-                            logger.warning("Found video stream for ${file.name} but no valid bitrate in 'bit_rate' field or common tags.")
+                            logger.warn("Found video stream for ${file.name} but no valid bitrate in 'bit_rate' field or common tags.")
                             break
                         }
                     }
                 }
             } else {
-                logger.warning("'streams' array not found or not an array in ffprobe JSON output for ${file.name}.")
+                logger.warn("'streams' array not found or not an array in ffprobe JSON output for ${file.name}.")
             }
         } catch (e: JsonSyntaxException) {
-            logger.severe("Failed to parse ffprobe JSON (JsonSyntaxException) for ${file.name}. Error: ${e.message}\nOutput was: $jsonOutputString")
+            logger.error("Failed to parse ffprobe JSON (JsonSyntaxException) for ${file.name}. Error: ${e.message}\nOutput was: $jsonOutputString", e)
         } catch (e: IllegalStateException) {
-            logger.severe("JSON structure was not as expected (IllegalStateException) for ${file.name}. Error: ${e.message}\nOutput was: $jsonOutputString")
+            logger.error("JSON structure was not as expected (IllegalStateException) for ${file.name}. Error: ${e.message}\nOutput was: $jsonOutputString", e)
         } catch (e: Exception) {
-            logger.severe("An unexpected error occurred during bitrate calculation for ${file.name}: ${e.message}\nOutput was: $jsonOutputString")
+            logger.error("An unexpected error occurred during bitrate calculation for ${file.name}: ${e.message}\nOutput was: $jsonOutputString", e)
         }
 
         if (videoBitrate <= 0) {
-            logger.warning("Could not determine a valid video stream bitrate for ${file.name}. Returning 0.0.")
+            logger.warn("Could not determine a valid video stream bitrate for ${file.name}. Returning 0.0.")
         }
         return videoBitrate
     }
@@ -99,14 +101,14 @@ class FfprobeBitrateCalculator(
         var overallBitrate = 0.0
 
         if (jsonOutputString.isBlank()) {
-            logger.warning("ffprobe output for overall bitrate is blank for ${file.name}.")
+            logger.warn("ffprobe output for overall bitrate is blank for ${file.name}.")
             return 0.0
         }
 
         try {
             val jsonElement = JsonParser.parseString(jsonOutputString)
             if (!jsonElement.isJsonObject) {
-                logger.warning("ffprobe output for overall bitrate is not a valid JSON object for ${file.name}.")
+                logger.warn("ffprobe output for overall bitrate is not a valid JSON object for ${file.name}.")
                 return 0.0
             }
             val jsonObj = jsonElement.asJsonObject
@@ -124,11 +126,11 @@ class FfprobeBitrateCalculator(
                 }
             }
         } catch (e: JsonSyntaxException) {
-            logger.severe("Failed to parse ffprobe JSON for overall bitrate (JsonSyntaxException). File: ${file.name}. Error: ${e.message}")
+            logger.error("Failed to parse ffprobe JSON for overall bitrate (JsonSyntaxException). File: ${file.name}. Error: ${e.message}", e)
         } catch (e: IllegalStateException) {
-            logger.severe("JSON structure for overall bitrate was not as expected (IllegalStateException). File: ${file.name}. Error: ${e.message}")
+            logger.error("JSON structure for overall bitrate was not as expected (IllegalStateException). File: ${file.name}. Error: ${e.message}", e)
         } catch (e: Exception) {
-            logger.severe("An unexpected error occurred during overall bitrate calculation for ${file.name}: ${e.message}")
+            logger.error("An unexpected error occurred during overall bitrate calculation for ${file.name}: ${e.message}", e)
         }
         logger.info("Overall file bitrate for ${file.name}: $overallBitrate bps")
         return overallBitrate

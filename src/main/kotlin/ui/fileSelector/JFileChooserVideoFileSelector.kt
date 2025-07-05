@@ -1,10 +1,10 @@
 package ui.fileSelector
 
 import data.fileUtilities.FileUtilities
+import org.slf4j.LoggerFactory
 import ui.userNotifier.UserNotifier
 import java.io.File
 import java.util.*
-import java.util.logging.Logger
 import javax.swing.JFileChooser
 import kotlin.system.exitProcess
 
@@ -13,7 +13,10 @@ class JFileChooserVideoFileSelector(
     private val fileUtilities: FileUtilities,
     private val messages: ResourceBundle,
 ) : VideoFileSelector {
-    private val logger: Logger = Logger.getLogger(this.javaClass.name)
+    companion object {
+        private val logger: org.slf4j.Logger = LoggerFactory.getLogger(JFileChooserVideoFileSelector::class.java)
+    }
+
     private lateinit var lastDirectory: File
 
     override fun selectVideoFiles(many: Boolean, ignoreSize: Boolean): List<File> {
@@ -26,7 +29,7 @@ class JFileChooserVideoFileSelector(
             val selectedFiles = fileChooser.selectedFiles.takeIf { it.isNotEmpty() } ?: fileChooser.selectedFile?.let { arrayOf(it) } ?: emptyArray()
 
             if (selectedFiles.isEmpty()) {
-                logger.severe("JFileChooser returned APPROVE_OPTION but no files were selected.")
+                logger.error("JFileChooser returned APPROVE_OPTION but no files were selected.")
                 throw RuntimeException("Can't define the file(s) in fileChooser!")
             }
 
@@ -37,14 +40,14 @@ class JFileChooserVideoFileSelector(
                 logger.info("Found ${filteredSelectedFiles.size} non-empty file(s).")
                 handleFileSelection(filteredSelectedFiles, ignoreSize)
             } else {
-                logger.warning("All selected files were empty. Prompting user to select again.")
+                logger.warn("All selected files were empty. Prompting user to select again.")
                 userNotifier.showWarning(
                     "All selected files from ${selectedFiles.first().parentFile} are empty!\nPlease select other files."
                 )
                 selectVideoFiles(many, ignoreSize)
             }
         } else {
-            logger.warning("User cancelled file selection. Exiting application.")
+            logger.warn("User cancelled file selection. Exiting application.")
             exitProcess(0)
         }
     }
@@ -69,12 +72,12 @@ class JFileChooserVideoFileSelector(
             val file = files.first()
             logger.info("Performing size check for single file: ${file.name}, size: ${file.length()}, extension: ${file.extension}")
             if (file.length() <= 2_000_000_000 && file.extension.equals("mp4", ignoreCase = true)) {
-                logger.warning("File is smaller than 2GB and is already an MP4. Prompting user.")
+                logger.warn("File is smaller than 2GB and is already an MP4. Prompting user.")
                 if (userNotifier.smallFile() == 0) {
                     logger.info("User chose to select another file.")
                     return selectVideoFiles()
                 } else {
-                    logger.warning("User chose to exit.")
+                    logger.warn("User chose to exit.")
                     exitProcess(0)
                 }
             }

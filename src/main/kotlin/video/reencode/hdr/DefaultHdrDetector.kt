@@ -1,17 +1,19 @@
 package video.reencode.hdr
 
 import data.streams.Streams
+import org.slf4j.LoggerFactory
 import java.io.File
-import java.util.logging.Logger
 
 class DefaultHdrDetector(private val streamsImplementations: Set<Streams>) : HdrDetector {
-    private val logger = Logger.getLogger(this.javaClass.name)
+    companion object {
+        private val logger = LoggerFactory.getLogger(DefaultHdrDetector::class.java)
+    }
 
     override fun detectHdrType(file: File): HdrType {
         val videoStreamMaps = streamsImplementations.map { it.getVideoStream(file) }
 
         if (videoStreamMaps.isEmpty()) {
-            logger.warning("Could not retrieve video stream info from any provider for file ${file.name}. Probably empty or not a video file.")
+            logger.warn("Could not retrieve video stream info from any provider for file ${file.name}. Probably empty or not a video file.")
             throw IllegalStateException("Could not retrieve video stream info from any provider for file ${file.name}. Cannot determine HDR type.")
         }
 
@@ -26,17 +28,17 @@ class DefaultHdrDetector(private val streamsImplementations: Set<Streams>) : Hdr
 
         if (isLikelyHDRBasedOnTransferPrimaries) {
             if (colorSpace != "bt2020nc" && colorSpace != null && colorSpace != "unknown") {
-                logger.warning {
+                logger.warn(
                     "Potential metadata inconsistency: Merged Transfer/Primaries suggest HDR ($colorTransfer/$colorPrimaries), but merged Color Space is '$colorSpace' (expected 'bt2020nc' for common HDR). Proceeding based on Transfer/Primaries."
-                }
+                )
             } else if (colorSpace == null || colorSpace == "unknown") {
-                logger.fine { "Merged Transfer/Primaries suggest HDR, but merged Color Space tag is missing or unknown. Relying on Transfer/Primaries." }
+                logger.debug("Merged Transfer/Primaries suggest HDR, but merged Color Space tag is missing or unknown. Relying on Transfer/Primaries.")
             }
         } else {
             if (colorSpace == "bt2020nc") {
-                logger.warning {
+                logger.warn(
                     "Potential metadata inconsistency: Merged Transfer/Primaries suggest SDR or are missing/invalid ($colorTransfer/$colorPrimaries), but merged Color Space is 'bt2020nc' (typical for HDR). Proceeding based on Transfer/Primaries (likely SDR)."
-                }
+                )
             }
         }
 
@@ -45,26 +47,26 @@ class DefaultHdrDetector(private val streamsImplementations: Set<Streams>) : Hdr
         }
 
         if (hdrFormatString?.contains("Dolby Vision", true) == true) {
-            logger.fine { "Dolby Vision detected based on merged format string: $hdrFormatString" }
+            logger.debug("Dolby Vision detected based on merged format string: $hdrFormatString")
             return HdrType.DOLBY_VISION
         }
 
         if (hdrFormatString != null && hdrFormatString.contains("HDR10+", true) || hdrFormatString?.contains("SMPTE ST 2094 App 4", true) == true) {
-            logger.fine { "HDR10+ detected based on merged format string or side data." }
+            logger.debug("HDR10+ detected based on merged format string or side data.")
             return HdrType.HDR10_PLUS
         }
 
         if (colorTransfer == "arib-std-b67") {
-            logger.fine { "HLG detected based on merged color_transfer 'arib-std-b67'." }
+            logger.debug("HLG detected based on merged color_transfer 'arib-std-b67'.")
             return HdrType.HLG
         }
 
         if (!masteringDisplayMetadata.isNullOrBlank() || !maxCLL.isNullOrBlank()) {
-            logger.fine { "HDR10 (static metadata) detected based on merged mastering display or maxCLL presence." }
+            logger.debug("HDR10 (static metadata) detected based on merged mastering display or maxCLL presence.")
             return HdrType.HDR10
         }
 
-        logger.fine { "Basic HDR (BT.2020/PQ) detected without clear static/dynamic metadata or specific HLG transfer from merged data. Assuming HDR10 base." }
+        logger.debug("Basic HDR (BT.2020/PQ) detected without clear static/dynamic metadata or specific HLG transfer from merged data. Assuming HDR10 base.")
         return HdrType.HDR10
     }
 
@@ -92,7 +94,7 @@ class DefaultHdrDetector(private val streamsImplementations: Set<Streams>) : Hdr
         }
 
         if (allFoundValues.distinct().size > 1) {
-            logger.warning(
+            logger.warn(
                 "Difference found for video property '$propertyName'. Normalized values found: ${
                     allFoundValues.joinToString("', '", "'", "'")
                 }. Selected value (first found original): '$firstFoundValue'."

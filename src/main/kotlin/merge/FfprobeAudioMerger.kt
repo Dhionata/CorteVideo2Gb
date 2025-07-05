@@ -6,9 +6,9 @@ import data.fileUtilities.FileUtilities
 import data.streams.Streams
 import data.streams.audio.AudioStream
 import data.streams.audio.SimplifiedAudioStream
+import org.slf4j.LoggerFactory
 import ui.userNotifier.UserNotifier
 import java.io.File
-import java.util.logging.Logger
 
 class FfprobeAudioMerger(
     private val streamsImplementations: Set<Streams>,
@@ -17,7 +17,9 @@ class FfprobeAudioMerger(
     private val commandRunner: CommandRunner,
     private val fileUtilities: FileUtilities,
 ) : AudioMerger {
-    private val logger = Logger.getLogger(this.javaClass.name)
+    companion object {
+        private val logger = LoggerFactory.getLogger(FfprobeAudioMerger::class.java)
+    }
 
     override fun merge(
         file1: File,
@@ -60,7 +62,7 @@ class FfprobeAudioMerger(
             if (!isSupported) {
                 logger.info("Stream ${selectedStream.index} (${selectedStream.codec}) from ${originalFile.name} requires conversion.")
                 if (streamIndexToUse == null) {
-                    logger.warning("Cannot convert stream without index. Skipping.")
+                    logger.warn("Cannot convert stream without index. Skipping.")
                     return@forEach
                 }
 
@@ -72,7 +74,7 @@ class FfprobeAudioMerger(
                     wasConverted = true
                     logger.info("Conversion successful for original stream ${selectedStream.index}. Using ${fileToUse.name}, stream index $streamIndexToUse.")
                 } else {
-                    logger.warning("Conversion FAILED for stream ${selectedStream.index}. This stream will be skipped.")
+                    logger.warn("Conversion FAILED for stream ${selectedStream.index}. This stream will be skipped.")
                     return@forEach
                 }
             }
@@ -99,7 +101,7 @@ class FfprobeAudioMerger(
                     )
                 )
             } else {
-                logger.warning("Skipping stream from ${originalFile.name} due to missing index even after processing.")
+                logger.warn("Skipping stream from ${originalFile.name} due to missing index even after processing.")
             }
         }
         logger.info("Finished processing selections. ${processedList.size} streams are ready for merging.")
@@ -129,7 +131,7 @@ class FfprobeAudioMerger(
             val ffmpegInputIndex = fileToIndexMap[info.inputFile.path]
 
             if (ffmpegInputIndex == null) {
-                logger.severe("FATAL: Could not find input index for ${info.inputFile.path}. Aborting command build.")
+                logger.error("FATAL: Could not find input index for ${info.inputFile.path}. Aborting command build.")
                 throw IllegalStateException("Input index not found for ${info.inputFile.path}")
             }
 

@@ -17,6 +17,8 @@ repositories {
 dependencies {
     implementation(kotlin("stdlib"))
     implementation("com.google.code.gson:gson:+")
+    implementation("org.slf4j:slf4j-api:+")
+    implementation("ch.qos.logback:logback-classic:+")
     testImplementation(kotlin("test"))
 
 }

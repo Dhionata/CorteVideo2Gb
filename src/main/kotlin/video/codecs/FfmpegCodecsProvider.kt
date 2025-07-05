@@ -1,10 +1,12 @@
 package video.codecs
 
 import data.command.CommandRunner
-import java.util.logging.Logger
+import org.slf4j.LoggerFactory
 
 class FfmpegCodecsProvider(private val commandRunner: CommandRunner) : CodecsProvider {
-    private val logger = Logger.getLogger(this.javaClass.name)
+    companion object {
+        private val logger = LoggerFactory.getLogger(FfmpegCodecsProvider::class.java)
+    }
 
     override fun getAvailableCodecs(): Array<String> {
         val availableEncoders = mutableListOf<String>()
@@ -32,11 +34,11 @@ class FfmpegCodecsProvider(private val commandRunner: CommandRunner) : CodecsPro
                 }
             }
         } catch (e: RuntimeException) {
-            logger.severe("Failed to retrieve FFmpeg codecs using CommandRunner. Command: '${ffmpegCommand.joinToString(" ")}'. Error: ${e.message}")
+            logger.error("Failed to retrieve FFmpeg codecs using CommandRunner. Command: '${ffmpegCommand.joinToString(" ")}'. Error: ${e.message}", e)
             return emptyArray()
 
         } catch (e: Exception) {
-            logger.severe("An unexpected error occurred while parsing FFmpeg codecs output. Error: ${e.message}")
+            logger.error("An unexpected error occurred while parsing FFmpeg codecs output. Error: ${e.message}", e)
             e.printStackTrace()
             return emptyArray()
         }
@@ -45,7 +47,7 @@ class FfmpegCodecsProvider(private val commandRunner: CommandRunner) : CodecsPro
             if (it.isNotEmpty()) {
                 logger.info("Successfully retrieved ${it.size} FFmpeg encoders: ${it.contentToString()}")
             } else {
-                logger.warning("No FFmpeg encoders found or an error occurred during retrieval.")
+                logger.warn("No FFmpeg encoders found or an error occurred during retrieval.")
             }
         }
     }

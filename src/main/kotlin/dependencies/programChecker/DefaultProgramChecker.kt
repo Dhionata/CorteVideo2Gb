@@ -1,10 +1,12 @@
 package dependencies.programChecker
 
 import data.command.CommandRunner
-import java.util.logging.Logger
+import org.slf4j.LoggerFactory
 
 class DefaultProgramChecker : ProgramChecker {
-    private val logger = Logger.getLogger(this.javaClass.name)
+    companion object {
+        private val logger = LoggerFactory.getLogger(DefaultProgramChecker::class.java)
+    }
 
     override fun isProgramInstalled(programName: String, versionArgument: String, commandRunner: CommandRunner): Boolean {
         return try {
@@ -12,7 +14,7 @@ class DefaultProgramChecker : ProgramChecker {
             val pair = commandRunner.runCommand(command)
             pair.first == 0
         } catch (e: Exception) {
-            logger.warning("Installation verification failed!\n${e.message}")
+            logger.warn("Installation verification failed!\n${e.message}", e)
             false
         }
     }

@@ -4,11 +4,11 @@ import data.command.CommandRunner
 import data.fileUtilities.FileUtilitiesDefault
 import dependencies.installer.ProgramInstaller
 import dependencies.programChecker.ProgramChecker
+import org.slf4j.LoggerFactory
 import ui.userNotifier.UserNotifier
 import java.io.File
 import java.text.MessageFormat
 import java.util.*
-import java.util.logging.Logger
 import kotlin.system.exitProcess
 
 class DefaultDependencyManager(
@@ -17,7 +17,10 @@ class DefaultDependencyManager(
     private val userNotifier: UserNotifier,
     private val messages: ResourceBundle,
 ) : DependencyManager {
-    private val logger = Logger.getLogger(this.javaClass.name)
+    companion object {
+        private val logger = LoggerFactory.getLogger(DefaultDependencyManager::class.java)
+    }
+
     private val dependencies = listOf(
         Dependency(
             "MediaInfo", "mediainfo", "--version", listOf(
@@ -67,7 +70,7 @@ class DefaultDependencyManager(
 
                         exitProcess(1)
                     } else {
-                        logger.info("Installation of ${dependency.name} completed successfully\\n")
+                        logger.info("Installation of ${dependency.name} completed successfully\n")
 
                         val jar = File(getJarPath())
                         FileUtilitiesDefault().openOnExit(jar)

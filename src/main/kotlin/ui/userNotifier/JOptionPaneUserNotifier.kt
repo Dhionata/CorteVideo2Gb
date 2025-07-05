@@ -3,6 +3,7 @@ package ui.userNotifier
 import audio.adjust.AudioAdjustmentData
 import data.Message
 import data.streams.audio.AudioStream
+import org.slf4j.LoggerFactory
 import java.awt.BorderLayout
 import java.awt.Component
 import java.awt.Dimension
@@ -12,7 +13,6 @@ import java.awt.event.WindowEvent
 import java.io.File
 import java.text.MessageFormat
 import java.util.*
-import java.util.logging.Logger
 import javax.swing.Box
 import javax.swing.BoxLayout
 import javax.swing.ButtonGroup
@@ -30,29 +30,32 @@ import javax.swing.border.EmptyBorder
 import kotlin.system.exitProcess
 
 class JOptionPaneUserNotifier(private val messages: ResourceBundle = Message().messages) : UserNotifier {
-    private val logger = Logger.getLogger(this.javaClass.name)
+
+    companion object {
+        private val logger = LoggerFactory.getLogger(JOptionPaneUserNotifier::class.java)
+    }
 
     init {
         try {
             UIManager.setLookAndFeel(UIManager.getSystemLookAndFeelClassName())
             logger.info("System Look and Feel set successfully.")
         } catch (e: Exception) {
-            logger.severe("Failed to set System Look and Feel: ${e.message}")
+            logger.error("Failed to set System Look and Feel: ${e.message}", e)
         }
     }
 
     override fun showError(message: String) {
-        logger.severe("Showing error dialog: \"$message\"")
+        logger.error("Showing error dialog: {}", message)
         JOptionPane.showMessageDialog(null, message, messages.getString("erro"), JOptionPane.ERROR_MESSAGE)
     }
 
     override fun showWarning(message: String) {
-        logger.warning("Showing warning dialog: \"$message\"")
+        logger.warn("Showing warning dialog: {}", message)
         JOptionPane.showMessageDialog(null, message, messages.getString("atencao"), JOptionPane.WARNING_MESSAGE)
     }
 
     override fun showInfo(message: String) {
-        logger.info("Showing info dialog: \"$message\"")
+        logger.info("Showing info dialog: {}", message)
         JOptionPane.showMessageDialog(null, message, messages.getString("informacao"), JOptionPane.INFORMATION_MESSAGE)
     }
 
@@ -129,7 +132,7 @@ class JOptionPaneUserNotifier(private val messages: ResourceBundle = Message().m
 
         dialog.addWindowListener(object : WindowAdapter() {
             override fun windowClosing(e: WindowEvent?) {
-                logger.warning("User closed the option dialog window. Exiting.")
+                logger.warn("User closed the option dialog window. Exiting.")
                 exitProcess(0)
             }
         })
@@ -164,7 +167,7 @@ class JOptionPaneUserNotifier(private val messages: ResourceBundle = Message().m
 
     override fun noFreeSpace() {
         val message = messages.getString("sem_espaco")
-        logger.warning("Showing 'no free space' warning: \"$message\"")
+        logger.warn("Showing 'no free space' warning: $message")
         JOptionPane.showMessageDialog(
             null, message, message, JOptionPane.WARNING_MESSAGE
         )
@@ -183,7 +186,7 @@ class JOptionPaneUserNotifier(private val messages: ResourceBundle = Message().m
         ) as? String
 
         if (result == null) {
-            logger.warning("User cancelled codec selection. Exiting.")
+            logger.warn("User cancelled codec selection. Exiting.")
             exitProcess(0)
         }
 
@@ -213,7 +216,7 @@ class JOptionPaneUserNotifier(private val messages: ResourceBundle = Message().m
             setLocationRelativeTo(null)
             addWindowListener(object : WindowAdapter() {
                 override fun windowClosing(e: WindowEvent) {
-                    logger.warning("User closed the audio stream selection dialog. Exiting.")
+                    logger.warn("User closed the audio stream selection dialog. Exiting.")
                     exitProcess(0)
                 }
             })
@@ -222,11 +225,13 @@ class JOptionPaneUserNotifier(private val messages: ResourceBundle = Message().m
 
         fun showFirstPanel() {
             showPanel(
-                dialog, panelHolder, panel1, file1, messages.getString("selecione_streams_audio"),
-                nextButtonText = messages.getString("avancar"),
-                nextButtonAction = {
+                dialog, panelHolder, panel1, file1, messages.getString("selecione_streams_audio"), nextButtonText = messages.getString("avancar"), nextButtonAction = {
                     showPanel(
-                        dialog, panelHolder, panel2, file2, messages.getString("selecione_streams_audio"),
+                        dialog,
+                        panelHolder,
+                        panel2,
+                        file2,
+                        messages.getString("selecione_streams_audio"),
                         backButtonText = messages.getString("voltar"),
                         backButtonAction = { showFirstPanel() },
                         finishButtonText = messages.getString("concluir"),
@@ -238,17 +243,15 @@ class JOptionPaneUserNotifier(private val messages: ResourceBundle = Message().m
                                 if (checkbox.isSelected) selectedStreams.add(file2 to audioStreams2[index])
                             }
                             dialog.dispose()
-                        }
-                    )
-                }
-            )
+                        })
+                })
         }
 
         showFirstPanel()
         dialog.isVisible = true
 
         logger.info("Final selected audio streams: ${selectedStreams.size} stream(s).")
-        selectedStreams.forEach { (file, stream) -> logger.fine("Selected: ${file.name} - Stream Index: ${stream.index}") }
+        selectedStreams.forEach { (file, stream) -> logger.debug("Selected: ${file.name} - Stream Index: ${stream.index}") }
         return selectedStreams
     }
 
@@ -259,7 +262,7 @@ class JOptionPaneUserNotifier(private val messages: ResourceBundle = Message().m
         if (audioStreams.isEmpty()) {
             val errorMessage = messages.getString("no_audio_streams_found")
             showError(errorMessage)
-            logger.severe("adjustAudioStreams called with no audio streams.")
+            logger.error("adjustAudioStreams called with no audio streams.")
             throw IllegalArgumentException(errorMessage)
         }
 
@@ -304,7 +307,7 @@ class JOptionPaneUserNotifier(private val messages: ResourceBundle = Message().m
         )
 
         if (result != JOptionPane.OK_OPTION) {
-            logger.warning("User cancelled audio adjustment. Exiting.")
+            logger.warn("User cancelled audio adjustment. Exiting.")
             exitProcess(0)
         }
 
@@ -312,7 +315,7 @@ class JOptionPaneUserNotifier(private val messages: ResourceBundle = Message().m
         val adjustmentValue = adjustmentField.text.toDoubleOrNull()
 
         if (adjustmentValue == null || adjustmentValue <= 0) {
-            logger.warning("User entered invalid adjustment value: '${adjustmentField.text}'. Retrying.")
+            logger.warn("User entered invalid adjustment value: '${adjustmentField.text}'. Retrying.")
             showError(messages.getString("valor_valido"))
             return adjustAudioStreams(audioStreams)
         }
@@ -328,7 +331,7 @@ class JOptionPaneUserNotifier(private val messages: ResourceBundle = Message().m
         val result = JOptionPane.showConfirmDialog(null, message, messages.getString("deseja_instalar"), JOptionPane.YES_NO_OPTION)
 
         if (result == JOptionPane.CLOSED_OPTION) {
-            logger.warning("User closed confirmation dialog. Exiting.")
+            logger.warn("User closed confirmation dialog. Exiting.")
             exitProcess(0)
         }
 
@@ -344,7 +347,7 @@ class JOptionPaneUserNotifier(private val messages: ResourceBundle = Message().m
             result = JOptionPane.showInputDialog(null, messages.getString("tamanho_desejado"))
 
             if (result == null) {
-                logger.warning("User cancelled 'expected size' input. Exiting.")
+                logger.warn("User cancelled 'expected size' input. Exiting.")
                 exitProcess(0)
             }
 
@@ -355,7 +358,7 @@ class JOptionPaneUserNotifier(private val messages: ResourceBundle = Message().m
 
             val size = result.toDoubleOrNull()
             if (size == null || size <= 0) {
-                logger.warning("User entered invalid size: '$result'. Prompting again.")
+                logger.warn("User entered invalid size: '$result'. Prompting again.")
                 showWarning(messages.getString("numero_valido"))
                 continue
             }
@@ -368,11 +371,12 @@ class JOptionPaneUserNotifier(private val messages: ResourceBundle = Message().m
     override fun whichExtension(original: String): String {
         logger.info("Asking user for desired extension, original was '$original'.")
         val result = JOptionPane.showInputDialog(
-            null, "${messages.getString("extensao_desejada_descricao")}\nOriginal: $original", messages.getString("extensao_desejada"), JOptionPane.QUESTION_MESSAGE
+            null, """${messages.getString("extensao_desejada_descricao")}
+Original: $original""", messages.getString("extensao_desejada"), JOptionPane.QUESTION_MESSAGE
         )
 
         if (result == null) {
-            logger.warning("User cancelled 'which extension' input. Exiting.")
+            logger.warn("User cancelled 'which extension' input. Exiting.")
             exitProcess(0)
         }
 
@@ -394,7 +398,7 @@ class JOptionPaneUserNotifier(private val messages: ResourceBundle = Message().m
             "Stream ${audioStream.index} - $langOrTitle | ${messages.getString("codec")}: ${audioStream.codec} | ${messages.getString("taxa_amostragem")}: ${audioStream.sampleRate} Hz | ${
                 messages.getString("canais")
             }: ${audioStream.channels} | ${messages.getString("taxa_bits")}: $formattedBitRate kb/s"
-        logger.fine("Created checkbox with text: \"$checkboxText\"")
+        logger.debug("Created checkbox with text: \"$checkboxText\"")
         return JCheckBox(checkboxText)
     }
 
@@ -412,7 +416,7 @@ class JOptionPaneUserNotifier(private val messages: ResourceBundle = Message().m
         finishButtonAction: (() -> Unit)? = null,
     ) {
         val formattedTitle = MessageFormat.format(title, file.name)
-        logger.fine("Showing panel in dialog. Title: '$formattedTitle'")
+        logger.debug("Showing panel in dialog. Title: '$formattedTitle'")
         dialog.title = formattedTitle
         panelHolder.removeAll()
         panelHolder.add(panel, BorderLayout.CENTER)
@@ -449,7 +453,7 @@ class JOptionPaneUserNotifier(private val messages: ResourceBundle = Message().m
         ) as? String
 
         if (result == null) {
-            logger.warning("User cancelled comparison method selection. Exiting.")
+            logger.warn("User cancelled comparison method selection. Exiting.")
             exitProcess(0)
         }
 
@@ -462,12 +466,12 @@ class JOptionPaneUserNotifier(private val messages: ResourceBundle = Message().m
         val options = arrayOf(file1.name, file2.name)
         val option = showOptionDialog(messages.getString("selecione_fluxo_video"), options)
         return when (option) {
-            0 -> file1.also { logger.info("User selected '${it.name}' as the video source.") }
-            1 -> file2.also { logger.info("User selected '${it.name}' as the video source.") }
+            0 -> file1
+            1 -> file2
             else -> {
-                logger.warning("User cancelled video stream selection. Exiting.")
+                logger.warn("User cancelled video stream selection. Exiting.")
                 exitProcess(0)
             }
-        }
+        }.also { logger.info("User selected '${it.name}' as the video source.") }
     }
 }

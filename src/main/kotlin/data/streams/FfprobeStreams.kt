@@ -1,11 +1,13 @@
 package data.streams
 
 import data.timeCalculator.TimeCalculator
+import org.slf4j.LoggerFactory
 import java.io.File
-import java.util.logging.Logger
 
 class FfprobeStreams(timeCalculator: TimeCalculator) : StreamsDefault(timeCalculator) {
-    private val logger = Logger.getLogger(this.javaClass.name)
+    companion object {
+        private val logger = LoggerFactory.getLogger(FfprobeStreams::class.java)
+    }
 
     override fun getStreamsInfo(file: File): List<Map<String, String>> {
         logger.info("Getting streams info for ${file.name} using ffprobe.")

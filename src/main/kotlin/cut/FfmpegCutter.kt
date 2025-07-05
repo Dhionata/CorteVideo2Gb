@@ -5,8 +5,8 @@ import data.command.CommandRunner
 import data.fileUtilities.FileUtilities
 import data.timeCalculator.TimeCalculator
 import mp4.converter.ConverterMp4
+import org.slf4j.LoggerFactory
 import java.io.File
-import java.util.logging.Logger
 
 class FfmpegCutter(
     private val bitRateCalculator: BitRateCalculator,
@@ -15,9 +15,8 @@ class FfmpegCutter(
     private val commandRunner: CommandRunner,
     private val fileUtilities: FileUtilities,
 ) : Cutter {
-    private val logger = Logger.getLogger(this.javaClass.name)
-
-    companion object AppConstants {
+    companion object {
+        private val logger = LoggerFactory.getLogger(FfmpegCutter::class.java)
         const val MAX_FILE_SIZE_BYTES: Long = 2_000_000_000L
         const val CUT_RETRY_SEGMENT_TIME_FACTOR: Double = 0.9
     }
@@ -37,7 +36,7 @@ class FfmpegCutter(
         val bitRate = bitRateCalculator.calculateBitRate(mp4File)
         logger.info("Calculated bitrate for '${mp4File.name}': $bitRate bps")
         if (bitRate <= 0) {
-            logger.severe("Cannot cut file because bitrate is zero or could not be calculated.")
+            logger.error("Cannot cut file because bitrate is zero or could not be calculated.")
             throw IllegalStateException("Bitrate for ${mp4File.name} is zero, cannot calculate segment time.")
         }
 
@@ -60,7 +59,7 @@ class FfmpegCutter(
             if (created) {
                 logger.info("Output directory created successfully.")
             } else {
-                logger.severe("Failed to create output directory: ${outputDir.absolutePath}")
+                logger.error("Failed to create output directory: ${outputDir.absolutePath}")
                 throw IllegalStateException("Could not create directory for segments: ${outputDir.absolutePath}")
             }
         }
@@ -94,7 +93,7 @@ class FfmpegCutter(
                 logger.info("All segments are below the size limit. Segmentation successful.")
                 break
             } else {
-                logger.warning("One or more segments exceeded the size limit. Retrying with a smaller segment time.")
+                logger.warn("One or more segments exceeded the size limit. Retrying with a smaller segment time.")
                 currentSegmentTime *= CUT_RETRY_SEGMENT_TIME_FACTOR
                 fileUtilities.clearDirectory(outputDir)
                 logger.info("Decreased segment time to $currentSegmentTime seconds for next attempt.")
@@ -106,14 +105,14 @@ class FfmpegCutter(
     private fun areAllSegmentsBelowLimit(outputDir: File, sizeLimit: Long = MAX_FILE_SIZE_BYTES): Boolean {
         val segmentFiles = outputDir.listFiles()?.filter { it.isFile } ?: emptyList()
         if (segmentFiles.isEmpty()) {
-            logger.warning("No segment files found in output directory after segmentation command.")
+            logger.warn("No segment files found in output directory after segmentation command.")
             return false
         }
         logger.info("Checking ${segmentFiles.size} generated segments against size limit of $sizeLimit bytes.")
         return segmentFiles.all {
             val isBelow = it.length() < sizeLimit
             if (!isBelow) {
-                logger.warning("Segment '${it.name}' is too large: ${it.length()} bytes.")
+                logger.warn("Segment '${it.name}' is too large: ${it.length()} bytes.")
             }
             isBelow
         }

@@ -2,13 +2,15 @@ package data.command
 
 import data.streams.Streams
 import data.timeCalculator.TimeCalculator
+import org.slf4j.LoggerFactory
 import ui.progress.Progress
 import java.io.File
 import java.io.IOException
-import java.util.logging.Logger
 
 class CommandRunnerDefault(private val streamsImplementations: Set<Streams>, private val progress: Progress, private val timeCalculator: TimeCalculator) : CommandRunner {
-    private val logger = Logger.getLogger(this.javaClass.name)
+    companion object {
+        private val logger = LoggerFactory.getLogger(CommandRunnerDefault::class.java)
+    }
 
     override fun runCommand(
         command: Array<String>,
@@ -31,7 +33,7 @@ class CommandRunnerDefault(private val streamsImplementations: Set<Streams>, pri
         val process: Process = try {
             processBuilder.start()
         } catch (e: IOException) {
-            logger.severe("Failed to start the process: ${e.message}")
+            logger.error("Failed to start the process: ${e.message}", e)
             throw RuntimeException("Failed to start the process: ${e.message}", e)
         }
 
@@ -57,7 +59,7 @@ class CommandRunnerDefault(private val streamsImplementations: Set<Streams>, pri
         logger.info("Full Output:\n$output")
 
         if (exitCode != 0) {
-            logger.warning("Process failed with exit code: $exitCode.")
+            logger.warn("Process failed with exit code: $exitCode.")
             throw RuntimeException("Process failed with exit code: $exitCode.")
         }
         return Pair(exitCode, output)
