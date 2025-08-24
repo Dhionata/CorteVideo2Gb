@@ -1,6 +1,7 @@
 package data.timeCalculator
 
 import data.streams.Streams
+import java.io.File
 
 /**
  * Defines a contract for components that perform calculations related to time durations,
@@ -80,8 +81,10 @@ interface TimeCalculator {
      * @return The total duration of the media file in seconds as a [Double]. Returns 0.0 if no valid file path
      *         is found within the `command` array, if the found path doesn't point to a file, or if none of
      *         the provided `streamsImplementations` can successfully determine the duration.
-     * @see DefaultTimeCalculator.totalDuration
+     * @see DefaultTimeCalculator.getTotalDurationFromCommand
      * @see Streams.getVideoStreamDurationInSeconds
      */
-    fun totalDuration(command: Array<String>, streamsImplementations: Set<Streams>): Double
+    fun getTotalDurationFromCommand(command: Array<String>, streamsImplementations: Set<Streams>): Double
+
+    fun getTotalDurationFromFile(file: File, streamsImplementations: Set<Streams>): Double
 }

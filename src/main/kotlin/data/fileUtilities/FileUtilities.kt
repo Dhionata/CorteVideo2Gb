@@ -75,4 +75,19 @@ interface FileUtilities {
      * @see FileUtilitiesDefault.areItEmpty
      */
     fun areItEmpty(file: File): Boolean
+
+    /**
+     * Creates a directory based on the input file's name and schedules it to be opened on application exit.
+     *
+     * The directory is created in the same parent directory as the `inputFile`. The new directory's name
+     * will be the same as the `inputFile`'s name, but without the extension.
+     * If the directory already exists, it is not modified. If it doesn't exist, it is created.
+     * The created directory is then scheduled to be opened when the JVM terminates.
+     *
+     * @param inputFile The file to use as a base for the output directory's name and location.
+     * @return A [File] object representing the created or existing directory.
+     * @throws IllegalStateException if the directory cannot be created.
+     * @see FileUtilitiesDefault.prepareOutputDirectory
+     */
+    fun prepareOutputDirectory(inputFile: File): File
 }

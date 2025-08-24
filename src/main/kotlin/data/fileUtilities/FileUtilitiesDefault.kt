@@ -74,4 +74,21 @@ class FileUtilitiesDefault : FileUtilities {
             false
         }
     }
+
+    override fun prepareOutputDirectory(inputFile: File): File {
+        val outputDir = File(inputFile.parent, inputFile.nameWithoutExtension)
+        logger.info("Segments will be placed in directory: ${outputDir.absolutePath}")
+
+        if (!outputDir.exists()) {
+            if (!outputDir.mkdir()) {
+                val errorMessage = "Failed to create output directory: ${outputDir.absolutePath}"
+                logger.error(errorMessage)
+                throw IllegalStateException(errorMessage)
+            }
+            logger.info("Output directory created successfully.")
+        }
+
+        openOnExit(outputDir)
+        return outputDir
+    }
 }

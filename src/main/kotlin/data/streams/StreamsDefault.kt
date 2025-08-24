@@ -30,7 +30,7 @@ abstract class StreamsDefault(private val timeCalculator: TimeCalculator) : Stre
         val exitCode = process.waitFor()
         val output = outputStringBuilder.toString().trim()
 
-        logger.error("Process exit code: $exitCode")
+        logger.info("Process exit code: $exitCode")
         if (exitCode != 0) {
             throw RuntimeException("${command[0]} failed with exit code: $exitCode")
         } else {

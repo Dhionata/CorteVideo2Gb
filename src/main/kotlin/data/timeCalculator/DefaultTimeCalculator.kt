@@ -53,20 +53,25 @@ class DefaultTimeCalculator : TimeCalculator {
         }
     }
 
-    override fun totalDuration(command: Array<String>, streamsImplementations: Set<Streams>): Double {
-        val file: File? = if (command.any { File(it).exists() }) {
-            File(command.first { File(it).exists() })
-        } else {
-            null
+    override fun getTotalDurationFromCommand(command: Array<String>, streamsImplementations: Set<Streams>): Double {
+        val file: File? = command.map { File(it) }.firstOrNull { it.exists() && it.isFile }
+
+        if (file == null) {
+            return 0.0
         }
 
-        val streamTime = if (file != null && file.isFile) {
-            streamsImplementations.firstNotNullOf { streamImplementation ->
-                streamImplementation.getVideoStreamDurationInSeconds(file).takeIf { it != 0.0 }
+        return getTotalDurationFromFile(file, streamsImplementations)
+    }
+
+    override fun getTotalDurationFromFile(file: File, streamsImplementations: Set<Streams>): Double {
+        if (!file.exists() || !file.isFile) return 0.0
+        return try {
+            streamsImplementations.firstNotNullOf {
+                it.getVideoStreamDurationInSeconds(file).takeIf { duration -> duration > 0.0 }
             }
-        } else {
+        } catch (e: NoSuchElementException) {
+            logger.warn("Could not determine a valid duration for ${file.name} from any stream provider.\n${e.message}")
             0.0
         }
-        return streamTime
     }
 }

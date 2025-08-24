@@ -42,7 +42,7 @@ class CommandRunnerDefault(private val streamsImplementations: Set<Streams>, pri
         val outputStringBuilder = StringBuilder()
         val reader = process.inputStream.bufferedReader()
 
-        val totalDuration = timeCalculator.totalDuration(command, streamsImplementations)
+        val totalDuration = timeCalculator.getTotalDurationFromCommand(command, streamsImplementations)
 
         try {
             reader.forEachLine { line ->
