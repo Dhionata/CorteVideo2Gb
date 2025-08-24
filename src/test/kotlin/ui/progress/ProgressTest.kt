@@ -3,9 +3,9 @@ package ui.progress
 import data.Message
 import data.timeCalculator.DefaultTimeCalculator
 import data.timeCalculator.TimeCalculator
+import java.util.*
 import org.junit.jupiter.api.Assertions
 import org.junit.jupiter.api.Test
-import java.util.*
 
 class ProgressTest {
 

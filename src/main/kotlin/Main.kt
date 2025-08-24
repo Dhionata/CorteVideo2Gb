@@ -22,6 +22,8 @@ import dependencies.manager.DefaultDependencyManager
 import dependencies.manager.DependencyManager
 import dependencies.programChecker.DefaultProgramChecker
 import dependencies.programChecker.ProgramChecker
+import java.io.File
+import java.util.*
 import join.FfmpegJoin
 import join.Join
 import merge.AudioMerger
@@ -46,8 +48,6 @@ import video.reencode.FfmpegFileRecoder
 import video.reencode.FileRecoder
 import video.subtitle.FfmpegVideoSubtitle
 import video.subtitle.VideoSubtitle
-import java.io.File
-import java.util.*
 
 fun main() {
     val messages: ResourceBundle = Message().messages

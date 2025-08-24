@@ -2,10 +2,10 @@ package data.command
 
 import data.streams.Streams
 import data.timeCalculator.TimeCalculator
-import org.slf4j.LoggerFactory
-import ui.progress.Progress
 import java.io.File
 import java.io.IOException
+import org.slf4j.LoggerFactory
+import ui.progress.Progress
 
 class CommandRunnerDefault(private val streamsImplementations: Set<Streams>, private val progress: Progress, private val timeCalculator: TimeCalculator) : CommandRunner {
     companion object {

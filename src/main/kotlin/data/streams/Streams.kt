@@ -44,6 +44,9 @@ interface Streams {
             "dts",        // Digital Theater Systems
         )
 
+    val unsupportedSubtitleExtensionsForHardcoding: Set<String>
+        get() = setOf("sub", "idx", "sup")
+
     /**
      * Retrieves raw information about all streams (audio, video, subtitles, etc.)
      * found in the specified media file.
@@ -116,4 +119,21 @@ interface Streams {
      * @throws NoSuchElementException (or similar) May be thrown if no video stream is found.
      */
     fun getVideoStreamDurationInSeconds(file: File): Double
+
+    /**
+     * Checks if a given external subtitle file format is supported for hardcoding.
+     *
+     * This check is based on the file extension. It is primarily used to identify
+     * image-based subtitle formats (like VobSub .sub/.idx or PGS .sup), which
+     * cannot be burned into the video using standard text-based subtitle filters
+     * in FFmpeg.
+     *
+     * @param subtitleFile The external subtitle file to check.
+     * @return `true` if the subtitle format is considered supported for hardcoding (e.g., text-based),
+     *         `false` otherwise (e.g., image-based).
+     * @see unsupportedSubtitleExtensionsForHardcoding
+     */
+    fun isSubtitleExtensionSupportedForHardcoding(subtitleFile: File): Boolean {
+        return subtitleFile.extension.lowercase() !in unsupportedSubtitleExtensionsForHardcoding
+    }
 }

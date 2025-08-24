@@ -1,9 +1,9 @@
 package video.quality
 
 import data.command.CommandRunner
+import java.io.File
 import org.slf4j.LoggerFactory
 import ui.userNotifier.UserNotifier
-import java.io.File
 
 class QualityCalculatorDefault(
     private val commandRunner: CommandRunner,

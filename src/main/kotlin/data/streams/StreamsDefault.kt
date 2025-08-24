@@ -6,8 +6,8 @@ import com.google.gson.JsonParser
 import data.streams.audio.AudioStream
 import data.streams.audio.SimplifiedAudioStream
 import data.timeCalculator.TimeCalculator
-import org.slf4j.LoggerFactory
 import java.io.File
+import org.slf4j.LoggerFactory
 
 abstract class StreamsDefault(private val timeCalculator: TimeCalculator) : Streams {
     companion object {

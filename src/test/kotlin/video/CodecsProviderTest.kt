@@ -8,13 +8,13 @@ import data.streams.MediainfoStreams
 import data.streams.Streams
 import data.timeCalculator.DefaultTimeCalculator
 import data.timeCalculator.TimeCalculator
+import java.util.*
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertDoesNotThrow
 import ui.progress.Progress
 import ui.progress.ProgressDefault
 import video.codecs.CodecsProvider
 import video.codecs.FfmpegCodecsProvider
-import java.util.*
 
 class CodecsProviderTest {
 

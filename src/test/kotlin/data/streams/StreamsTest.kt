@@ -2,9 +2,9 @@ package data.streams
 
 import data.timeCalculator.DefaultTimeCalculator
 import data.timeCalculator.TimeCalculator
+import java.io.File
 import org.junit.jupiter.api.Assertions
 import org.junit.jupiter.api.Test
-import java.io.File
 
 class StreamsTest {
     private val file: File = TODO("Implement Yours")

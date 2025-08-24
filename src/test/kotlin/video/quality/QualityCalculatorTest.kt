@@ -8,15 +8,15 @@ import data.streams.MediainfoStreams
 import data.streams.Streams
 import data.timeCalculator.DefaultTimeCalculator
 import data.timeCalculator.TimeCalculator
+import java.io.File
+import java.util.*
+import java.util.logging.Logger
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertDoesNotThrow
 import ui.progress.Progress
 import ui.progress.ProgressDefault
 import ui.userNotifier.JOptionPaneUserNotifier
 import ui.userNotifier.UserNotifier
-import java.io.File
-import java.util.*
-import java.util.logging.Logger
 
 class QualityCalculatorTest {
 

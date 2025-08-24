@@ -1,7 +1,6 @@
 package ui.progress
 
 import data.timeCalculator.TimeCalculator
-import org.slf4j.LoggerFactory
 import java.awt.event.WindowAdapter
 import java.awt.event.WindowEvent
 import java.util.*
@@ -11,6 +10,7 @@ import javax.swing.JLabel
 import javax.swing.JPanel
 import javax.swing.JProgressBar
 import kotlin.system.exitProcess
+import org.slf4j.LoggerFactory
 
 class ProgressDefault(
     private val timeCalculator: TimeCalculator,

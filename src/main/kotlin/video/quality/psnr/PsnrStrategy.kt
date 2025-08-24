@@ -1,7 +1,7 @@
 package video.quality.psnr
 
-import video.quality.ComparisonStrategy
 import java.io.File
+import video.quality.ComparisonStrategy
 
 class PsnrStrategy : ComparisonStrategy {
     override val displayName: String = "PSNR (CPU)"

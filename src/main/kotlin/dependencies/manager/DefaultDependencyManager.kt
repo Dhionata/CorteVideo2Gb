@@ -4,12 +4,12 @@ import data.command.CommandRunner
 import data.fileUtilities.FileUtilitiesDefault
 import dependencies.installer.ProgramInstaller
 import dependencies.programChecker.ProgramChecker
-import org.slf4j.LoggerFactory
-import ui.userNotifier.UserNotifier
 import java.io.File
 import java.text.MessageFormat
 import java.util.*
 import kotlin.system.exitProcess
+import org.slf4j.LoggerFactory
+import ui.userNotifier.UserNotifier
 
 class DefaultDependencyManager(
     private val programChecker: ProgramChecker,

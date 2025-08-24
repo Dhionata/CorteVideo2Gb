@@ -3,8 +3,8 @@ package data.bitrate
 import com.google.gson.JsonParser
 import com.google.gson.JsonSyntaxException
 import data.command.CommandRunner
-import org.slf4j.LoggerFactory
 import java.io.File
+import org.slf4j.LoggerFactory
 
 class FfprobeBitrateCalculator(
     private val commandRunner: CommandRunner,

@@ -1,8 +1,8 @@
 package mp4.extension
 
+import java.io.File
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertDoesNotThrow
-import java.io.File
 
 class ChangeExtensionTest {
 

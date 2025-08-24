@@ -14,6 +14,8 @@ import data.streams.MediainfoStreams
 import data.streams.Streams
 import data.timeCalculator.DefaultTimeCalculator
 import data.timeCalculator.TimeCalculator
+import java.io.File
+import java.util.*
 import mp4.converter.ConverterMp4
 import mp4.converter.FfmpegConverterMp4
 import org.junit.jupiter.api.Assertions
@@ -26,8 +28,6 @@ import video.codecs.CodecsProvider
 import video.codecs.FfmpegCodecsProvider
 import video.combine.FfmpegVideoFlacCombiner
 import video.combine.VideoFlacCombiner
-import java.io.File
-import java.util.*
 
 class CutterTest {
     private val file: File = TODO("Implement Yours")

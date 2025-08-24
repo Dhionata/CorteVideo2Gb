@@ -5,11 +5,11 @@ import data.command.CommandRunner
 import data.fileUtilities.FileUtilities
 import data.streams.Streams
 import data.streams.audio.AudioStream
+import java.io.File
+import kotlin.math.pow
 import org.slf4j.LoggerFactory
 import ui.userNotifier.UserNotifier
 import video.codecs.CodecsProvider
-import java.io.File
-import kotlin.math.pow
 
 class FfmpegFileRecoder(
     private val codecsProvider: CodecsProvider,

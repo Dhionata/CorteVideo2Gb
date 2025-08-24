@@ -12,14 +12,14 @@ import data.streams.MediainfoStreams
 import data.streams.Streams
 import data.timeCalculator.DefaultTimeCalculator
 import data.timeCalculator.TimeCalculator
+import java.io.File
+import java.util.*
 import org.junit.jupiter.api.Assertions
 import org.junit.jupiter.api.Test
 import ui.progress.Progress
 import ui.progress.ProgressDefault
 import ui.userNotifier.JOptionPaneUserNotifier
 import ui.userNotifier.UserNotifier
-import java.io.File
-import java.util.*
 
 class AudioAdjustmentTest {
     private val file: File = TODO("Implement the path to the file")

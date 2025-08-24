@@ -1,9 +1,9 @@
 package data.fileUtilities
 
-import org.junit.jupiter.api.Assertions
-import org.junit.jupiter.api.Test
 import java.io.File
 import java.nio.file.Files
+import org.junit.jupiter.api.Assertions
+import org.junit.jupiter.api.Test
 
 class FileUtilitiesTest {
 

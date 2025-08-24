@@ -1,9 +1,9 @@
 package data.timeCalculator
 
 import data.streams.Streams
-import org.slf4j.LoggerFactory
 import java.io.File
 import kotlin.math.pow
+import org.slf4j.LoggerFactory
 
 class DefaultTimeCalculator : TimeCalculator {
     companion object {

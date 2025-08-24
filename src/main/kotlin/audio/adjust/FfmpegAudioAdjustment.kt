@@ -5,9 +5,9 @@ import data.fileUtilities.FileUtilities
 import data.streams.Streams
 import data.streams.audio.AudioStream
 import data.streams.audio.SimplifiedAudioStream
-import ui.userNotifier.UserNotifier
 import java.io.File
 import java.util.*
+import ui.userNotifier.UserNotifier
 
 class FfmpegAudioAdjustment(
     private val userNotifier: UserNotifier,

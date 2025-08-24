@@ -12,6 +12,8 @@ import data.streams.MediainfoStreams
 import data.streams.Streams
 import data.timeCalculator.DefaultTimeCalculator
 import data.timeCalculator.TimeCalculator
+import java.io.File
+import java.util.*
 import org.junit.jupiter.api.Assertions
 import org.junit.jupiter.api.Test
 import ui.progress.Progress
@@ -22,8 +24,6 @@ import video.codecs.CodecsProvider
 import video.codecs.FfmpegCodecsProvider
 import video.combine.FfmpegVideoFlacCombiner
 import video.combine.VideoFlacCombiner
-import java.io.File
-import java.util.*
 
 class ConverterMp4Test {
     private val file: File = TODO("Implement your")

@@ -1,8 +1,8 @@
 package video.reencode.hdr
 
 import data.streams.Streams
-import org.slf4j.LoggerFactory
 import java.io.File
+import org.slf4j.LoggerFactory
 
 class DefaultHdrDetector(private val streamsImplementations: Set<Streams>) : HdrDetector {
     companion object {

@@ -1,7 +1,7 @@
 package video.quality.vmaf
 
-import video.quality.ComparisonStrategy
 import java.io.File
+import video.quality.ComparisonStrategy
 
 class VmafGpuStrategy : ComparisonStrategy {
     override val displayName: String = "VMAF (GPU)"

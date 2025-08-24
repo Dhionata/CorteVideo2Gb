@@ -1,7 +1,7 @@
 package video.quality.ssim
 
-import video.quality.ComparisonStrategy
 import java.io.File
+import video.quality.ComparisonStrategy
 
 class SsimGpuStrategy : ComparisonStrategy {
     override val displayName: String = "SSIM (GPU)"

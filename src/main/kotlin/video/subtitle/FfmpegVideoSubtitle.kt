@@ -1,12 +1,14 @@
 package video.subtitle
 
+import data.Message
 import data.command.CommandRunner
 import data.fileUtilities.FileUtilities
 import data.streams.Streams
+import java.io.File
+import java.text.MessageFormat
 import org.slf4j.LoggerFactory
 import ui.userNotifier.UserNotifier
 import video.codecs.CodecsProvider
-import java.io.File
 
 class FfmpegVideoSubtitle(
     private val commandRunner: CommandRunner,
@@ -20,6 +22,18 @@ class FfmpegVideoSubtitle(
     }
 
     override fun hardSubtitles(videoFile: File, subtitleFile: File) {
+        val streamsUtil = streamsImplementations.first()
+
+        if (!streamsUtil.isSubtitleExtensionSupportedForHardcoding(subtitleFile)) {
+            val message = MessageFormat.format(
+                Message().messages.getString("unsupported_subtitle_format"),
+                subtitleFile.extension
+            )
+            userNotifier.showError(message)
+            logger.error(message)
+            return
+        }
+
         val availableCodecs = codecsProvider.getAvailableCodecs()
 
         val outputFile = fileUtilities.generateUniqueFileName(

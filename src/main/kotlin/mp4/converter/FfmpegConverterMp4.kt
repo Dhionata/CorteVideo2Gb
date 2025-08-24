@@ -4,9 +4,9 @@ import audio.flac.AudioStreamToFlac
 import data.command.CommandRunner
 import data.fileUtilities.FileUtilities
 import data.streams.Streams
+import java.io.File
 import org.slf4j.LoggerFactory
 import video.combine.VideoFlacCombiner
-import java.io.File
 
 class FfmpegConverterMp4(
     private val commandRunner: CommandRunner,
@@ -19,7 +19,7 @@ class FfmpegConverterMp4(
         private val logger = LoggerFactory.getLogger(FfmpegConverterMp4::class.java)
     }
 
-    private val unsupportedVideoCodecInMp4 = listOf("wmv3", "vc1")
+    private val unsupportedVideoCodecInMp4 = listOf("wmv3", "vc1", "msmpeg4v3")
 
     override fun convertToMp4(
         file: File,

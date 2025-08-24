@@ -4,8 +4,8 @@ import data.command.CommandRunner
 import data.fileUtilities.FileUtilities
 import data.streams.Streams
 import data.streams.audio.AudioStream
-import org.slf4j.LoggerFactory
 import java.io.File
+import org.slf4j.LoggerFactory
 
 class FfmpegAudioStreamToFlac(
     private val fileUtilities: FileUtilities,

@@ -1,12 +1,12 @@
 package ui.fileSelector
 
 import data.fileUtilities.FileUtilities
-import org.slf4j.LoggerFactory
-import ui.userNotifier.UserNotifier
 import java.io.File
 import java.util.*
 import javax.swing.JFileChooser
 import kotlin.system.exitProcess
+import org.slf4j.LoggerFactory
+import ui.userNotifier.UserNotifier
 
 class JFileChooserVideoFileSelector(
     private val userNotifier: UserNotifier,
