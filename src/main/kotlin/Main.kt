@@ -97,11 +97,11 @@ fun main() {
                         selectedFiles.forEach { file ->
                             try {
                                 cutter.cut(file)
-                                userNotifier.showInfo(messages.getString("corte_concluido"))
                             } catch (e: Exception) {
                                 userNotifier.showError("${messages.getString("erro_processar_arquivo")}\n${e.message}")
                             }
                         }
+                        userNotifier.showInfo(messages.getString("corte_concluido"))
                     } else {
                         userNotifier.showWarning(messages.getString("sem_espaco_livre"))
                     }

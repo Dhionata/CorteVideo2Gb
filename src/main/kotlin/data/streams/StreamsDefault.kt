@@ -111,10 +111,8 @@ abstract class StreamsDefault(private val timeCalculator: TimeCalculator) : Stre
     override fun getUnsupportedAudioStreams(file: File): List<AudioStream> {
         logger.info("Checking for unsupported audio streams in ${file.name}.")
         return getAudioStreams(file).filter { audioStream ->
-            !supportedAudioCodecs.contains(audioStream.codec)
-        }.filter { audioStream ->
             val index = audioStream.index?.toIntOrNull()
-            index != null && index >= 0
+            index != null && index >= 0 && !supportedAudioCodecs.contains(audioStream.codec)
         }.also {
             logger.info("Found ${it.size} unsupported audio streams in ${file.name}.")
         }
