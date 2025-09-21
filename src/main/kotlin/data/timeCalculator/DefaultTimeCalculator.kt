@@ -1,7 +1,5 @@
 package data.timeCalculator
 
-import data.streams.Streams
-import java.io.File
 import kotlin.math.pow
 import org.slf4j.LoggerFactory
 
@@ -17,24 +15,33 @@ class DefaultTimeCalculator : TimeCalculator {
     }
 
     override fun parseTimeToSeconds(timeString: String): Double {
-        val parts = timeString.split(":")
+        logger.debug("Attempting to parse time string: '$timeString'")
+        if (timeString.contains(":")) {
+            val parts = timeString.split(":")
+            logger.debug("Parsing as colon-separated time. Parts: $parts")
+            return when (parts.size) {
+                3 -> { // HH:MM:SS
+                    val hours = parts[0].toDoubleOrNull() ?: 0.0
+                    val minutes = parts[1].toDoubleOrNull() ?: 0.0
+                    val seconds = parts[2].toDoubleOrNull() ?: 0.0
+                    (hours * 3600 + minutes * 60 + seconds)
+                }
 
-        logger.debug("parts: $parts")
+                2 -> { // MM:SS
+                    val minutes = parts[0].toDoubleOrNull() ?: 0.0
+                    val seconds = parts[1].toDoubleOrNull() ?: 0.0
+                    (minutes * 60 + seconds)
+                }
 
-        if (parts.size != 3) {
-            throw RuntimeException("Invalid time string: $timeString")
+                else -> {
+                    logger.warn("Invalid time string format with colons: $timeString")
+                    0.0
+                }
+            }
+        } else {
+            logger.debug("Parsing as plain seconds.")
+            return timeString.toDoubleOrNull() ?: 0.0
         }
-
-        val hours = parts[0].toDouble()
-        logger.debug("hours: $hours")
-
-        val minutes = parts[1].toDouble()
-        logger.debug("minutes: $minutes")
-
-        val seconds = parts[2].toDouble()
-        logger.debug("seconds: $seconds")
-
-        return hours * 3600 + minutes * 60 + seconds
     }
 
     override fun extractDurationFromKeyToSeconds(durationKey: String): Double {
@@ -49,28 +56,6 @@ class DefaultTimeCalculator : TimeCalculator {
             }
         } catch (e: Exception) {
             logger.warn(e.message, e)
-            0.0
-        }
-    }
-
-    override fun getTotalDurationFromCommand(command: Array<String>, streamsImplementations: Set<Streams>): Double {
-        val file: File? = command.map { File(it) }.firstOrNull { it.exists() && it.isFile }
-
-        if (file == null) {
-            return 0.0
-        }
-
-        return getTotalDurationFromFile(file, streamsImplementations)
-    }
-
-    override fun getTotalDurationFromFile(file: File, streamsImplementations: Set<Streams>): Double {
-        if (!file.exists() || !file.isFile) return 0.0
-        return try {
-            streamsImplementations.firstNotNullOf {
-                it.getVideoStreamDurationInSeconds(file).takeIf { duration -> duration > 0.0 }
-            }
-        } catch (e: NoSuchElementException) {
-            logger.warn("Could not determine a valid duration for ${file.name} from any stream provider.\n${e.message}")
             0.0
         }
     }

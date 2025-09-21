@@ -1,6 +1,6 @@
 package data.streams.audio
 
-import data.streams.Streams
+import data.streams.StreamUtils.mergeProperty
 import java.io.File
 import org.slf4j.LoggerFactory
 
@@ -29,28 +29,7 @@ class SimplifiedAudioStream(
     companion object {
         private val logger: org.slf4j.Logger = LoggerFactory.getLogger(SimplifiedAudioStream::class.java)
 
-        /**
-         * Creates a list of AudioStream instances from a file.
-         * Uses FFProbestreams and Mediainfostreams implementations by default.
-         */
-        fun fromFile(
-            file: File,
-            streamsImplementations: Set<Streams>,
-        ): List<AudioStream> {
-            val audioMaps = streamsImplementations.flatMap { streamsImpl ->
-                streamsImpl.getAudioStreams(file)
-            }
-            if (audioMaps.isEmpty()) {
-                throw RuntimeException("No audio stream found for the file $file")
-            }
-
-            val groupedMaps = audioMaps.groupBy { audioStream ->
-                audioStream.index ?: error("Index not found in the map")
-            }
-            return groupedMaps.values.map { streams -> createFromProviders(streams, file) }
-        }
-
-        private fun createFromProviders(audioStreamsFromProviders: List<AudioStream>, originalFile: File): SimplifiedAudioStream {
+        internal fun createFromProviders(audioStreamsFromProviders: List<AudioStream>, originalFile: File): SimplifiedAudioStream {
             val merged = SimplifiedAudioStream()
             merged.originalSourceFile = originalFile
 
@@ -68,48 +47,6 @@ class SimplifiedAudioStream(
             }
 
             return merged
-        }
-
-        /**
-         * Merges a property value from a list of AudioStream instances.
-         * It selects the first non-null value encountered when iterating through the list.
-         * Logs a warning if different streams provide conflicting non-null values for the property.
-         *
-         * @param propertyName The name of the property being merged (for logging purposes).
-         * @param streams The list of AudioStream instances (e.g., from different parsers for the same logical stream).
-         * @param valueAccessor A function reference (lambda) to get the specific property's value from an AudioStream instance.
-         * @return The first non-null value found, or null if all instances have a null value for this property.
-         */
-        private fun mergeProperty(
-            propertyName: String,
-            streams: List<AudioStream>,
-            valueAccessor: (AudioStream) -> String?,
-        ): String? {
-            var firstFoundValue: String? = null
-            val allFoundValues = mutableSetOf<String>()
-
-            for (stream in streams) {
-                val candidate = valueAccessor(stream)
-                if (candidate != null && candidate.isNotBlank()) {
-                    allFoundValues.add(candidate)
-
-                    if (firstFoundValue == null) {
-                        firstFoundValue = candidate
-                    }
-                }
-            }
-
-            if (allFoundValues.size > 1) {
-                logger.warn(
-                    "Difference found for property '$propertyName'. Values found: ${
-                        allFoundValues.joinToString(
-                            "', '", "'", "'"
-                        )
-                    }. Selected value (first found): '$firstFoundValue'. In streams: $streams"
-                )
-            }
-
-            return firstFoundValue
         }
     }
 

@@ -10,7 +10,11 @@ class DefaultHdrDetector(private val streamsImplementations: Set<Streams>) : Hdr
     }
 
     override fun detectHdrType(file: File): HdrType {
-        val videoStreamMaps = streamsImplementations.map { it.getVideoStream(file) }
+        val videoStreamMaps = streamsImplementations.mapNotNull {
+            it.getStreamsInfo(file).firstOrNull { stream ->
+                stream["codec_type"] == "video" || stream["@type"] == "Video"
+            }
+        }
 
         if (videoStreamMaps.isEmpty()) {
             logger.warn("Could not retrieve video stream info from any provider for file ${file.name}. Probably empty or not a video file.")

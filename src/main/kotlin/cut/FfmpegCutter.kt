@@ -1,6 +1,5 @@
 package cut
 
-import data.bitrate.BitRateCalculator
 import data.command.CommandRunner
 import data.fileUtilities.FileUtilities
 import data.timeCalculator.TimeCalculator
@@ -9,7 +8,6 @@ import mp4.converter.ConverterMp4
 import org.slf4j.LoggerFactory
 
 class FfmpegCutter(
-    private val bitRateCalculator: BitRateCalculator,
     private val timeCalculator: TimeCalculator,
     private val converterMp4: ConverterMp4,
     private val commandRunner: CommandRunner,
@@ -25,7 +23,7 @@ class FfmpegCutter(
         selectedFile: File,
     ) {
         logger.info("Starting cut process for file: ${selectedFile.name}")
-        val mp4File = converterMp4.convertToMp4(selectedFile)
+        val (mp4File, analysisResult) = converterMp4.convertToMp4(selectedFile)
         logger.info("File to be cut (after potential conversion): ${mp4File.name}")
 
         if (mp4File.length() < MAX_FILE_SIZE_BYTES) {
@@ -33,8 +31,13 @@ class FfmpegCutter(
             return
         }
 
-        val bitRate = bitRateCalculator.calculateBitRate(mp4File)
-        logger.info("Calculated bitrate for '${mp4File.name}': $bitRate bps")
+        val bitRate = analysisResult.videoStreams.firstOrNull()?.bitrate?.toDoubleOrNull() ?: run {
+            val fallbackBitrate = analysisResult.mediaFile.bitrate?.toDoubleOrNull() ?: 0.0
+            logger.warn("Could not find video stream bitrate. Falling back to overall media bitrate: $fallbackBitrate")
+            fallbackBitrate
+        }
+
+        logger.info("Using bitrate for '${mp4File.name}': $bitRate bps")
         if (bitRate <= 0) {
             logger.error("Cannot cut file because bitrate is zero or could not be calculated.")
             throw IllegalStateException("Bitrate for ${mp4File.name} is zero, cannot calculate segment time.")
@@ -43,13 +46,19 @@ class FfmpegCutter(
         val initialSegmentTime = timeCalculator.calculateSegmentTime(bitRate)
         logger.info("Initial calculated segment time: $initialSegmentTime seconds")
 
-        processSegments(mp4File, initialSegmentTime)
+        val durationInSeconds = analysisResult.mediaFile.duration?.let { timeCalculator.parseTimeToSeconds(it) }
+        if (durationInSeconds == null) {
+            logger.warn("Could not determine video duration for ${mp4File.name}. Progress bar may not be shown.")
+        }
+
+        processSegments(mp4File, initialSegmentTime, durationInSeconds)
         logger.info("Finished cut process for file: ${selectedFile.name}")
     }
 
     private fun processSegments(
         mp4File: File,
         segmentTimeSeconds: Double,
+        totalDuration: Double?,
     ) {
         val outputDir = File(mp4File.parent, mp4File.nameWithoutExtension)
         logger.info("Segments will be placed in directory: ${outputDir.absolutePath}")
@@ -87,7 +96,7 @@ class FfmpegCutter(
                 outputFilePattern
             )
 
-            commandRunner.runCommand(ffmpegCommand)
+            commandRunner.runCommand(ffmpegCommand, totalDuration = totalDuration)
 
             if (areAllSegmentsBelowLimit(outputDir)) {
                 logger.info("All segments are below the size limit. Segmentation successful.")

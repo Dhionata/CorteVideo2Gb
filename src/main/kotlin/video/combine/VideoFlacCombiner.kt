@@ -38,26 +38,12 @@ interface VideoFlacCombiner {
      * Combines the video stream from `videoFile` (re-encoded) with the audio streams
      * from `flacFiles` (copied directly) into a new media file.
      *
-     * The video stream from `videoFile` is processed and re-encoded using a codec
-     * selected by the user. The audio streams are taken directly from the provided
-     * `flacFiles` and are typically copied into the output container without modification.
-     * Metadata from the original `videoFile` is usually preserved.
-     *
-     * @param videoFile The source [File] containing the video stream to be used.
-     *                  Its metadata may be copied, and its original audio stream
-     *                  structure is often used to determine the mapping indices for the
-     *                  incoming `flacFiles`. The original audio data within this file
-     *                  is effectively replaced by the content of `flacFiles`.
-     * @param flacFiles A [Set] of [File] objects, where each file is expected to contain
-     *                  a single audio stream in FLAC format. These audio streams will be
-     *                  multiplexed (muxed) into the output file. The number of files
-     *                  should typically match the number of audio streams intended for the output.
-     * @return A [File] object representing the newly created output file containing the
-     *         re-encoded video and the copied FLAC audio streams. Implementations
-     *         usually generate a unique filename based on the `videoFile` name
-     *         (e.g., `originalName_processed.mp4`).
-     * @see FfmpegVideoFlacCombiner.combine Where the specific FFmpeg command is constructed
-     *                                     and executed for this operation.
+     * @param videoFile The source [File] containing the video stream.
+     * @param flacFiles A map where keys are original audio stream indices and values are the [File]
+     *                  objects for the corresponding temporary FLAC audio streams.
+     * @param analysisResult The pre-computed analysis of the original `videoFile`, containing all
+     *                       stream information needed for mapping.
+     * @return A [File] object representing the newly created output file.
      */
-    fun combine(videoFile: File, flacFiles: Set<File>): File
+    fun combine(videoFile: File, flacFiles: Map<String, File>, analysisResult: data.MediaAnalysisResult): File
 }

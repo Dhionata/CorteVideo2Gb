@@ -4,7 +4,7 @@ import java.io.File
 
 /**
  * Defines a contract for representing the properties of a single audio stream
- * within a media file.
+ * within a file file.
  *
  * Implementations of this interface are expected to hold metadata extracted
  * about an audio stream, such as its index, language, codec, etc.
@@ -13,14 +13,14 @@ import java.io.File
  * multiple sources.
  *
  * All properties are nullable (`var ... : Type?`), reflecting that metadata might be
- * incomplete or unavailable from the source media or extraction tool.
+ * incomplete or unavailable from the source file or extraction tool.
  *
  * @see SimplifiedAudioStream A concrete implementation that merges data from providers.
  */
 interface AudioStream {
 
     /**
-     * The unique identifier or index of the stream within the media file.
+     * The unique identifier or index of the stream within the file file.
      * Often represented as a string like "a:0", "a:1", or just "1", "2".
      * Nullable if the index cannot be determined.
      */
@@ -68,7 +68,7 @@ interface AudioStream {
     var title: String?
 
     /**
-     * A reference to the original media [File] from which this stream's
+     * A reference to the original file [File] from which this stream's
      * information was extracted. Useful for context when handling multiple files
      * or streams derived from different sources.
      * Nullable if the source file context is not tracked or relevant.

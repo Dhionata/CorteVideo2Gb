@@ -1,41 +1,83 @@
 package join
 
+import data.MediaAnalysisResult
 import data.command.CommandRunner
 import data.fileUtilities.FileUtilities
 import java.io.File
-import java.io.PrintWriter
+import org.slf4j.LoggerFactory
+import ui.userNotifier.UserNotifier
+import video.codecs.CodecsProvider
 
 class FfmpegJoin(
     private val commandRunner: CommandRunner,
     private val fileUtilities: FileUtilities,
+    private val codecsProvider: CodecsProvider,
+    private val userNotifier: UserNotifier,
 ) : Join {
-    override fun joinFiles(files: List<File>) {
-        val concatFile = createConcatFile(files)
-        val outputFileBase = fileUtilities.generateUniqueFileName(files.first())
-        val outputFile = File(outputFileBase.parentFile, "${outputFileBase.nameWithoutExtension}.mp4")
-
-        val ffmpegCommand = mutableListOf<String>(
-            "ffmpeg", "-hide_banner", "-f", "concat", "-safe", "0", "-i", concatFile.path, "-c", "copy", "-map", "0"
-        )
-
-        ffmpegCommand.add("-map_metadata")
-        ffmpegCommand.add("0")
-
-        ffmpegCommand.add(outputFile.path)
-
-        commandRunner.runCommand(ffmpegCommand.toTypedArray())
-
-        concatFile.delete()
+    companion object {
+        private val logger = LoggerFactory.getLogger(FfmpegJoin::class.java)
     }
 
-    private fun createConcatFile(files: List<File>): File {
-        val concatFile = File.createTempFile("concat", ".txt").also { it.deleteOnExit() }
+    override fun joinFiles(analysisResults: List<MediaAnalysisResult>) {
+        logger.info("Starting join process for ${analysisResults.size} files using concat filter.")
 
-        PrintWriter(concatFile).use { writer ->
-            files.forEach { file ->
-                writer.println("file '${file.path.replace("'", "'\\''")}'")
-            }
+        if (analysisResults.isEmpty()) {
+            logger.warn("Join process cancelled: No files to join.")
+            return
         }
-        return concatFile
+
+        val firstFile = analysisResults.first().mediaFile.originalFile
+            ?: throw IllegalArgumentException("Cannot determine output path, first file is missing from analysis.")
+
+        val outputFile = fileUtilities.generateUniqueFileName(
+            File(firstFile.parentFile, "${firstFile.nameWithoutExtension}_joined.mp4")
+        )
+
+        val command = mutableListOf("ffmpeg", "-hide_banner")
+
+        analysisResults.forEach {
+            command.addAll(listOf("-i", it.mediaFile.originalFile!!.path))
+        }
+
+        val filterComplex = StringBuilder()
+        val videoStreams = StringBuilder()
+        val audioStreams = StringBuilder()
+
+        analysisResults.forEachIndexed { index, _ ->
+            videoStreams.append("[$index:v:0]")
+            audioStreams.append("[$index:a:0]")
+        }
+
+        filterComplex.append(videoStreams)
+        filterComplex.append(audioStreams)
+        filterComplex.append("concat=n=${analysisResults.size}:v=1:a=1[outv][outa]")
+
+        command.add("-filter_complex")
+        command.add(filterComplex.toString())
+
+        command.add("-map")
+        command.add("[outv]")
+        command.add("-map")
+        command.add("[outa]")
+
+        val availableCodecs = codecsProvider.getAvailableCodecs()
+        val selectedCodec = userNotifier.codecSelection(availableCodecs)
+        command.add("-c:v")
+        command.add(selectedCodec)
+
+        command.add("-preset")
+        command.add("slow")
+        command.add("-crf")
+        command.add("22")
+        command.add("-c:a")
+        command.add("aac")
+        command.add("-b:a")
+        command.add("192k")
+
+        command.add(outputFile.path)
+
+        logger.info("Executing FFmpeg command for joining files.")
+        commandRunner.runCommand(command.toTypedArray())
+        logger.info("Join process completed. Output file: ${outputFile.path}")
     }
 }

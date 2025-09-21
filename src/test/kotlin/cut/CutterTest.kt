@@ -2,9 +2,8 @@ package cut
 
 import audio.flac.AudioStreamToFlac
 import audio.flac.FfmpegAudioStreamToFlac
+import data.MediaAnalyser
 import data.Message
-import data.bitrate.BitRateCalculator
-import data.bitrate.FfprobeBitrateCalculator
 import data.command.CommandRunner
 import data.command.CommandRunnerDefault
 import data.fileUtilities.FileUtilities
@@ -30,7 +29,7 @@ import video.combine.FfmpegVideoFlacCombiner
 import video.combine.VideoFlacCombiner
 
 class CutterTest {
-    private val file: File = TODO("Implement Yours")
+    private val file: File = File("src/test/resources/test.mkv")
 
     private val messages: ResourceBundle = Message().messages
     private val timeCalculator: TimeCalculator = DefaultTimeCalculator()
@@ -39,14 +38,14 @@ class CutterTest {
     )
     private val userNotifier: UserNotifier = JOptionPaneUserNotifier(messages)
     private val progress: Progress = ProgressDefault(timeCalculator, messages)
-    private val commandRunner: CommandRunner = CommandRunnerDefault(streamsImplementations, progress, timeCalculator)
-    private val bitRateCalculator: BitRateCalculator = FfprobeBitrateCalculator(commandRunner)
+    private val commandRunner: CommandRunner = CommandRunnerDefault(progress)
     private val fileUtilities: FileUtilities = FileUtilitiesDefault()
-    private val audioStreamToFlac: AudioStreamToFlac = FfmpegAudioStreamToFlac(fileUtilities, commandRunner, streamsImplementations)
+    private val mediaAnalyser = MediaAnalyser(streamsImplementations)
+    private val audioStreamToFlac: AudioStreamToFlac = FfmpegAudioStreamToFlac(fileUtilities, commandRunner)
     private val codecsProvider: CodecsProvider = FfmpegCodecsProvider(commandRunner)
     private val videoFlacCombiner: VideoFlacCombiner = FfmpegVideoFlacCombiner(commandRunner, fileUtilities, codecsProvider, userNotifier, audioStreamToFlac)
-    private val converterMp4: ConverterMp4 = FfmpegConverterMp4(commandRunner, audioStreamToFlac, videoFlacCombiner, fileUtilities, streamsImplementations)
-    private val ffmpegCutter: Cutter = FfmpegCutter(bitRateCalculator, timeCalculator, converterMp4, commandRunner, fileUtilities)
+    private val converterMp4: ConverterMp4 = FfmpegConverterMp4(commandRunner, audioStreamToFlac, videoFlacCombiner, fileUtilities, mediaAnalyser)
+    private val ffmpegCutter: Cutter = FfmpegCutter(timeCalculator, converterMp4, commandRunner, fileUtilities)
 
     @Test
     fun cutTest() {

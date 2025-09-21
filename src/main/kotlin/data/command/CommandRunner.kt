@@ -50,5 +50,6 @@ interface CommandRunner {
     fun runCommand(
         command: Array<String>,
         workingDirectory: File? = null,
+        totalDuration: Double? = null,
     ): Pair<Int, String>
 }

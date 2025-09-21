@@ -1,10 +1,10 @@
 package video.reencode
 
-import data.bitrate.BitRateCalculator
+import data.MediaAnalysisResult
 import data.command.CommandRunner
 import data.fileUtilities.FileUtilities
-import data.streams.Streams
 import data.streams.audio.AudioStream
+import data.timeCalculator.TimeCalculator
 import java.io.File
 import kotlin.math.pow
 import org.slf4j.LoggerFactory
@@ -14,33 +14,46 @@ import video.codecs.CodecsProvider
 class FfmpegFileRecoder(
     private val codecsProvider: CodecsProvider,
     private val userNotifier: UserNotifier,
-    private val streamsImplementations: Set<Streams>,
     private val commandRunner: CommandRunner,
     private val fileUtilities: FileUtilities,
-    private val bitRateCalculator: BitRateCalculator,
+    private val timeCalculator: TimeCalculator,
 ) : FileRecoder {
     companion object {
         private val logger = LoggerFactory.getLogger(FfmpegFileRecoder::class.java)
     }
 
-    override fun recodeFile(inputFile: File, desiredSizeInGB: Double?): File {
+    override fun recodeFile(analysisResult: MediaAnalysisResult, desiredSizeInGB: Double?): File {
+        val inputFile = analysisResult.mediaFile.originalFile ?: throw IllegalArgumentException("Original file not found in analysis result.")
+        logger.info("Starting recode for ${inputFile.name} with pre-analyzed data.")
+
         val availableCodecs = codecsProvider.getAvailableCodecs()
         val selectedCodec = userNotifier.codecSelection(availableCodecs)
-        logger.info("Selected codec: $selectedCodec")
+        logger.info("User selected codec: $selectedCodec")
 
-        val audioStreams = streamsImplementations.firstNotNullOf { it.getAudioStreams(inputFile) }
-        val durationInSeconds = streamsImplementations.firstNotNullOf { it.getVideoStreamDurationInSeconds(inputFile) }
+        val audioStreams = analysisResult.audioStreams
+        val durationString = analysisResult.mediaFile.duration
+        val durationInSeconds = durationString?.let { timeCalculator.parseTimeToSeconds(it) } ?: 0.0
+
+        if (durationInSeconds <= 0) {
+            throw IllegalStateException("Video duration could not be determined, cannot recode.")
+        }
+
         logger.info("Video duration: $durationInSeconds seconds")
         logger.info("Found ${audioStreams.size} audio streams.")
 
         val videoBitrate = if (desiredSizeInGB == null) {
-            bitRateCalculator.calculateBitRate(inputFile)
+            val originalBitrate = analysisResult.videoStreams.firstOrNull()?.bitrate?.toDoubleOrNull()
+                ?: analysisResult.mediaFile.bitrate?.toDoubleOrNull()
+            logger.info("Desired size not specified. Using original bitrate: $originalBitrate bps")
+            originalBitrate ?: 0.0
         } else {
-            desiredSizeInGB * 8 * 1024.0.pow(3) / durationInSeconds
+            val calculatedBitrate = desiredSizeInGB * 8 * 1024.0.pow(3) / durationInSeconds
+            logger.info("Calculated video bitrate for target size ${desiredSizeInGB}GB: $calculatedBitrate bps")
+            calculatedBitrate
         }
 
         if (videoBitrate <= 0.0) {
-            logger.warn("Desired size not specified or invalid. Using Constant Quality mode.")
+            logger.warn("Could not determine a valid video bitrate. Using Constant Quality mode if applicable.")
         }
 
         val requestedExtension = userNotifier.whichExtension(inputFile.extension)
@@ -53,7 +66,9 @@ class FfmpegFileRecoder(
             inputFile, outputFile, selectedCodec, audioStreams, videoBitrate
         )
 
-        commandRunner.runCommand(ffmpegCommand.toTypedArray())
+        logger.info("Executing FFmpeg command for recode.")
+        commandRunner.runCommand(ffmpegCommand.toTypedArray(), totalDuration = durationInSeconds)
+        logger.info("Recode process completed for ${inputFile.name}.")
         return outputFile
     }
 

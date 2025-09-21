@@ -2,6 +2,7 @@ package mp4.converter
 
 import audio.flac.AudioStreamToFlac
 import audio.flac.FfmpegAudioStreamToFlac
+import data.MediaAnalyser
 import data.Message
 import data.command.CommandRunner
 import data.command.CommandRunnerDefault
@@ -26,7 +27,7 @@ import video.combine.FfmpegVideoFlacCombiner
 import video.combine.VideoFlacCombiner
 
 class ConverterMp4Test {
-    private val file: File = TODO("Implement your")
+    private val file: File = File("src/test/resources/test.mkv")
 
     private val messages: ResourceBundle = Message().messages
     private val timeCalculator: TimeCalculator = DefaultTimeCalculator()
@@ -35,12 +36,13 @@ class ConverterMp4Test {
     private val streamsImplementations: Set<Streams> = setOf(
         FfprobeStreams(timeCalculator), MediainfoStreams(timeCalculator)
     )
-    private val commandRunner: CommandRunner = CommandRunnerDefault(streamsImplementations, progress, timeCalculator)
+    private val commandRunner: CommandRunner = CommandRunnerDefault(progress)
     private val codecsProvider: CodecsProvider = FfmpegCodecsProvider(commandRunner)
-    private val audioStreamToFlac: AudioStreamToFlac = FfmpegAudioStreamToFlac(fileUtilities, commandRunner, streamsImplementations)
+    private val mediaAnalyser = MediaAnalyser(streamsImplementations)
+    private val audioStreamToFlac: AudioStreamToFlac = FfmpegAudioStreamToFlac(fileUtilities, commandRunner)
     private val userNotifier: UserNotifier = JOptionPaneUserNotifier(messages)
     private val videoFlacCombiner: VideoFlacCombiner = FfmpegVideoFlacCombiner(commandRunner, fileUtilities, codecsProvider, userNotifier, audioStreamToFlac)
-    private val converterMp4: ConverterMp4 = FfmpegConverterMp4(commandRunner, audioStreamToFlac, videoFlacCombiner, fileUtilities, streamsImplementations)
+    private val converterMp4: ConverterMp4 = FfmpegConverterMp4(commandRunner, audioStreamToFlac, videoFlacCombiner, fileUtilities, mediaAnalyser)
 
     @Test
     fun convertToMp4Test() {

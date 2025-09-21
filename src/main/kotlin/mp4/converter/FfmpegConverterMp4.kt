@@ -1,9 +1,10 @@
 package mp4.converter
 
 import audio.flac.AudioStreamToFlac
+import data.MediaAnalyser
+import data.MediaAnalysisResult
 import data.command.CommandRunner
 import data.fileUtilities.FileUtilities
-import data.streams.Streams
 import java.io.File
 import org.slf4j.LoggerFactory
 import video.combine.VideoFlacCombiner
@@ -13,40 +14,46 @@ class FfmpegConverterMp4(
     private val audioStreamToFlac: AudioStreamToFlac,
     private val videoFlacCombiner: VideoFlacCombiner,
     private val fileUtilities: FileUtilities,
-    private val streamsImplementations: Set<Streams>,
+    private val mediaAnalyser: MediaAnalyser,
 ) : ConverterMp4 {
     companion object {
         private val logger = LoggerFactory.getLogger(FfmpegConverterMp4::class.java)
     }
 
     private val unsupportedVideoCodecInMp4 = listOf("wmv3", "vc1", "msmpeg4v3")
+    private val supportedAudioCodecs = setOf(
+        "aac", "mp3", "ac3", "eac3", "alac", "opus", "mp2",
+        "pcm_s16le", "pcm_s24le", "amr_nb", "amr_wb", "flac", "dts"
+    )
 
     override fun convertToMp4(
         file: File,
-    ): File {
+    ): Pair<File, MediaAnalysisResult> {
         logger.info("Starting MP4 conversion process for: ${file.name}")
 
-        val hasUnsupportedAudio = streamsImplementations.any { it.getUnsupportedAudioStreams(file).isNotEmpty() }
-        if (file.extension.equals("mp4", ignoreCase = true) && !hasUnsupportedAudio) {
+        val analysisResult = mediaAnalyser.analyse(file)
+        val unsupportedAudioStreams = analysisResult.audioStreams.filter { it.codec !in supportedAudioCodecs }
+
+        if (file.extension.equals("mp4", ignoreCase = true) && unsupportedAudioStreams.isEmpty()) {
             logger.info("File is already a compatible MP4. No conversion needed.")
-            return file
+            return Pair(file, analysisResult)
         }
 
-        logger.info("File requires conversion. Extension: ${file.extension}, Has unsupported audio: $hasUnsupportedAudio")
+        logger.info("File requires conversion. Extension: ${file.extension}, Has unsupported audio: ${unsupportedAudioStreams.isNotEmpty()}")
 
         val finalOutputFile = prepareOutputFile(file)
-        val flacFiles = audioStreamToFlac.convertToFlacAllUnsupported(file)
+        val flacFiles = audioStreamToFlac.convertToFlac(unsupportedAudioStreams, file)
         if (flacFiles.isNotEmpty()) {
             logger.info("Created ${flacFiles.size} temporary FLAC files for unsupported audio streams.")
         }
 
-        val videoStream = streamsImplementations.firstNotNullOfOrNull { runCatching { it.getVideoStream(file) }.getOrNull() }
-        val videoCodec = videoStream?.get("codec_name") ?: videoStream?.get("Format")
+        val videoStream = analysisResult.videoStreams.firstOrNull()
+        val videoCodec = videoStream?.codec
 
         val needsVideoReencoding = videoCodec in unsupportedVideoCodecInMp4
         val sourceFileForMuxing = if (needsVideoReencoding) {
             logger.warn("Unsupported video codec '$videoCodec' found in '${file.name}'. Re-encoding video stream.")
-            videoFlacCombiner.combine(file, flacFiles)
+            videoFlacCombiner.combine(file, flacFiles, analysisResult)
         } else {
             logger.info("Video codec '$videoCodec' is compatible. Video stream will be copied.")
             file
@@ -54,12 +61,15 @@ class FfmpegConverterMp4(
 
         logger.info("Final source file for muxing: ${sourceFileForMuxing.name}")
 
-        val ffmpegCommand = buildFfmpegCommand(sourceFileForMuxing, flacFiles, finalOutputFile)
+        val ffmpegCommand = buildFfmpegCommand(sourceFileForMuxing, analysisResult, flacFiles, finalOutputFile)
         logger.info("Executing final muxing command to create '${finalOutputFile.name}'.")
         commandRunner.runCommand(ffmpegCommand)
 
         logger.info("Successfully converted '${file.name}' to '${finalOutputFile.name}'.")
-        return finalOutputFile
+
+        // Analyse the newly created file to return the most accurate information.
+        val newAnalysisResult = mediaAnalyser.analyse(finalOutputFile)
+        return Pair(finalOutputFile, newAnalysisResult)
     }
 
     private fun prepareOutputFile(inputFile: File): File {
@@ -70,29 +80,56 @@ class FfmpegConverterMp4(
     }
 
     private fun buildFfmpegCommand(
-        inputFile: File, flacFiles: Set<File>, finalOutputFile: File,
+        inputFile: File,
+        analysisResult: MediaAnalysisResult,
+        flacFiles: Map<String, File>,
+        finalOutputFile: File,
     ): Array<String> {
         logger.info("Building FFmpeg command for muxing.")
         val ffmpegCommand = mutableListOf("ffmpeg", "-hide_banner", "-i", inputFile.path)
 
-        flacFiles.forEach { file ->
+        // Add each unique FLAC file as a separate input.
+        val uniqueFlacFiles = flacFiles.values.distinct()
+        uniqueFlacFiles.forEach { file ->
             ffmpegCommand.add("-i")
             ffmpegCommand.add(file.path)
         }
 
-        ffmpegCommand.addAll(listOf("-map", "0:v", "-map", "0:s?"))
+        ffmpegCommand.addAll(listOf("-map", "0:v"))
 
-        val audioStreams = audioStreamToFlac.mapToAudioStream(inputFile, ffmpegCommand)
-        logger.info("Mapped ${audioStreams.size} audio streams.")
+        audioStreamToFlac.mapAudioStreams(analysisResult.audioStreams, flacFiles, ffmpegCommand)
+        logger.info("Mapped ${analysisResult.audioStreams.size} audio streams.")
 
         ffmpegCommand.addAll(listOf("-c:v", "copy"))
 
-        audioStreams.forEachIndexed { index, _ ->
+        // Copy all audio streams (both original compatible ones and the newly converted FLACs)
+        analysisResult.audioStreams.forEachIndexed { index, _ ->
             ffmpegCommand.addAll(listOf("-c:a:$index", "copy"))
         }
         logger.info("Set all video and audio streams to be copied.")
 
-        ffmpegCommand.addAll(listOf("-c:s", "mov_text", "-map_metadata", "0", finalOutputFile.path))
+        val compatibleSubtitleStreams = analysisResult.subtitleStreams.filter { it.isTextBased }
+        if (compatibleSubtitleStreams.isNotEmpty()) {
+            logger.info("Found ${compatibleSubtitleStreams.size} compatible subtitle streams to convert.")
+            compatibleSubtitleStreams.forEachIndexed { outputSubtitleIndex, subStream ->
+                val streamIndex = subStream.index
+                if (streamIndex != null) {
+                    ffmpegCommand.add("-map")
+                    ffmpegCommand.add("0:$streamIndex")
+                    ffmpegCommand.add("-c:s:$outputSubtitleIndex")
+                    ffmpegCommand.add("mov_text")
+                } else {
+                    logger.warn("Could not find index for a compatible subtitle stream.")
+                }
+            }
+        } else {
+            logger.info("No compatible text-based subtitle streams found to include in the MP4.")
+        }
+
+        ffmpegCommand.add("-map_metadata")
+        ffmpegCommand.add("0")
+        ffmpegCommand.add(finalOutputFile.path)
+
         logger.info("Set subtitle codec and metadata mapping.")
 
         return ffmpegCommand.toTypedArray()

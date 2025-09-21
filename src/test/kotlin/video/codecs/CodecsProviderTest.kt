@@ -3,9 +3,6 @@ package video.codecs
 import data.Message
 import data.command.CommandRunner
 import data.command.CommandRunnerDefault
-import data.streams.FfprobeStreams
-import data.streams.MediainfoStreams
-import data.streams.Streams
 import data.timeCalculator.DefaultTimeCalculator
 import data.timeCalculator.TimeCalculator
 import java.util.*
@@ -20,11 +17,7 @@ class CodecsProviderTest {
     private val timeCalculator: TimeCalculator = DefaultTimeCalculator()
     private val progress: Progress = ProgressDefault(timeCalculator, messages)
 
-    private val streamsImplementations: Set<Streams> = setOf(MediainfoStreams(timeCalculator), FfprobeStreams(timeCalculator))
-
-    private val commandRunner: CommandRunner = CommandRunnerDefault(
-        streamsImplementations, progress, timeCalculator
-    )
+    private val commandRunner: CommandRunner = CommandRunnerDefault(progress)
     private val codecsProvider: CodecsProvider = FfmpegCodecsProvider(commandRunner)
 
     @Test

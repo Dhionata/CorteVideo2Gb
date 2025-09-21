@@ -7,7 +7,7 @@ import org.junit.jupiter.api.Assertions
 import org.junit.jupiter.api.Test
 
 class StreamsTest {
-    private val file: File = TODO("Implement Yours")
+    private val file: File = File("src/test/resources/test.mkv")
     private val timeCalculator: TimeCalculator = DefaultTimeCalculator()
     private val streams: Set<Streams> = setOf(FfprobeStreams(timeCalculator), MediainfoStreams(timeCalculator))
 
@@ -19,13 +19,6 @@ class StreamsTest {
     }
 
     @Test
-    fun getVideoStreamDurationInSeconds() {
-        Assertions.assertDoesNotThrow {
-            streams.forEach { it.getVideoStreamDurationInSeconds(file) }
-        }
-    }
-
-    @Test
     fun getUnsupportedAudioStreams() {
         Assertions.assertDoesNotThrow {
             streams.forEach { it.getUnsupportedAudioStreams(file) }
@@ -33,16 +26,23 @@ class StreamsTest {
     }
 
     @Test
-    fun getVideoStream() {
+    fun getAudioStreams() {
         Assertions.assertDoesNotThrow {
-            streams.forEach { it.getVideoStream(file) }
+            streams.forEach { it.getAudioStreams(file) }
         }
     }
 
     @Test
-    fun getAudioStreams() {
+    fun getVideoStreams() {
         Assertions.assertDoesNotThrow {
-            streams.forEach { it.getAudioStreams(file) }
+            streams.forEach { it.getVideoStreams(file) }
+        }
+    }
+
+    @Test
+    fun getSubtitleStreams() {
+        Assertions.assertDoesNotThrow {
+            streams.forEach { it.getSubtitleStreams(file) }
         }
     }
 }

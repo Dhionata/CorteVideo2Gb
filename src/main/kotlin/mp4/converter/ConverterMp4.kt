@@ -3,7 +3,7 @@ package mp4.converter
 import java.io.File
 
 /**
- * Defines a contract for components responsible for converting media files
+ * Defines a contract for components responsible for converting file files
  * into the MP4 container format.
  *
  * Implementations are expected to handle various aspects of the conversion,
@@ -39,9 +39,10 @@ interface ConverterMp4 {
      * The original input `file` should not be modified.
      *
      * @param file The media file to be converted.
-     * @return A [File] object representing the resulting MP4 file. This might be
-     *         the original file if no conversion was needed, or a newly created file.
+     * @return A [Pair] containing:
+     *         - first: The resulting MP4 [File]. This might be the original file if no conversion was needed.
+     *         - second: The [MediaAnalysisResult] of the returned file.
      * @see FfmpegConverterMp4.convertToMp4
      */
-    fun convertToMp4(file: File): File
+    fun convertToMp4(file: File): Pair<File, data.MediaAnalysisResult>
 }

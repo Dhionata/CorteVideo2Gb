@@ -1,13 +1,11 @@
 package data.command
 
-import data.streams.Streams
-import data.timeCalculator.TimeCalculator
 import java.io.File
 import java.io.IOException
 import org.slf4j.LoggerFactory
 import ui.progress.Progress
 
-class CommandRunnerDefault(private val streamsImplementations: Set<Streams>, private val progress: Progress, private val timeCalculator: TimeCalculator) : CommandRunner {
+class CommandRunnerDefault(private val progress: Progress) : CommandRunner {
     companion object {
         private val logger = LoggerFactory.getLogger(CommandRunnerDefault::class.java)
     }
@@ -15,8 +13,9 @@ class CommandRunnerDefault(private val streamsImplementations: Set<Streams>, pri
     override fun runCommand(
         command: Array<String>,
         workingDirectory: File?,
+        totalDuration: Double?,
     ): Pair<Int, String> {
-        logger.info("command:\n${command.joinToString(" ")}")
+        logger.info("Executing command: ${command.joinToString(" ")}")
 
         if (workingDirectory != null) {
             logger.info("Working Directory: ${workingDirectory.absolutePath}")
@@ -42,12 +41,17 @@ class CommandRunnerDefault(private val streamsImplementations: Set<Streams>, pri
         val outputStringBuilder = StringBuilder()
         val reader = process.inputStream.bufferedReader()
 
-        val totalDuration = timeCalculator.getTotalDurationFromCommand(command, streamsImplementations)
+        logger.info("Command started. Monitoring output for progress.")
+        if (totalDuration == null || totalDuration <= 0) {
+            logger.warn("No total duration provided for progress calculation. Progress bar will not be shown.")
+        }
 
         try {
             reader.forEachLine { line ->
                 outputStringBuilder.append(line).append("\n")
-                progress.handleProgressUpdate(line, totalDuration)
+                totalDuration?.let { duration ->
+                    if (duration > 0) progress.handleProgressUpdate(line, duration)
+                }
             }
         } finally {
             reader.close()

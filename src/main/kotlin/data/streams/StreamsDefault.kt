@@ -1,15 +1,19 @@
 package data.streams
 
-
 import com.google.gson.JsonElement
 import com.google.gson.JsonParser
+import com.google.gson.stream.JsonReader
 import data.streams.audio.AudioStream
 import data.streams.audio.SimplifiedAudioStream
-import data.timeCalculator.TimeCalculator
+import data.streams.subtitle.SimplifiedSubtitleStream
+import data.streams.subtitle.SubtitleStream
+import data.streams.video.SimplifiedVideoStream
+import data.streams.video.VideoStream
 import java.io.File
+import java.io.StringReader
 import org.slf4j.LoggerFactory
 
-abstract class StreamsDefault(private val timeCalculator: TimeCalculator) : Streams {
+abstract class StreamsDefault : Streams {
     companion object {
         private val logger = LoggerFactory.getLogger(StreamsDefault::class.java)
     }
@@ -32,9 +36,8 @@ abstract class StreamsDefault(private val timeCalculator: TimeCalculator) : Stre
 
         logger.info("Process exit code: $exitCode")
         if (exitCode != 0) {
+            logger.error("${command[0]} failed. Full output:\n$output")
             throw RuntimeException("${command[0]} failed with exit code: $exitCode")
-        } else {
-            logger.info(output)
         }
 
         logger.info("Command executed successfully.")
@@ -43,76 +46,62 @@ abstract class StreamsDefault(private val timeCalculator: TimeCalculator) : Stre
 
     protected fun parseStreams(jsonOutput: String): List<Map<String, String>> {
         logger.info("Parsing streams from JSON output.")
-        val jsonObject = JsonParser.parseString(jsonOutput).asJsonObject
+        if (jsonOutput.isBlank()) {
+            logger.warn("JSON output is empty. Cannot parse streams.")
+            return emptyList()
+        }
+
+        val reader = JsonReader(StringReader(jsonOutput))
+        val jsonElement = JsonParser.parseReader(reader)
+
+        val jsonObject = jsonElement.asJsonObject
         val streams = mutableListOf<Map<String, String>>()
 
-        val media = jsonObject.getAsJsonObject("media")
-        val tracks = media?.getAsJsonArray("track") ?: jsonObject.getAsJsonArray("streams")
+        val tracks = jsonObject.getAsJsonObject("media")?.getAsJsonArray("track") ?: jsonObject.getAsJsonArray("streams")
 
-        tracks.forEach { trackElement ->
-            val trackObject = trackElement.asJsonObject
-            val trackMap = flattenJson(trackObject)
-            streams.add(trackMap)
+        tracks?.forEach {
+            if (it.isJsonObject) {
+                val trackObject = it.asJsonObject
+                val trackMap = flattenJson(trackObject)
+                streams.add(trackMap)
+            }
         }
 
         logger.info("Found and parsed ${streams.size} streams.")
         return streams
     }
 
+    override fun getVideoStreams(file: File): List<VideoStream> {
+        logger.info("Getting all video streams for ${file.name}.")
+        val streamsInfo = getStreamsInfo(file)
+        val videoStreamMaps = streamsInfo.filter { it["codec_type"] == "video" || it["@type"] == "Video" }
+        return videoStreamMaps.map { SimplifiedVideoStream(it, file) }.also {
+            logger.info("Found ${it.size} video streams in ${file.name}.")
+        }
+    }
+
+    override fun getSubtitleStreams(file: File): List<SubtitleStream> {
+        logger.info("Getting all subtitle streams for ${file.name}.")
+        val streamsInfo = getStreamsInfo(file)
+        val subtitleStreamMaps = streamsInfo.filter { it["codec_type"] == "subtitle" || it["@type"] == "Text" }
+        return subtitleStreamMaps.map { SimplifiedSubtitleStream(it, file) }.also {
+            logger.info("Found ${it.size} subtitle streams in ${file.name}.")
+        }
+    }
+
     override fun getAudioStreams(file: File): List<AudioStream> {
         logger.info("Getting all audio streams for ${file.name}.")
         val streamsInfo = getStreamsInfo(file)
-        val audioStreams = streamsInfo.filter { it["codec_type"] == "audio" || it["@type"] == "Audio" }
-        val simplifiedAudioStreams = mutableListOf<AudioStream>()
-
-        audioStreams.forEach {
-            simplifiedAudioStreams.add(SimplifiedAudioStream(it, file))
-        }
-
-        logger.info("Found ${simplifiedAudioStreams.size} audio streams in ${file.name}.")
-        return simplifiedAudioStreams
-    }
-
-    override fun getVideoStream(file: File): Map<String, String> {
-        logger.info("Getting video stream for ${file.name}.")
-        val streamsInfo = getStreamsInfo(file)
-
-        return try {
-            val videoStream = streamsInfo.first { it["codec_type"] == "video" || it["@type"] == "Video" }
-            logger.info("Video stream found for ${file.name}.")
-            videoStream
-        } catch (e: NoSuchElementException) {
-            logger.error("No video stream found for ${file.name}.", e)
-            throw e
-        }
-    }
-
-    override fun getVideoStreamDurationInSeconds(file: File): Double {
-        logger.info("Getting video stream duration for ${file.name}.")
-        val videoStream = getVideoStream(file)
-        val duration = videoStream["tags.DURATION-eng"] ?: videoStream["duration"] ?: videoStream["Duration"] ?: videoStream["tags.DURATION"] ?: "0.0"
-
-        logger.info("Found duration string: '$duration' for ${file.name}.")
-
-        return try {
-            if (duration.contains(":")) {
-                timeCalculator.parseTimeToSeconds(duration)
-            } else {
-                duration.toDoubleOrNull() ?: 0.0
-            }
-        } catch (e: Exception) {
-            logger.warn("Could not parse duration string '$duration' for ${file.name}. Defaulting to 0.0. Error: ${e.message}", e)
-            0.0
-        }.also {
-            logger.info("Parsed video duration for ${file.name}: $it seconds.")
+        val audioStreamMaps = streamsInfo.filter { it["codec_type"] == "audio" || it["@type"] == "Audio" }
+        return audioStreamMaps.map { SimplifiedAudioStream(it, file) }.also {
+            logger.info("Found ${it.size} audio streams in ${file.name}.")
         }
     }
 
     override fun getUnsupportedAudioStreams(file: File): List<AudioStream> {
         logger.info("Checking for unsupported audio streams in ${file.name}.")
-        return getAudioStreams(file).filter { audioStream ->
-            val index = audioStream.index?.toIntOrNull()
-            index != null && index >= 0 && !supportedAudioCodecs.contains(audioStream.codec)
+        return getAudioStreams(file).filter {
+            it.codec != null && !supportedAudioCodecs.contains(it.codec)
         }.also {
             logger.info("Found ${it.size} unsupported audio streams in ${file.name}.")
         }
@@ -121,18 +110,27 @@ abstract class StreamsDefault(private val timeCalculator: TimeCalculator) : Stre
     private fun flattenJson(element: JsonElement, parentKey: String = ""): Map<String, String> {
         val map = mutableMapOf<String, String>()
 
-        if (element.isJsonObject) {
-            element.asJsonObject.entrySet().forEach { (key, value) ->
-                val fullKey = if (parentKey.isEmpty()) key else "$parentKey.$key"
-                map.putAll(flattenJson(value, fullKey))
+        when {
+            element.isJsonObject -> {
+                element.asJsonObject.entrySet().forEach { (key, value) ->
+                    val fullKey = if (parentKey.isEmpty()) key else "$parentKey.$key"
+                    map.putAll(flattenJson(value, fullKey))
+                }
             }
-        } else if (element.isJsonArray) {
-            element.asJsonArray.forEachIndexed { index, jsonElement ->
-                val fullKey = "$parentKey[$index]"
-                map.putAll(flattenJson(jsonElement, fullKey))
+
+            element.isJsonArray -> {
+                element.asJsonArray.forEachIndexed { index, jsonElement ->
+                    val fullKey = "$parentKey[$index]"
+                    map.putAll(flattenJson(jsonElement, fullKey))
+                }
             }
-        } else {
-            map[parentKey] = element.asString
+
+            element.isJsonNull -> {
+            }
+
+            else -> { // It's a JsonPrimitive
+                map[parentKey] = element.asString
+            }
         }
 
         return map

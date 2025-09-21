@@ -4,7 +4,7 @@ import java.io.IOException // For context on potential errors
 
 /**
  * Defines a contract for components responsible for discovering and providing
- * a list of available media encoders supported by the underlying system or a
+ * a list of available file encoders supported by the underlying system or a
  * specific tool (like FFmpeg).
  *
  * Implementations typically query the system or tool to generate this list dynamically.
@@ -15,7 +15,7 @@ import java.io.IOException // For context on potential errors
 interface CodecsProvider {
 
     /**
-     * Retrieves a list of names for media encoders available in the environment.
+     * Retrieves a list of names for file encoders available in the environment.
      *
      * Implementations like [FfmpegCodecsProvider] typically achieve this by
      * executing an external command (e.g., `ffmpeg -encoders`) and parsing

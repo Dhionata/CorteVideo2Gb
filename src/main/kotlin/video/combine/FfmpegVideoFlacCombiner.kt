@@ -15,7 +15,7 @@ class FfmpegVideoFlacCombiner(
     private val audioStreamToFlac: AudioStreamToFlac,
 ) : VideoFlacCombiner {
 
-    override fun combine(videoFile: File, flacFiles: Set<File>): File {
+    override fun combine(videoFile: File, flacFiles: Map<String, File>, analysisResult: data.MediaAnalysisResult): File {
         val availableCodecs = codecsProvider.getAvailableCodecs()
         val selectedCodec = userNotifier.codecSelection(availableCodecs)
 
@@ -29,7 +29,8 @@ class FfmpegVideoFlacCombiner(
         command.add("-i")
         command.add(videoFile.path)
 
-        flacFiles.forEach { command.addAll(listOf("-i", it.path)) }
+        val uniqueFlacFiles = flacFiles.values.distinct()
+        uniqueFlacFiles.forEach { command.addAll(listOf("-i", it.path)) }
 
         command.add("-map")
         command.add("0:s?")
@@ -37,7 +38,7 @@ class FfmpegVideoFlacCombiner(
         command.add("-map")
         command.add("0:v")
 
-        val allAudioStreams = audioStreamToFlac.mapToAudioStream(videoFile, command)
+        audioStreamToFlac.mapAudioStreams(analysisResult.audioStreams, flacFiles, command)
 
         command.add("-c:v")
         command.add(selectedCodec)
@@ -52,8 +53,8 @@ class FfmpegVideoFlacCombiner(
         command.add("-preset")
         command.add("slow")
 
-        allAudioStreams.forEach { audioStream ->
-            command.add("-c:a:${audioStream.index}")
+        analysisResult.audioStreams.forEachIndexed { index, _ ->
+            command.add("-c:a:$index")
             command.add("copy")
         }
 

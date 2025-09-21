@@ -1,15 +1,15 @@
 package video.reencode
 
+import data.MediaAnalysisResult
 import data.Message
-import data.bitrate.BitRateCalculator
-import data.bitrate.FfprobeBitrateCalculator
 import data.command.CommandRunner
 import data.command.CommandRunnerDefault
 import data.fileUtilities.FileUtilities
 import data.fileUtilities.FileUtilitiesDefault
-import data.streams.FfprobeStreams
-import data.streams.MediainfoStreams
-import data.streams.Streams
+import data.streams.audio.SimplifiedAudioStream
+import data.streams.file.SimplifiedMediaFile
+import data.streams.subtitle.SimplifiedSubtitleStream
+import data.streams.video.SimplifiedVideoStream
 import data.timeCalculator.DefaultTimeCalculator
 import data.timeCalculator.TimeCalculator
 import java.io.File
@@ -30,20 +30,24 @@ class RecodeTest {
     private val timeCalculator: TimeCalculator = DefaultTimeCalculator()
     private val progress: Progress = ProgressDefault(timeCalculator, messages)
 
-    private val streamsImplementations: Set<Streams> = setOf(FfprobeStreams(timeCalculator), MediainfoStreams(timeCalculator))
-    private val commandRunner: CommandRunner = CommandRunnerDefault(streamsImplementations, progress, timeCalculator)
+    private val commandRunner: CommandRunner = CommandRunnerDefault(progress)
     private val codecsProvider: CodecsProvider = FfmpegCodecsProvider(commandRunner)
     private val fileUtilities: FileUtilities = FileUtilitiesDefault()
-    private val bitRateCalculator: BitRateCalculator = FfprobeBitrateCalculator(commandRunner)
 
-    private val fileRecoder: FileRecoder = FfmpegFileRecoder(codecsProvider, userNotifier, streamsImplementations, commandRunner, fileUtilities, bitRateCalculator)
+    private val fileRecoder: FileRecoder = FfmpegFileRecoder(codecsProvider, userNotifier, commandRunner, fileUtilities, timeCalculator)
 
-    private val originalVideoFile: File = TODO("Provide one path")
+    private val originalVideoFile: File = File("src/test/resources/test.mkv")
 
     @Test
     fun testRecode() {
+        val analysisResult = MediaAnalysisResult(
+            SimplifiedMediaFile(originalFile = originalVideoFile),
+            listOf(SimplifiedVideoStream()),
+            listOf(SimplifiedAudioStream()),
+            listOf(SimplifiedSubtitleStream())
+        )
         assertDoesNotThrow {
-            fileRecoder.recodeFile(originalVideoFile)
+            fileRecoder.recodeFile(analysisResult)
         }
     }
 }

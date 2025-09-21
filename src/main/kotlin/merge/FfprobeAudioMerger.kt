@@ -1,11 +1,13 @@
 package merge
 
 import audio.flac.AudioStreamToFlac
+import data.MediaAnalysisResult
 import data.command.CommandRunner
 import data.fileUtilities.FileUtilities
 import data.streams.Streams
 import data.streams.audio.AudioStream
 import data.streams.audio.SimplifiedAudioStream
+import data.timeCalculator.TimeCalculator
 import java.io.File
 import org.slf4j.LoggerFactory
 import ui.userNotifier.UserNotifier
@@ -16,19 +18,25 @@ class FfprobeAudioMerger(
     private val userNotifier: UserNotifier,
     private val commandRunner: CommandRunner,
     private val fileUtilities: FileUtilities,
+    private val timeCalculator: TimeCalculator,
 ) : AudioMerger {
     companion object {
         private val logger = LoggerFactory.getLogger(FfprobeAudioMerger::class.java)
     }
 
     override fun merge(
-        file1: File,
-        file2: File,
+        analysis1: MediaAnalysisResult,
+        analysis2: MediaAnalysisResult,
     ) {
-        val videoFile = userNotifier.selectVideoStream(file1, file2)
+        val file1 = analysis1.mediaFile.originalFile ?: throw IllegalArgumentException("Original file not found in analysis result 1.")
+        val file2 = analysis2.mediaFile.originalFile ?: throw IllegalArgumentException("Original file not found in analysis result 2.")
+        logger.info("Starting merge process for ${file1.name} and ${file2.name} with pre-analyzed data.")
 
-        val audioStreams1 = SimplifiedAudioStream.fromFile(file1, streamsImplementations)
-        val audioStreams2 = SimplifiedAudioStream.fromFile(file2, streamsImplementations)
+        val videoFile = userNotifier.selectVideoStream(file1, file2)
+        logger.info("User selected ${videoFile.name} as the video source.")
+
+        val audioStreams1 = analysis1.audioStreams
+        val audioStreams2 = analysis2.audioStreams
 
         val selectedStreamsOriginalInfo = userNotifier.selectAudioStreams(audioStreams1, audioStreams2, file1, file2)
 
@@ -39,7 +47,14 @@ class FfprobeAudioMerger(
         val uniqueInputFiles = (listOf(videoFile) + processedStreamsInfo.map { it.inputFile }).distinctBy { it.path }
         val ffmpegCommand = buildFfmpegCommand(videoFile, uniqueInputFiles, processedStreamsInfo, fileUtilities)
 
-        commandRunner.runCommand(ffmpegCommand)
+        val duration = if (videoFile.path == file1.path) analysis1.mediaFile.duration else analysis2.mediaFile.duration
+        val durationInSeconds = duration?.let { timeCalculator.parseTimeToSeconds(it) }
+        if (durationInSeconds == null) {
+            logger.warn("Could not determine video duration for ${videoFile.name}. Progress bar may not be accurate.")
+        }
+
+        logger.info("Executing FFmpeg command for merge.")
+        commandRunner.runCommand(ffmpegCommand, totalDuration = durationInSeconds)
         logger.info("Merge command executed successfully.")
     }
 

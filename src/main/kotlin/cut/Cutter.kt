@@ -3,7 +3,7 @@ package cut
 import java.io.File
 
 /**
- * Defines a contract for components responsible for splitting (cutting) a media file
+ * Defines a contract for components responsible for splitting (cutting) a file file
  * into multiple smaller segments.
  *
  * The primary goal is often to break down large files that exceed a specific size limit
@@ -22,7 +22,7 @@ import java.io.File
 interface Cutter {
 
     /**
-     * Initiates the process of splitting the given media file into smaller segments.
+     * Initiates the process of splitting the given file file into smaller segments.
      *
      * If the input file (or a converted version of it) is already below a predefined
      * size threshold, the implementation might choose to do nothing. Otherwise, it
@@ -32,7 +32,7 @@ interface Cutter {
      * The original `selectedFile` is typically not modified. Output segments are
      * usually created in a new directory related to the input file's name.
      *
-     * @param selectedFile The input media file to be potentially cut into segments.
+     * @param selectedFile The input file file to be potentially cut into segments.
      * @see FfmpegCutter.cut
      */
     fun cut(selectedFile: File)

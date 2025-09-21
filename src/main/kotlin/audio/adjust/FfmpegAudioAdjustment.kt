@@ -1,41 +1,55 @@
 package audio.adjust
 
+import data.MediaAnalysisResult
 import data.command.CommandRunner
 import data.fileUtilities.FileUtilities
-import data.streams.Streams
 import data.streams.audio.AudioStream
-import data.streams.audio.SimplifiedAudioStream
+import data.timeCalculator.TimeCalculator
 import java.io.File
 import java.util.*
+import org.slf4j.LoggerFactory
 import ui.userNotifier.UserNotifier
 
 class FfmpegAudioAdjustment(
     private val userNotifier: UserNotifier,
     private val commandRunner: CommandRunner,
     private val fileUtilities: FileUtilities,
-    private val streamsImplementations: Set<Streams>,
+    private val timeCalculator: TimeCalculator,
     private val messages: ResourceBundle,
 ) : AudioAdjustment {
+    companion object {
+        private val logger = LoggerFactory.getLogger(FfmpegAudioAdjustment::class.java)
+    }
 
-    override fun adjustAudio(file: File) {
-        val audioStreams = SimplifiedAudioStream.fromFile(file, streamsImplementations)
+    override fun adjustAudio(analysisResult: MediaAnalysisResult) {
+        val file = analysisResult.mediaFile.originalFile ?: throw IllegalArgumentException("Original file not found in analysis result.")
+        val audioStreams = analysisResult.audioStreams
+        logger.info("Starting audio adjustment for ${file.name} with ${audioStreams.size} pre-analyzed audio streams.")
 
         val adjustmentData: AudioAdjustmentData = userNotifier.adjustAudioStreams(audioStreams)
 
         if (adjustmentData.selectedStreams.isEmpty()) {
+            logger.warn("No audio streams were selected for adjustment.")
             userNotifier.showWarning(messages.getString("nenhum_audio_selecionado"))
             return
         }
 
-        executeAdjustment(adjustmentData, file, audioStreams)
+        val durationInSeconds = analysisResult.mediaFile.duration?.let { timeCalculator.parseTimeToSeconds(it) }
+        if (durationInSeconds == null) {
+            logger.warn("Could not determine video duration for ${file.name}. Progress bar may not be accurate.")
+        }
+
+        executeAdjustment(adjustmentData, file, audioStreams, durationInSeconds)
     }
 
     private fun executeAdjustment(
         adjustmentData: AudioAdjustmentData,
         file: File,
         allAudioStreams: List<AudioStream>,
+        durationInSeconds: Double?,
     ) {
         val selectedStreamOriginalIndexes = adjustmentData.selectedStreams.mapNotNull { it.index }.toSet()
+        logger.info("Executing adjustment for stream indexes: $selectedStreamOriginalIndexes")
 
         val inputFile = file.path
         val outputFile = fileUtilities.generateUniqueFileName(file).path
@@ -43,6 +57,7 @@ class FfmpegAudioAdjustment(
         val adjustmentValue = adjustmentData.adjustmentValue
         val offsetSign = if (adjustmentData.isAdvance) "-" else "+"
         val ptsExpression = "PTS${offsetSign}${adjustmentValue}/TB"
+        logger.debug("Generated PTS expression: $ptsExpression")
 
         val command = mutableListOf<String>()
         command.add("ffmpeg")
@@ -65,6 +80,7 @@ class FfmpegAudioAdjustment(
         if (filterComplexParts.isNotEmpty()) {
             command.add("-filter_complex")
             command.add(filterComplexParts.joinToString(";"))
+            logger.info("Applying filter_complex: ${command.last()}")
         }
 
         command.add("-map")
@@ -81,12 +97,14 @@ class FfmpegAudioAdjustment(
                     command.add("-map")
                     command.add("[$filterLabel]")
                     command.add("-c:a:$outputAudioIndex")
-                    command.add("flac")
+                    command.add("flac") // Always re-encode adjusted audio to a lossless format
+                    logger.debug("Mapping adjusted audio stream 0:$streamIndex to output index $outputAudioIndex (re-encoding to FLAC).")
                 } else {
                     command.add("-map")
                     command.add("0:$streamIndex")
                     command.add("-c:a:$outputAudioIndex")
                     command.add("copy")
+                    logger.debug("Mapping original audio stream 0:$streamIndex to output index $outputAudioIndex (copying).")
                 }
                 outputAudioIndex++
             }
@@ -109,6 +127,8 @@ class FfmpegAudioAdjustment(
 
         command.add(outputFile)
 
-        commandRunner.runCommand(command.toTypedArray())
+        logger.info("Executing FFmpeg command for audio adjustment.")
+        commandRunner.runCommand(command.toTypedArray(), totalDuration = durationInSeconds)
+        logger.info("Audio adjustment process completed for ${file.name}.")
     }
 }
