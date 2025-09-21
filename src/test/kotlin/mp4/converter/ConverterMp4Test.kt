@@ -34,7 +34,7 @@ class ConverterMp4Test {
     private val fileUtilities: FileUtilities = FileUtilitiesDefault()
     private val progress: Progress = ProgressDefault(timeCalculator, messages)
     private val streamsImplementations: Set<Streams> = setOf(
-        FfprobeStreams(timeCalculator), MediainfoStreams(timeCalculator)
+        FfprobeStreams(), MediainfoStreams()
     )
     private val commandRunner: CommandRunner = CommandRunnerDefault(progress)
     private val codecsProvider: CodecsProvider = FfmpegCodecsProvider(commandRunner)

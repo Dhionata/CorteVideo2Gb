@@ -32,7 +32,7 @@ class AudioMergerTest {
 
     private val messages: ResourceBundle = Message().messages
     private val timeCalculator: TimeCalculator = DefaultTimeCalculator()
-    private val streamsImplementations = setOf<Streams>(FfprobeStreams(timeCalculator), MediainfoStreams(timeCalculator))
+    private val streamsImplementations = setOf<Streams>(FfprobeStreams(), MediainfoStreams())
     private val progress: Progress = ProgressDefault(timeCalculator, messages)
     private val commandRunner: CommandRunner = CommandRunnerDefault(progress)
     private val fileUtilities: FileUtilities = FileUtilitiesDefault()

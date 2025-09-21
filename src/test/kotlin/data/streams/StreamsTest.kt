@@ -1,15 +1,12 @@
 package data.streams
 
-import data.timeCalculator.DefaultTimeCalculator
-import data.timeCalculator.TimeCalculator
 import java.io.File
 import org.junit.jupiter.api.Assertions
 import org.junit.jupiter.api.Test
 
 class StreamsTest {
     private val file: File = File("src/test/resources/test.mkv")
-    private val timeCalculator: TimeCalculator = DefaultTimeCalculator()
-    private val streams: Set<Streams> = setOf(FfprobeStreams(timeCalculator), MediainfoStreams(timeCalculator))
+    private val streams: Set<Streams> = setOf(FfprobeStreams(), MediainfoStreams())
 
     @Test
     fun getStreamsInfo() {

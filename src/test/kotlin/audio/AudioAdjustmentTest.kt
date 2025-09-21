@@ -40,7 +40,6 @@ class AudioAdjustmentTest {
 
     @Test
     fun adjustAudioTest() {
-        // Create dummy analysis result
         val mediaFile: MediaFile = SimplifiedMediaFile(originalFile = file)
         val videoStreams: List<VideoStream> = listOf(SimplifiedVideoStream())
         val audioStreams: List<AudioStream> = listOf(SimplifiedAudioStream())

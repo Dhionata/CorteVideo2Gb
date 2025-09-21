@@ -62,7 +62,7 @@ fun main() {
         val timeCalculator: TimeCalculator = DefaultTimeCalculator()
 
         val streamsImplementations: Set<Streams> = setOf(
-            FfprobeStreams(timeCalculator), MediainfoStreams(timeCalculator)
+            FfprobeStreams(), MediainfoStreams()
         )
 
         val progress: Progress = ProgressDefault(timeCalculator, messages)

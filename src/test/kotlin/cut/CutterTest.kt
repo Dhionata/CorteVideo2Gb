@@ -34,7 +34,7 @@ class CutterTest {
     private val messages: ResourceBundle = Message().messages
     private val timeCalculator: TimeCalculator = DefaultTimeCalculator()
     private val streamsImplementations: Set<Streams> = setOf(
-        FfprobeStreams(timeCalculator), MediainfoStreams(timeCalculator)
+        FfprobeStreams(), MediainfoStreams()
     )
     private val userNotifier: UserNotifier = JOptionPaneUserNotifier(messages)
     private val progress: Progress = ProgressDefault(timeCalculator, messages)
