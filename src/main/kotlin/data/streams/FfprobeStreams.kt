@@ -1,10 +1,9 @@
 package data.streams
 
-import data.timeCalculator.TimeCalculator
 import java.io.File
 import org.slf4j.LoggerFactory
 
-class FfprobeStreams(timeCalculator: TimeCalculator) : StreamsDefault(timeCalculator) {
+class FfprobeStreams : StreamsDefault() {
     companion object {
         private val logger = LoggerFactory.getLogger(FfprobeStreams::class.java)
     }

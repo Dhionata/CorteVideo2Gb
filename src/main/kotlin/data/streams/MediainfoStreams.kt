@@ -1,10 +1,9 @@
 package data.streams
 
-import data.timeCalculator.TimeCalculator
 import java.io.File
 import org.slf4j.LoggerFactory
 
-class MediainfoStreams(timeCalculator: TimeCalculator) : StreamsDefault(timeCalculator) {
+class MediainfoStreams : StreamsDefault() {
     companion object {
         private val logger = LoggerFactory.getLogger(MediainfoStreams::class.java)
     }
