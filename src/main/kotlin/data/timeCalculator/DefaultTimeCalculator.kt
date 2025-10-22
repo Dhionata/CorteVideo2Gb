@@ -14,6 +14,12 @@ class DefaultTimeCalculator : TimeCalculator {
         return segmentTime.also { logger.info("Calculated timeCalculator time: $it") }
     }
 
+    override fun calculateSegmentTime(bitrate: Double, targetSizeInBytes: Long): Double {
+        val targetSizeBits = targetSizeInBytes * 8.0
+        val segmentTime = targetSizeBits / bitrate
+        return segmentTime.also { logger.info("Calculated segment time for target size $targetSizeInBytes bytes: $it seconds") }
+    }
+
     override fun parseTimeToSeconds(timeString: String): Double {
         logger.debug("Attempting to parse time string: '$timeString'")
         if (timeString.contains(":")) {

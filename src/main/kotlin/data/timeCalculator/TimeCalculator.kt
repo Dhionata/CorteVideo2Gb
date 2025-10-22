@@ -29,6 +29,16 @@ interface TimeCalculator {
     fun calculateSegmentTime(bitrate: Double): Double
 
     /**
+     * Calculates the recommended duration (in seconds) for a file segment
+     * based on the provided bitrate and a specific target file size.
+     *
+     * @param bitrate The combined bitrate of the file's streams, in bits per second (bps).
+     * @param targetSizeInBytes The desired maximum size for the segment in bytes.
+     * @return The calculated segment duration in seconds as a [Double].
+     */
+    fun calculateSegmentTime(bitrate: Double, targetSizeInBytes: Long): Double
+
+    /**
      * Parses a time string representation into a total number of seconds.
      *
      * Implementations like [DefaultTimeCalculator] typically expect a format like

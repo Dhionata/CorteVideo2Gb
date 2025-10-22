@@ -77,7 +77,6 @@ fun main() {
 
         val fileSelector: VideoFileSelector = JFileChooserVideoFileSelector(userNotifier, fileUtilities, messages)
 
-        // Refactored services
         val mediaAnalyser = MediaAnalyser(streamsImplementations)
         val codecsProvider: CodecsProvider = FfmpegCodecsProvider(commandRunner)
         val audioStreamToFlac: AudioStreamToFlac = FfmpegAudioStreamToFlac(fileUtilities, commandRunner)
@@ -85,7 +84,6 @@ fun main() {
         val converterMp4: ConverterMp4 = FfmpegConverterMp4(commandRunner, audioStreamToFlac, videoFlacCombiner, fileUtilities, mediaAnalyser)
         val cutter: Cutter = FfmpegCutter(timeCalculator, converterMp4, commandRunner, fileUtilities)
 
-        // Services for other options
         val audioMerger: AudioMerger = FfprobeAudioMerger(streamsImplementations, audioStreamToFlac, userNotifier, commandRunner, fileUtilities, timeCalculator)
         val join: Join = FfmpegJoin(commandRunner, fileUtilities, codecsProvider, userNotifier)
         val videoSubtitle: VideoSubtitle = FfmpegVideoSubtitle(commandRunner, fileUtilities, codecsProvider, userNotifier, streamsImplementations, timeCalculator)

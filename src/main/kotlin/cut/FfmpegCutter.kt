@@ -31,20 +31,25 @@ class FfmpegCutter(
             return
         }
 
-        val bitRate = analysisResult.videoStreams.firstOrNull()?.bitrate?.toDoubleOrNull() ?: run {
+        val videoBitrate = analysisResult.videoStreams.firstOrNull()?.bitrate?.toDoubleOrNull() ?: run {
             val fallbackBitrate = analysisResult.mediaFile.bitrate?.toDoubleOrNull() ?: 0.0
             logger.warn("Could not find video stream bitrate. Falling back to overall media bitrate: $fallbackBitrate")
             fallbackBitrate
         }
 
-        logger.info("Using bitrate for '${mp4File.name}': $bitRate bps")
-        if (bitRate <= 0) {
-            logger.error("Cannot cut file because bitrate is zero or could not be calculated.")
-            throw IllegalStateException("Bitrate for ${mp4File.name} is zero, cannot calculate segment time.")
+        val audioBitrate = analysisResult.audioStreams.sumOf { it.bitrate?.toDoubleOrNull() ?: 0.0 }
+        val totalBitrate = videoBitrate + audioBitrate
+
+        logger.info("Using video bitrate: ${videoBitrate}bps, total audio bitrate: ${audioBitrate}bps. Combined bitrate for calculation: $totalBitrate bps")
+        if (totalBitrate <= 0) {
+            logger.error("Cannot cut file because total bitrate is zero or could not be calculated.")
+            throw IllegalStateException("Total bitrate for ${mp4File.name} is zero, cannot calculate segment time.")
         }
 
-        val initialSegmentTime = timeCalculator.calculateSegmentTime(bitRate)
-        logger.info("Initial calculated segment time: $initialSegmentTime seconds")
+        // Apply a 5% safety margin to the max file size to account for container overhead.
+        val targetSegmentSizeBytes = (MAX_FILE_SIZE_BYTES * 0.95).toLong()
+        val initialSegmentTime = timeCalculator.calculateSegmentTime(totalBitrate, targetSegmentSizeBytes)
+        logger.info("Initial calculated segment time: $initialSegmentTime seconds for a target size of $targetSegmentSizeBytes bytes")
 
         val durationInSeconds = analysisResult.mediaFile.duration?.let { timeCalculator.parseTimeToSeconds(it) }
         if (durationInSeconds == null) {
