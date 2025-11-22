@@ -1,5 +1,5 @@
 plugins {
-    kotlin("jvm") version "+"
+    kotlin("jvm") version "1.9.23"
     application
 }
 
@@ -16,11 +16,11 @@ repositories {
 
 dependencies {
     implementation(kotlin("stdlib"))
-    implementation("com.google.code.gson:gson:+")
-    implementation("org.slf4j:slf4j-api:+")
-    implementation("ch.qos.logback:logback-classic:+")
+    implementation("com.google.code.gson:gson:2.10.1")
+    implementation("org.slf4j:slf4j-api:2.0.12")
+    implementation("ch.qos.logback:logback-classic:1.5.3")
+    implementation("com.formdev:flatlaf:3.4")
     testImplementation(kotlin("test"))
-
 }
 
 tasks.test {

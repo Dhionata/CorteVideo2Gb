@@ -9,13 +9,14 @@ import javax.swing.JFrame
 import javax.swing.JLabel
 import javax.swing.JPanel
 import javax.swing.JProgressBar
+import javax.swing.SwingUtilities
 import kotlin.system.exitProcess
 import org.slf4j.LoggerFactory
 
 class ProgressDefault(
-    private val timeCalculator: TimeCalculator,
-    private val messages: ResourceBundle,
-    override var process: Process? = null,
+        private val timeCalculator: TimeCalculator,
+        private val messages: ResourceBundle,
+        override var process: Process? = null,
 ) : Progress {
     companion object {
         private val logger = LoggerFactory.getLogger(ProgressDefault::class.java)
@@ -30,11 +31,12 @@ class ProgressDefault(
         logger.info("ProgressDefault called")
         progressBar.isStringPainted = true
         progressBar.string = "0.00%"
-        val panel = JPanel().apply {
-            layout = BoxLayout(this, BoxLayout.Y_AXIS)
-            add(statusLabel)
-            add(progressBar)
-        }
+        val panel =
+                JPanel().apply {
+                    layout = BoxLayout(this, BoxLayout.Y_AXIS)
+                    add(statusLabel)
+                    add(progressBar)
+                }
         frame.apply {
             defaultCloseOperation = JFrame.DISPOSE_ON_CLOSE
             isAutoRequestFocus = false
@@ -42,26 +44,31 @@ class ProgressDefault(
             setLocationRelativeTo(null)
             pack()
             isResizable = false
-            addWindowListener(object : WindowAdapter() {
-                override fun windowClosing(e: WindowEvent?) {
-                    process?.destroy()
-                    userCancelled = true
-                    logger.warn("Process destroyed because window was closed.\n$e", e)
-                    exitProcess(0)
-                }
-            })
+            addWindowListener(
+                    object : WindowAdapter() {
+                        override fun windowClosing(e: WindowEvent?) {
+                            process?.destroy()
+                            userCancelled = true
+                            logger.warn("Process destroyed because window was closed.\n$e", e)
+                            exitProcess(0)
+                        }
+                    }
+            )
         }
     }
 
     override fun updateProgress(progress: Double, estimatedTimeRemaining: Double) {
         logger.info("Progress: $progress, Estimated Time Remaining: $estimatedTimeRemaining")
-        if (!frame.isVisible) {
-            frame.isVisible = true
+        SwingUtilities.invokeLater {
+            if (!frame.isVisible) {
+                frame.isVisible = true
+            }
+            val progressInt = (progress * 100).toInt()
+            progressBar.value = progressInt
+            progressBar.string = String.format("%.2f%%", progress)
+            statusLabel.text =
+                    "${messages.getString("tempo_restante")}: ${String.format("%.2f", estimatedTimeRemaining)}s"
         }
-        val progressInt = (progress * 100).toInt()
-        progressBar.value = progressInt
-        progressBar.string = String.format("%.2f%%", progress)
-        statusLabel.text = "${messages.getString("tempo_restante")}: ${String.format("%.2f", estimatedTimeRemaining)}s"
     }
 
     override fun handleProgressUpdate(line: String, totalDuration: Double) {
@@ -72,7 +79,8 @@ class ProgressDefault(
                 val progressValue = (currentTime / totalDuration * 100).coerceIn(0.0, 100.0)
                 logger.debug("progressValue: $progressValue")
 
-                val estimatedTimeRemaining = ((totalDuration - currentTime) / speed).coerceAtLeast(0.0)
+                val estimatedTimeRemaining =
+                        ((totalDuration - currentTime) / speed).coerceAtLeast(0.0)
                 logger.debug("estimatedTimeRemaining: $estimatedTimeRemaining")
 
                 updateProgress(progressValue, estimatedTimeRemaining)
