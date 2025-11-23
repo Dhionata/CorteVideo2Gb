@@ -41,8 +41,8 @@ class ProgressDefault(
             defaultCloseOperation = JFrame.DISPOSE_ON_CLOSE
             isAutoRequestFocus = false
             contentPane.add(panel)
-            setLocationRelativeTo(null)
             pack()
+            setLocationRelativeTo(null)
             isResizable = false
             addWindowListener(
                     object : WindowAdapter() {

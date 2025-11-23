@@ -63,6 +63,8 @@ object ThemeConfig {
 
             defaults["ProgressBar.background"] = darkGray
             defaults["ProgressBar.foreground"] = white
+            defaults["ProgressBar.selectionForeground"] = amoledBlack
+            defaults["ProgressBar.selectionBackground"] = white
 
             // Title Bar (FlatLaf specific)
             defaults["TitlePane.background"] = amoledBlack

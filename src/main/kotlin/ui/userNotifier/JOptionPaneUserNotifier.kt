@@ -77,7 +77,7 @@ class JOptionPaneUserNotifier(private val messages: ResourceBundle = Message().m
                         messages.getString("executar_novamente"),
                         messages.getString("executar_novamente"),
                         JOptionPane.YES_NO_OPTION,
-                        JOptionPane.QUESTION_MESSAGE,
+                        JOptionPane.PLAIN_MESSAGE,
                 )
         val result = option == JOptionPane.YES_OPTION
         logger.info("User chose to run again: $result (raw option: $option)")
@@ -200,7 +200,7 @@ class JOptionPaneUserNotifier(private val messages: ResourceBundle = Message().m
                         null,
                         "${messages.getString("selecionar_codec")}",
                         "${messages.getString("selecao_de_codec")}",
-                        JOptionPane.QUESTION_MESSAGE,
+                        JOptionPane.PLAIN_MESSAGE,
                         null,
                         availableCodecs,
                         availableCodecs.getOrNull(0)
@@ -406,7 +406,8 @@ class JOptionPaneUserNotifier(private val messages: ResourceBundle = Message().m
                         null,
                         message,
                         messages.getString("deseja_instalar"),
-                        JOptionPane.YES_NO_OPTION
+                        JOptionPane.YES_NO_OPTION,
+                        JOptionPane.PLAIN_MESSAGE
                 )
 
         if (result == JOptionPane.CLOSED_OPTION) {
@@ -423,7 +424,13 @@ class JOptionPaneUserNotifier(private val messages: ResourceBundle = Message().m
         var result: String?
         do {
             logger.info("Asking user for desired size in GB.")
-            result = JOptionPane.showInputDialog(null, messages.getString("tamanho_desejado"))
+            result =
+                    JOptionPane.showInputDialog(
+                            null,
+                            messages.getString("tamanho_desejado"),
+                            "Input",
+                            JOptionPane.PLAIN_MESSAGE
+                    )
 
             if (result == null) {
                 logger.warn("User cancelled 'expected size' input. Exiting.")
@@ -457,7 +464,7 @@ class JOptionPaneUserNotifier(private val messages: ResourceBundle = Message().m
                         """${messages.getString("extensao_desejada_descricao")}
 Original: $original""",
                         messages.getString("extensao_desejada"),
-                        JOptionPane.QUESTION_MESSAGE
+                        JOptionPane.PLAIN_MESSAGE
                 )
 
         if (result == null) {
@@ -548,7 +555,7 @@ Original: $original""",
                         null,
                         messages.getString("selecione_metodo_comparacao"),
                         messages.getString("selecao_metodo"),
-                        JOptionPane.QUESTION_MESSAGE,
+                        JOptionPane.PLAIN_MESSAGE,
                         null,
                         availableMethods,
                         availableMethods.getOrNull(0)
