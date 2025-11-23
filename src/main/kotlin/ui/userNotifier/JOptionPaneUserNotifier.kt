@@ -24,6 +24,7 @@ import javax.swing.JOptionPane
 import javax.swing.JPanel
 import javax.swing.JRadioButton
 import javax.swing.JTextField
+import javax.swing.ToolTipManager
 import javax.swing.border.EmptyBorder
 import kotlin.system.exitProcess
 import org.slf4j.LoggerFactory
@@ -84,10 +85,15 @@ class JOptionPaneUserNotifier(private val messages: ResourceBundle = Message().m
         return result
     }
 
-    private fun showOptionDialog(message: String? = "", options: Array<String>): Int {
+    private fun showOptionDialog(
+            message: String? = "",
+            options: Array<String>,
+            tooltips: Array<String>? = null
+    ): Int {
         logger.info(
                 "Showing option dialog with message: '$message' and options: ${options.joinToString()}"
         )
+        ToolTipManager.sharedInstance().initialDelay = 500
         val ownerFrame =
                 JFrame().apply {
                     defaultCloseOperation = JFrame.DISPOSE_ON_CLOSE
@@ -122,6 +128,9 @@ class JOptionPaneUserNotifier(private val messages: ResourceBundle = Message().m
                 options.mapIndexed { index, optionText ->
                     JButton(optionText).apply {
                         alignmentX = Component.CENTER_ALIGNMENT
+                        if (tooltips != null && index < tooltips.size) {
+                            toolTipText = tooltips[index]
+                        }
                         addActionListener {
                             selectedOptionIndex = index
                             dialog.dispose()
@@ -179,7 +188,21 @@ class JOptionPaneUserNotifier(private val messages: ResourceBundle = Message().m
                         messages.getString("calcular_qualidade"),
                         messages.getString("converter_para_mp4"),
                 )
-        return showOptionDialog(options = options)
+
+        val tooltips =
+                arrayOf(
+                        messages.getString("dividir_hint"),
+                        messages.getString("mesclar_hint"),
+                        messages.getString("unir_hint"),
+                        messages.getString("legenda_hint"),
+                        messages.getString("atrasar_adiantar_hint"),
+                        messages.getString("reencodar_hint"),
+                        messages.getString("extension_hint"),
+                        messages.getString("calcular_qualidade_hint"),
+                        messages.getString("converter_para_mp4_hint"),
+                )
+
+        return showOptionDialog(options = options, tooltips = tooltips)
     }
 
     override fun smallFile(): Int {
