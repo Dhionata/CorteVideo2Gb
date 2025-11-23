@@ -33,11 +33,12 @@ import mp4.extension.ChangeExtension
 import mp4.extension.ChangeExtensionDefault
 import org.slf4j.LoggerFactory
 import ui.MenuOption
+import ui.ThemeConfig
+import ui.fileSelector.JFileChooserVideoFileSelector
 import ui.fileSelector.VideoFileSelector
-import ui.modern.ModernProgress
-import ui.modern.ModernUserNotifier
-import ui.modern.ModernVideoFileSelector
 import ui.progress.Progress
+import ui.progress.ProgressDefault
+import ui.userNotifier.JOptionPaneUserNotifier
 import ui.userNotifier.UserNotifier
 import video.codecs.CodecsProvider
 import video.codecs.FfmpegCodecsProvider
@@ -51,8 +52,9 @@ import video.subtitle.FfmpegVideoSubtitle
 import video.subtitle.VideoSubtitle
 
 fun main() {
+    ThemeConfig.setup()
     val messages: ResourceBundle = Message().messages
-    val userNotifier: UserNotifier = ModernUserNotifier(messages)
+    val userNotifier: UserNotifier = JOptionPaneUserNotifier(messages)
     val logger = LoggerFactory.getLogger("Main")
 
     try {
@@ -64,7 +66,7 @@ fun main() {
 
         val streamsImplementations: Set<Streams> = setOf(FfprobeStreams(), MediainfoStreams())
 
-        val progress: Progress = ModernProgress(timeCalculator, messages)
+        val progress: Progress = ProgressDefault(timeCalculator, messages)
 
         val commandRunner: CommandRunner = CommandRunnerDefault(progress)
 
@@ -76,7 +78,7 @@ fun main() {
         val fileUtilities: FileUtilities = FileUtilitiesDefault()
 
         val fileSelector: VideoFileSelector =
-                ModernVideoFileSelector(userNotifier, fileUtilities, messages)
+                JFileChooserVideoFileSelector(userNotifier, fileUtilities, messages)
 
         val mediaAnalyser = MediaAnalyser(streamsImplementations)
         val codecsProvider: CodecsProvider = FfmpegCodecsProvider(commandRunner)
