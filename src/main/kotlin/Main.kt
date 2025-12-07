@@ -1,20 +1,11 @@
-import audio.adjust.AudioAdjustment
-import audio.adjust.FfmpegAudioAdjustment
-import audio.flac.AudioStreamToFlac
-import audio.flac.FfmpegAudioStreamToFlac
-import cut.Cutter
-import cut.FfmpegCutter
-import data.MediaAnalyser
 import data.Message
 import data.command.CommandRunner
 import data.command.CommandRunnerDefault
 import data.fileUtilities.FileUtilities
 import data.fileUtilities.FileUtilitiesDefault
-import data.streams.FfprobeStreams
-import data.streams.MediainfoStreams
-import data.streams.Streams
 import data.timeCalculator.DefaultTimeCalculator
 import data.timeCalculator.TimeCalculator
+import dependencies.ApplicationDependencies
 import dependencies.installer.ProgramInstaller
 import dependencies.installer.WingetProgramInstaller
 import dependencies.manager.DefaultDependencyManager
@@ -23,14 +14,6 @@ import dependencies.programChecker.DefaultProgramChecker
 import dependencies.programChecker.ProgramChecker
 import java.io.File
 import java.util.*
-import join.FfmpegJoin
-import join.Join
-import merge.AudioMerger
-import merge.FfprobeAudioMerger
-import mp4.converter.ConverterMp4
-import mp4.converter.FfmpegConverterMp4
-import mp4.extension.ChangeExtension
-import mp4.extension.ChangeExtensionDefault
 import org.slf4j.LoggerFactory
 import ui.MenuOption
 import ui.ThemeConfig
@@ -40,16 +23,6 @@ import ui.progress.Progress
 import ui.progress.ProgressDefault
 import ui.userNotifier.JOptionPaneUserNotifier
 import ui.userNotifier.UserNotifier
-import video.codecs.CodecsProvider
-import video.codecs.FfmpegCodecsProvider
-import video.combine.FfmpegVideoFlacCombiner
-import video.combine.VideoFlacCombiner
-import video.quality.QualityCalculator
-import video.quality.QualityCalculatorDefault
-import video.reencode.FfmpegFileRecoder
-import video.reencode.FileRecoder
-import video.subtitle.FfmpegVideoSubtitle
-import video.subtitle.VideoSubtitle
 
 fun main() {
     ThemeConfig.setup()
@@ -61,49 +34,18 @@ fun main() {
         logger.info("Application starting.")
         val programChecker: ProgramChecker = DefaultProgramChecker()
         val programInstaller: ProgramInstaller = WingetProgramInstaller()
+        val dependencyManager: DependencyManager = DefaultDependencyManager(programChecker, programInstaller, userNotifier, messages)
 
         val timeCalculator: TimeCalculator = DefaultTimeCalculator()
-
-        val streamsImplementations: Set<Streams> = setOf(FfprobeStreams(), MediainfoStreams())
-
         val progress: Progress = ProgressDefault(timeCalculator, messages)
-
         val commandRunner: CommandRunner = CommandRunnerDefault(progress)
-
-        val dependencyManager: DependencyManager = DefaultDependencyManager(programChecker, programInstaller, userNotifier, messages)
 
         dependencyManager.checkAndInstallDependencies(commandRunner)
 
         val fileUtilities: FileUtilities = FileUtilitiesDefault()
-
         val fileSelector: VideoFileSelector = JFileChooserVideoFileSelector(userNotifier, fileUtilities, messages)
 
-        val mediaAnalyser = MediaAnalyser(streamsImplementations)
-        val codecsProvider: CodecsProvider = FfmpegCodecsProvider(commandRunner)
-        val audioStreamToFlac: AudioStreamToFlac = FfmpegAudioStreamToFlac(fileUtilities, commandRunner)
-        val videoFlacCombiner: VideoFlacCombiner = FfmpegVideoFlacCombiner(
-            commandRunner, fileUtilities, codecsProvider, userNotifier, audioStreamToFlac
-        )
-        val converterMp4: ConverterMp4 = FfmpegConverterMp4(
-            commandRunner, audioStreamToFlac, videoFlacCombiner, fileUtilities, mediaAnalyser
-        )
-        val cutter: Cutter = FfmpegCutter(timeCalculator, converterMp4, commandRunner, fileUtilities)
-
-        val audioMerger: AudioMerger = FfprobeAudioMerger(
-            streamsImplementations, audioStreamToFlac, userNotifier, commandRunner, fileUtilities, timeCalculator
-        )
-        val join: Join = FfmpegJoin(commandRunner, fileUtilities, codecsProvider, userNotifier)
-        val videoSubtitle: VideoSubtitle = FfmpegVideoSubtitle(
-            commandRunner, fileUtilities, codecsProvider, userNotifier, streamsImplementations, timeCalculator
-        )
-        val audioAdjustment: AudioAdjustment = FfmpegAudioAdjustment(
-            userNotifier, commandRunner, fileUtilities, timeCalculator, messages
-        )
-        val fileRecoder: FileRecoder = FfmpegFileRecoder(
-            codecsProvider, userNotifier, commandRunner, fileUtilities, timeCalculator
-        )
-        val changeExtension: ChangeExtension = ChangeExtensionDefault()
-        val qualityCalculator: QualityCalculator = QualityCalculatorDefault(commandRunner, userNotifier)
+        val dependencies = ApplicationDependencies(userNotifier, commandRunner, fileUtilities, timeCalculator, messages)
 
         do {
             val option = userNotifier.option()
@@ -121,7 +63,7 @@ fun main() {
                     if (requiredSpace < File("/").freeSpace) {
                         selectedFiles.forEach { file ->
                             try {
-                                cutter.cut(file)
+                                dependencies.cutter.cut(file)
                             } catch (e: Exception) {
                                 logger.error("Error processing file ${file.name} for cutting.", e)
                                 userNotifier.showError(
@@ -151,9 +93,9 @@ fun main() {
                                     logger.info(
                                         "Analyzing files for merge: ${file1.name}, ${file2.name}"
                                     )
-                                    val analysis1 = mediaAnalyser.analyse(file1)
-                                    val analysis2 = mediaAnalyser.analyse(file2)
-                                    audioMerger.merge(analysis1, analysis2)
+                                    val analysis1 = dependencies.mediaAnalyser.analyse(file1)
+                                    val analysis2 = dependencies.mediaAnalyser.analyse(file2)
+                                    dependencies.audioMerger.merge(analysis1, analysis2)
                                     userNotifier.showInfo(messages.getString("mesclagem_concluida"))
                                 } catch (e: Exception) {
                                     logger.error(
@@ -187,8 +129,8 @@ fun main() {
 
                         if (requiredSpace < File("/").freeSpace) {
                             logger.info("Analyzing ${selectedFiles.size} files before joining.")
-                            val analysisResults = selectedFiles.map { mediaAnalyser.analyse(it) }
-                            join.joinFiles(analysisResults)
+                            val analysisResults = selectedFiles.map { dependencies.mediaAnalyser.analyse(it) }
+                            dependencies.join.joinFiles(analysisResults)
                             userNotifier.showInfo(messages.getString("arquivos_unidos_sucesso"))
                         } else {
                             userNotifier.noFreeSpace()
@@ -224,8 +166,8 @@ fun main() {
                     if (requiredSpace < File("/").freeSpace) {
                         try {
                             logger.info("Analyzing file for subtitle burn-in: ${videoFile.name}")
-                            val analysisResult = mediaAnalyser.analyse(videoFile)
-                            videoSubtitle.hardSubtitles(analysisResult, subtitleFile)
+                            val analysisResult = dependencies.mediaAnalyser.analyse(videoFile)
+                            dependencies.videoSubtitle.hardSubtitles(analysisResult, subtitleFile)
                             userNotifier.showInfo(
                                 messages.getString("legendas_adicionadas_sucesso")
                             )
@@ -251,8 +193,8 @@ fun main() {
                         try {
                             selectedFiles.forEach { file ->
                                 logger.info("Analyzing file for audio adjustment: ${file.name}")
-                                val analysisResult = mediaAnalyser.analyse(file)
-                                audioAdjustment.adjustAudio(analysisResult)
+                                val analysisResult = dependencies.mediaAnalyser.analyse(file)
+                                dependencies.audioAdjustment.adjustAudio(analysisResult)
                             }
                             userNotifier.showInfo(messages.getString("audio_ajustado_sucesso"))
                         } catch (e: Exception) {
@@ -278,8 +220,8 @@ fun main() {
 
                             selectedFiles.forEach { selectedFile ->
                                 logger.info("Analyzing file for recode: ${selectedFile.name}")
-                                val analysisResult = mediaAnalyser.analyse(selectedFile)
-                                fileRecoder.recodeFile(analysisResult, expectedSize)
+                                val analysisResult = dependencies.mediaAnalyser.analyse(selectedFile)
+                                dependencies.fileRecoder.recodeFile(analysisResult, expectedSize)
                             }
                         } catch (e: Exception) {
                             logger.error("Error re-encoding file.", e)
@@ -296,7 +238,7 @@ fun main() {
                     try {
                         fileSelector.selectVideoFiles(true).forEach { file ->
                             logger.info("Change extension option selected for file: ${file.name}")
-                            if (!changeExtension.changeExtension(file)) {
+                            if (!dependencies.changeExtension.changeExtension(file)) {
                                 userNotifier.showError("${file.name} != .mp4")
                             }
                         }
@@ -320,7 +262,7 @@ fun main() {
                             "Quality calculation option selected for original: ${originalVideo.name} and distorted: ${distortedVideo.name}"
                         )
 
-                        val qualityResult = qualityCalculator.calculateComparison(originalVideo, distortedVideo)
+                        val qualityResult = dependencies.qualityCalculator.calculateComparison(originalVideo, distortedVideo)
 
                         userNotifier.showInfo(qualityResult)
                     } catch (e: Exception) {
@@ -338,7 +280,7 @@ fun main() {
                             "Convert to MP4 option selected for files: ${videoFiles.joinToString { it.name }}"
                         )
 
-                        videoFiles.forEach { converterMp4.convertToMp4(it) }
+                        videoFiles.forEach { dependencies.converterMp4.convertToMp4(it) }
 
                         userNotifier.showInfo(messages.getString("converter_concluido"))
                     } catch (e: Exception) {
