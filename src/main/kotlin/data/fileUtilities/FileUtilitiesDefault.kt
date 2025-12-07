@@ -19,21 +19,31 @@ class FileUtilitiesDefault : FileUtilities {
         if (!parentFile.canWrite()) {
             logger.warn("$parentFile can't write!")
 
-            val homeVideosDir = File(Paths.get(System.getProperty("user.home"), "Videos").toString())
+            val homeVideosDir =
+                File(Paths.get(System.getProperty("user.home"), "Videos").toString())
             logger.info("homeVideosDir: $homeVideosDir")
             finalOutputFile = File(homeVideosDir, finalOutputFile.name)
 
-            logger.warn("Path to original file cannot be written, it will set to ${finalOutputFile.parent}")
+            logger.warn(
+                "Path to original file cannot be written, it will set to ${finalOutputFile.parent}"
+            )
         }
 
         var baseName = finalOutputFile.nameWithoutExtension
-        var counter = 1
+        var counter = 1L
 
         val regex = "(.*)_([0-9]+)$".toRegex()
         val matchResult = regex.matchEntire(baseName)
         if (matchResult != null) {
-            baseName = matchResult.groupValues[1]
-            counter = matchResult.groupValues[2].toInt() + 1
+            try {
+                val existingCounter = matchResult.groupValues[2].toLong()
+                baseName = matchResult.groupValues[1]
+                counter = existingCounter + 1
+            } catch (e: NumberFormatException) {
+                logger.warn(
+                    "Number in filename too large to be a counter: ${matchResult.groupValues[2]}\n${e.message}"
+                )
+            }
         }
 
         val extension = finalOutputFile.extension
@@ -60,10 +70,13 @@ class FileUtilitiesDefault : FileUtilities {
     }
 
     override fun openOnExit(file: File) {
-        Runtime.getRuntime().addShutdownHook(Thread {
-            logger.info("$file will be opened on exit")
-            Desktop.getDesktop().open(file)
-        })
+        Runtime.getRuntime()
+            .addShutdownHook(
+                Thread {
+                    logger.info("$file will be opened on exit")
+                    Desktop.getDesktop().open(file)
+                }
+            )
     }
 
     override fun areItEmpty(file: File): Boolean {

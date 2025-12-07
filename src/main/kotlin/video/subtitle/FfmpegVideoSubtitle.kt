@@ -13,12 +13,12 @@ import ui.userNotifier.UserNotifier
 import video.codecs.CodecsProvider
 
 class FfmpegVideoSubtitle(
-        private val commandRunner: CommandRunner,
-        private val fileUtilities: FileUtilities,
-        private val codecsProvider: CodecsProvider,
-        private val userNotifier: UserNotifier,
-        private val streamsImplementations: Set<Streams>,
-        private val timeCalculator: TimeCalculator,
+    private val commandRunner: CommandRunner,
+    private val fileUtilities: FileUtilities,
+    private val codecsProvider: CodecsProvider,
+    private val userNotifier: UserNotifier,
+    private val streamsImplementations: Set<Streams>,
+    private val timeCalculator: TimeCalculator,
 ) : VideoSubtitle {
     companion object {
         private val logger = LoggerFactory.getLogger(FfmpegVideoSubtitle::class.java)
@@ -26,20 +26,20 @@ class FfmpegVideoSubtitle(
 
     override fun hardSubtitles(analysisResult: MediaAnalysisResult, subtitleFile: File) {
         val videoFile =
-                analysisResult.mediaFile.originalFile
-                        ?: throw IllegalArgumentException(
-                                "Original file not found in analysis result."
-                        )
+            analysisResult.mediaFile.originalFile
+                ?: throw IllegalArgumentException(
+                    "Original file not found in analysis result."
+                )
         logger.info("Starting hard subtitle process for ${videoFile.name} with pre-analyzed data.")
 
         val streamsUtil = streamsImplementations.first()
 
         if (!streamsUtil.isSubtitleExtensionSupportedForHardcoding(subtitleFile)) {
             val message =
-                    MessageFormat.format(
-                            Message().messages.getString("unsupported_subtitle_format"),
-                            subtitleFile.extension
-                    )
+                MessageFormat.format(
+                    Message().messages.getString("unsupported_subtitle_format"),
+                    subtitleFile.extension
+                )
             userNotifier.showError(message)
             logger.error(message)
             return
@@ -48,30 +48,30 @@ class FfmpegVideoSubtitle(
         val availableCodecs = codecsProvider.getAvailableCodecs()
 
         val outputFile =
-                fileUtilities.generateUniqueFileName(
-                        File(
-                                videoFile.parentFile,
-                                "${videoFile.nameWithoutExtension}_with_subs.mp4"
-                        )
+            fileUtilities.generateUniqueFileName(
+                File(
+                    videoFile.parentFile,
+                    "${videoFile.nameWithoutExtension}_with_subs.mp4"
                 )
+            )
 
         val selectedCodec = userNotifier.codecSelection(availableCodecs)
         logger.info("User selected codec for subtitle burn-in: $selectedCodec")
 
         if (videoFile.parentFile != subtitleFile.parentFile &&
-                        !File(videoFile.parentFile, subtitleFile.name).exists()
+            !File(videoFile.parentFile, subtitleFile.name).exists()
         ) {
             logger.info(
-                    "Subtitle file is in a different directory. Copying ${subtitleFile.name} to ${videoFile.parentFile}"
+                "Subtitle file is in a different directory. Copying ${subtitleFile.name} to ${videoFile.parentFile}"
             )
 
             val copy =
-                    subtitleFile.copyTo(File(videoFile.parentFile, subtitleFile.name)).also {
-                        it.deleteOnExit()
-                        logger.info(
-                                "${subtitleFile.name} temporarily copied to video folder. It will be deleted on exit."
-                        )
-                    }
+                subtitleFile.copyTo(File(videoFile.parentFile, subtitleFile.name)).also {
+                    it.deleteOnExit()
+                    logger.info(
+                        "${subtitleFile.name} temporarily copied to video folder. It will be deleted on exit."
+                    )
+                }
 
             if (!copy.exists()) {
                 logger.error("Failed to copy subtitle file to video folder.")
@@ -89,11 +89,11 @@ class FfmpegVideoSubtitle(
         command.add(videoFile.path)
 
         val escapedSubtitlePath =
-                subtitleFile.name.replace("\\", "\\\\").replace(":", "\\:").replace("'", "\\'")
+            subtitleFile.name.replace("\\", "\\\\").replace(":", "\\:").replace("'", "\\'")
 
         val subtitleFilter =
-                if (subtitleFile.extension == "ass") "ass='$escapedSubtitlePath'"
-                else "subtitles='$escapedSubtitlePath'"
+            if (subtitleFile.extension == "ass") "ass='$escapedSubtitlePath'"
+            else "subtitles='$escapedSubtitlePath'"
         command.add("-vf")
         command.add(subtitleFilter)
         logger.debug("Applying subtitle filter: $subtitleFilter")
@@ -120,17 +120,17 @@ class FfmpegVideoSubtitle(
 
         val audioStreams = analysisResult.audioStreams
         val unsupportedAudioStreams =
-                audioStreams.filter { it.codec !in streamsUtil.supportedAudioCodecs }
+            audioStreams.filter { it.codec !in streamsUtil.supportedAudioCodecs }
         logger.info(
-                "Found ${audioStreams.size} total audio streams, ${unsupportedAudioStreams.size} of which are unsupported and will be converted."
+            "Found ${audioStreams.size} total audio streams, ${unsupportedAudioStreams.size} of which are unsupported and will be converted."
         )
 
         val streamIndexToFlacFileIndex =
-                unsupportedAudioStreams
-                        .mapIndexed { index, audioStream ->
-                            audioStream.index?.toInt() to (index + 1)
-                        }
-                        .toMap()
+            unsupportedAudioStreams
+                .mapIndexed { index, audioStream ->
+                    audioStream.index?.toInt() to (index + 1)
+                }
+                .toMap()
 
         command.add("-map")
         command.add("0:v")
@@ -143,9 +143,9 @@ class FfmpegVideoSubtitle(
 
         audioStreams.forEachIndexed { i, audioStream ->
             val streamIndex =
-                    audioStream.index?.toIntOrNull() ?: error("Audio stream index not found")
+                audioStream.index?.toIntOrNull() ?: error("Audio stream index not found")
             val audioCodec =
-                    if (streamIndexToFlacFileIndex.containsKey(streamIndex)) "flac" else "copy"
+                if (streamIndexToFlacFileIndex.containsKey(streamIndex)) "flac" else "copy"
             command.add("-c:a:$i")
             command.add(audioCodec)
             if (audioCodec == "flac") {
@@ -162,18 +162,18 @@ class FfmpegVideoSubtitle(
         command.add(outputFile.path)
 
         val durationInSeconds =
-                analysisResult.mediaFile.duration?.let { timeCalculator.parseTimeToSeconds(it) }
+            analysisResult.mediaFile.duration?.let { timeCalculator.parseTimeToSeconds(it) }
         if (durationInSeconds == null) {
             logger.warn(
-                    "Could not determine video duration for ${videoFile.name}. Progress bar may not be accurate."
+                "Could not determine video duration for ${videoFile.name}. Progress bar may not be accurate."
             )
         }
 
         logger.info("Executing FFmpeg command for hard subtitling.")
         commandRunner.runCommand(
-                command.toTypedArray(),
-                videoFile.parentFile,
-                totalDuration = durationInSeconds
+            command.toTypedArray(),
+            videoFile.parentFile,
+            totalDuration = durationInSeconds
         )
         logger.info("Hard subtitle process completed for ${videoFile.name}.")
     }

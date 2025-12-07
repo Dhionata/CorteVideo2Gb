@@ -14,9 +14,9 @@ import kotlin.system.exitProcess
 import org.slf4j.LoggerFactory
 
 class ProgressDefault(
-        private val timeCalculator: TimeCalculator,
-        private val messages: ResourceBundle,
-        override var process: Process? = null,
+    private val timeCalculator: TimeCalculator,
+    private val messages: ResourceBundle,
+    override var process: Process? = null,
 ) : Progress {
     companion object {
         private val logger = LoggerFactory.getLogger(ProgressDefault::class.java)
@@ -32,11 +32,11 @@ class ProgressDefault(
         progressBar.isStringPainted = true
         progressBar.string = "0.00%"
         val panel =
-                JPanel().apply {
-                    layout = BoxLayout(this, BoxLayout.Y_AXIS)
-                    add(statusLabel)
-                    add(progressBar)
-                }
+            JPanel().apply {
+                layout = BoxLayout(this, BoxLayout.Y_AXIS)
+                add(statusLabel)
+                add(progressBar)
+            }
         frame.apply {
             defaultCloseOperation = JFrame.DISPOSE_ON_CLOSE
             isAutoRequestFocus = false
@@ -45,14 +45,14 @@ class ProgressDefault(
             setLocationRelativeTo(null)
             isResizable = false
             addWindowListener(
-                    object : WindowAdapter() {
-                        override fun windowClosing(e: WindowEvent?) {
-                            process?.destroy()
-                            userCancelled = true
-                            logger.warn("Process destroyed because window was closed.\n$e", e)
-                            exitProcess(0)
-                        }
+                object : WindowAdapter() {
+                    override fun windowClosing(e: WindowEvent?) {
+                        process?.destroy()
+                        userCancelled = true
+                        logger.warn("Process destroyed because window was closed.\n$e", e)
+                        exitProcess(0)
                     }
+                }
             )
         }
     }
@@ -67,7 +67,7 @@ class ProgressDefault(
             progressBar.value = progressInt
             progressBar.string = String.format("%.2f%%", progress)
             statusLabel.text =
-                    "${messages.getString("tempo_restante")}: ${String.format("%.2f", estimatedTimeRemaining)}s"
+                "${messages.getString("tempo_restante")}: ${String.format("%.2f", estimatedTimeRemaining)}s"
         }
     }
 
@@ -80,7 +80,7 @@ class ProgressDefault(
                 logger.debug("progressValue: $progressValue")
 
                 val estimatedTimeRemaining =
-                        ((totalDuration - currentTime) / speed).coerceAtLeast(0.0)
+                    ((totalDuration - currentTime) / speed).coerceAtLeast(0.0)
                 logger.debug("estimatedTimeRemaining: $estimatedTimeRemaining")
 
                 updateProgress(progressValue, estimatedTimeRemaining)
