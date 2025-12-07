@@ -6,10 +6,10 @@ import javax.swing.UIManager
 
 object ThemeConfig {
     // Amoled Theme Colors
-    val amoledBlack = Color(0, 0, 0)
-    val white = Color(255, 255, 255)
-    val darkGray = Color(30, 30, 30)
-    val buttonGray = Color(50, 50, 50) // Slightly lighter for buttons
+    private val amoledBlack = Color(0, 0, 0)
+    private val white = Color(255, 255, 255)
+    private val darkGray = Color(30, 30, 30)
+    private val buttonGray = Color(50, 50, 50) // Slightly lighter for buttons
 
     fun setup() {
         try {
