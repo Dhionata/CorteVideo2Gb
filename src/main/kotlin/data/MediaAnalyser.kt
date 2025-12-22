@@ -6,6 +6,7 @@ import data.streams.file.SimplifiedMediaFile
 import data.streams.subtitle.SimplifiedSubtitleStream
 import data.streams.video.SimplifiedVideoStream
 import java.io.File
+import org.slf4j.LoggerFactory
 
 /**
  * A service class responsible for performing a comprehensive analysis of a media file.
@@ -17,6 +18,10 @@ import java.io.File
 class MediaAnalyser(
     private val streamsImplementations: Set<Streams>,
 ) {
+    companion object {
+        private val logger = LoggerFactory.getLogger(MediaAnalyser::class.java)
+    }
+
     /**
      * Analyzes the given media file and returns a comprehensive result.
      *
@@ -24,7 +29,15 @@ class MediaAnalyser(
      * @return A [MediaAnalysisResult] containing the structured information about the file and its streams.
      */
     fun analyse(file: File): MediaAnalysisResult {
-        val allRawStreams = streamsImplementations.flatMap { it.getStreamsInfo(file) }
+        val allRawStreams = streamsImplementations.firstNotNullOfOrNull {
+            try {
+                val streams = it.getStreamsInfo(file)
+                streams.ifEmpty { null }
+            } catch (e: Exception) {
+                logger.warn("Failed to get streams info from ${it::class.simpleName}: ${e.message}")
+                null
+            }
+        } ?: throw RuntimeException("Failed to analyze file ${file.name}: No streams found by any provider.")
 
         val generalInfoMaps = allRawStreams.filter { it.containsKey("format_name") || it["@type"] == "General" }
         val videoStreamMaps = allRawStreams.filter { it["codec_type"] == "video" || it["@type"] == "Video" }

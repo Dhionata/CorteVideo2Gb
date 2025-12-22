@@ -5,6 +5,7 @@ import data.MediaAnalyser
 import data.MediaAnalysisResult
 import data.command.CommandRunner
 import data.fileUtilities.FileUtilities
+import data.timeCalculator.TimeCalculator
 import java.io.File
 import org.slf4j.LoggerFactory
 import video.combine.VideoFlacCombiner
@@ -15,6 +16,7 @@ class FfmpegConverterMp4(
     private val videoFlacCombiner: VideoFlacCombiner,
     private val fileUtilities: FileUtilities,
     private val mediaAnalyser: MediaAnalyser,
+    private val timeCalculator: TimeCalculator,
 ) : ConverterMp4 {
     companion object {
         private val logger = LoggerFactory.getLogger(FfmpegConverterMp4::class.java)
@@ -63,11 +65,12 @@ class FfmpegConverterMp4(
 
         val ffmpegCommand = buildFfmpegCommand(sourceFileForMuxing, analysisResult, flacFiles, finalOutputFile)
         logger.info("Executing final muxing command to create '${finalOutputFile.name}'.")
-        commandRunner.runCommand(ffmpegCommand)
+
+        val totalDuration = analysisResult.mediaFile.duration?.let { timeCalculator.parseTimeToSeconds(it) }
+        commandRunner.runCommand(ffmpegCommand, totalDuration = totalDuration)
 
         logger.info("Successfully converted '${file.name}' to '${finalOutputFile.name}'.")
 
-        // Analyse the newly created file to return the most accurate information.
         val newAnalysisResult = mediaAnalyser.analyse(finalOutputFile)
         return Pair(finalOutputFile, newAnalysisResult)
     }
@@ -88,7 +91,6 @@ class FfmpegConverterMp4(
         logger.info("Building FFmpeg command for muxing.")
         val ffmpegCommand = mutableListOf("ffmpeg", "-hide_banner", "-i", inputFile.path)
 
-        // Add each unique FLAC file as a separate input.
         val uniqueFlacFiles = flacFiles.values.distinct()
         uniqueFlacFiles.forEach { file ->
             ffmpegCommand.add("-i")
@@ -102,7 +104,6 @@ class FfmpegConverterMp4(
 
         ffmpegCommand.addAll(listOf("-c:v", "copy"))
 
-        // Copy all audio streams (both original compatible ones and the newly converted FLACs)
         analysisResult.audioStreams.forEachIndexed { index, _ ->
             ffmpegCommand.addAll(listOf("-c:a:$index", "copy"))
         }

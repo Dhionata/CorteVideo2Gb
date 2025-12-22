@@ -70,7 +70,7 @@ class ApplicationDependencies(
     }
     val converterMp4: ConverterMp4 by lazy {
         logger.info("Initializing ConverterMp4.")
-        FfmpegConverterMp4(commandRunner, audioStreamToFlac, videoFlacCombiner, fileUtilities, mediaAnalyser)
+        FfmpegConverterMp4(commandRunner, audioStreamToFlac, videoFlacCombiner, fileUtilities, mediaAnalyser, timeCalculator)
     }
     val cutter: Cutter by lazy {
         logger.info("Initializing Cutter.")
