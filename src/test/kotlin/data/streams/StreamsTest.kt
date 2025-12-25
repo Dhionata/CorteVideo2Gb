@@ -1,14 +1,26 @@
 package data.streams
 
+import data.Message
+import data.command.CommandRunner
+import data.command.CommandRunnerDefault
+import data.timeCalculator.DefaultTimeCalculator
+import data.timeCalculator.TimeCalculator
 import java.io.File
+import java.util.*
 import org.junit.jupiter.api.Assertions
 import org.junit.jupiter.api.Test
 import org.slf4j.LoggerFactory
+import ui.progress.Progress
+import ui.progress.ProgressDefault
 
 class StreamsTest {
     private val logger = LoggerFactory.getLogger(StreamsTest::class.java)
     private val file: File = File("src/test/resources/test.mkv")
-    private val streams: Set<Streams> = setOf(FfprobeStreams(), MediainfoStreams())
+    private val messages: ResourceBundle = Message().messages
+    private val timeCalculator: TimeCalculator = DefaultTimeCalculator()
+    private val progress: Progress = ProgressDefault(timeCalculator, messages)
+    private val commandRunner: CommandRunner = CommandRunnerDefault(progress)
+    private val streams: Set<Streams> = setOf(FfprobeStreams(commandRunner), MediainfoStreams(commandRunner))
 
     @Test
     fun getStreamsInfo() {

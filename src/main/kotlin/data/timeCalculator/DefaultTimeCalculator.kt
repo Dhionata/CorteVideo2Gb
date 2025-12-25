@@ -46,7 +46,10 @@ class DefaultTimeCalculator : TimeCalculator {
             }
         } else {
             logger.debug("Parsing as plain seconds.")
-            return timeString.toDoubleOrNull() ?: 0.0
+            // Try to parse as double first, if fails, try to extract HH:MM:SS pattern
+            val seconds = timeString.toDoubleOrNull()
+            return seconds ?: // Fallback: try to extract duration if the string contains other text but has a time pattern
+            extractDurationFromKeyToSeconds(timeString)
         }
     }
 
@@ -56,9 +59,24 @@ class DefaultTimeCalculator : TimeCalculator {
 
         return try {
             if (durationMatch != null) {
-                parseTimeToSeconds(durationMatch)
+                // Avoid infinite recursion by calling a private helper or handling the match directly
+                // But here parseTimeToSeconds handles HH:MM:SS, so it's safe if we pass just the match
+                val parts = durationMatch.split(":")
+                if (parts.size == 3) {
+                    val hours = parts[0].toDoubleOrNull() ?: 0.0
+                    val minutes = parts[1].toDoubleOrNull() ?: 0.0
+                    val seconds = parts[2].toDoubleOrNull() ?: 0.0
+                    (hours * 3600 + minutes * 60 + seconds)
+                } else {
+                    0.0
+                }
             } else {
-                throw RuntimeException("Invalid duration format: $durationKey")
+                // If no regex match, and it wasn't a double (checked in parseTimeToSeconds), then it's invalid
+                // But wait, extractDurationFromKeyToSeconds is called by parseTimeToSeconds as a fallback.
+                // We should be careful not to loop.
+                // If we are here, it means it's not a simple double string.
+                logger.warn("Invalid duration format or could not extract duration from: $durationKey")
+                0.0
             }
         } catch (e: Exception) {
             logger.warn(e.message, e)

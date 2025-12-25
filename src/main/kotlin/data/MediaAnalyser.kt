@@ -29,15 +29,16 @@ class MediaAnalyser(
      * @return A [MediaAnalysisResult] containing the structured information about the file and its streams.
      */
     fun analyse(file: File): MediaAnalysisResult {
-        val allRawStreams = streamsImplementations.firstNotNullOfOrNull {
+        val allRawStreams = streamsImplementations.flatMap {
             try {
-                val streams = it.getStreamsInfo(file)
-                streams.ifEmpty { null }
+                it.getStreamsInfo(file)
             } catch (e: Exception) {
                 logger.warn("Failed to get streams info from ${it::class.simpleName}: ${e.message}")
-                null
+                emptyList()
             }
-        } ?: throw RuntimeException("Failed to analyze file ${file.name}: No streams found by any provider.")
+        }.ifEmpty {
+            throw RuntimeException("Failed to analyze file ${file.name}: No streams found by any provider.")
+        }
 
         val generalInfoMaps = allRawStreams.filter { it.containsKey("format_name") || it["@type"] == "General" }
         val videoStreamMaps = allRawStreams.filter { it["codec_type"] == "video" || it["@type"] == "Video" }

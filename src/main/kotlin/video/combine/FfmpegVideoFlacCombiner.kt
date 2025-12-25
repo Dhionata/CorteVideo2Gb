@@ -3,6 +3,7 @@ package video.combine
 import audio.flac.AudioStreamToFlac
 import data.command.CommandRunner
 import data.fileUtilities.FileUtilities
+import data.timeCalculator.TimeCalculator
 import java.io.File
 import ui.userNotifier.UserNotifier
 import video.codecs.CodecsProvider
@@ -13,6 +14,7 @@ class FfmpegVideoFlacCombiner(
     private val codecsProvider: CodecsProvider,
     private val userNotifier: UserNotifier,
     private val audioStreamToFlac: AudioStreamToFlac,
+    private val timeCalculator: TimeCalculator,
 ) : VideoFlacCombiner {
 
     override fun combine(videoFile: File, flacFiles: Map<String, File>, analysisResult: data.MediaAnalysisResult): File {
@@ -66,7 +68,8 @@ class FfmpegVideoFlacCombiner(
 
         command.add(outputFile.path)
 
-        commandRunner.runCommand(command.toTypedArray())
+        val totalDuration = analysisResult.mediaFile.duration?.let { timeCalculator.parseTimeToSeconds(it) }
+        commandRunner.runCommand(command.toTypedArray(), totalDuration = totalDuration)
         return outputFile
     }
 }

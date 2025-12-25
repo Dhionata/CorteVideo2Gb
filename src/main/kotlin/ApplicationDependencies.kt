@@ -50,7 +50,7 @@ class ApplicationDependencies(
 
     private val streamsImplementations: Set<Streams> by lazy {
         logger.info("Initializing Streams implementations.")
-        setOf(FfprobeStreams(), MediainfoStreams())
+        setOf(FfprobeStreams(commandRunner), MediainfoStreams(commandRunner))
     }
     val mediaAnalyser: MediaAnalyser by lazy {
         logger.info("Initializing MediaAnalyser.")
@@ -66,7 +66,7 @@ class ApplicationDependencies(
     }
     private val videoFlacCombiner: VideoFlacCombiner by lazy {
         logger.info("Initializing VideoFlacCombiner.")
-        FfmpegVideoFlacCombiner(commandRunner, fileUtilities, codecsProvider, userNotifier, audioStreamToFlac)
+        FfmpegVideoFlacCombiner(commandRunner, fileUtilities, codecsProvider, userNotifier, audioStreamToFlac, timeCalculator)
     }
     val converterMp4: ConverterMp4 by lazy {
         logger.info("Initializing ConverterMp4.")

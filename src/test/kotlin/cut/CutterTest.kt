@@ -33,17 +33,17 @@ class CutterTest {
 
     private val messages: ResourceBundle = Message().messages
     private val timeCalculator: TimeCalculator = DefaultTimeCalculator()
-    private val streamsImplementations: Set<Streams> = setOf(
-        FfprobeStreams(), MediainfoStreams()
-    )
     private val userNotifier: UserNotifier = JOptionPaneUserNotifier(messages)
     private val progress: Progress = ProgressDefault(timeCalculator, messages)
     private val commandRunner: CommandRunner = CommandRunnerDefault(progress)
+    private val streamsImplementations: Set<Streams> = setOf(
+        FfprobeStreams(commandRunner), MediainfoStreams(commandRunner)
+    )
     private val fileUtilities: FileUtilities = FileUtilitiesDefault()
     private val mediaAnalyser = MediaAnalyser(streamsImplementations)
     private val audioStreamToFlac: AudioStreamToFlac = FfmpegAudioStreamToFlac(fileUtilities, commandRunner)
     private val codecsProvider: CodecsProvider = FfmpegCodecsProvider(commandRunner)
-    private val videoFlacCombiner: VideoFlacCombiner = FfmpegVideoFlacCombiner(commandRunner, fileUtilities, codecsProvider, userNotifier, audioStreamToFlac)
+    private val videoFlacCombiner: VideoFlacCombiner = FfmpegVideoFlacCombiner(commandRunner, fileUtilities, codecsProvider, userNotifier, audioStreamToFlac, timeCalculator)
     private val converterMp4: ConverterMp4 = FfmpegConverterMp4(commandRunner, audioStreamToFlac, videoFlacCombiner, fileUtilities, mediaAnalyser, timeCalculator)
     private val ffmpegCutter: Cutter = FfmpegCutter(timeCalculator, converterMp4, commandRunner, fileUtilities)
 

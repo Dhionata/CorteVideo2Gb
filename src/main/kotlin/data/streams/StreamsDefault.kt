@@ -3,6 +3,7 @@ package data.streams
 import com.google.gson.JsonElement
 import com.google.gson.JsonParser
 import com.google.gson.stream.JsonReader
+import data.command.CommandRunner
 import data.streams.audio.AudioStream
 import data.streams.audio.SimplifiedAudioStream
 import data.streams.subtitle.SimplifiedSubtitleStream
@@ -13,7 +14,7 @@ import java.io.File
 import java.io.StringReader
 import org.slf4j.LoggerFactory
 
-abstract class StreamsDefault : Streams {
+abstract class StreamsDefault(private val commandRunner: CommandRunner) : Streams {
     companion object {
         private val logger = LoggerFactory.getLogger(StreamsDefault::class.java)
     }
@@ -22,26 +23,8 @@ abstract class StreamsDefault : Streams {
 
     protected fun executeCommand(command: Array<String>): String {
         logger.info("Executing command: ${command.joinToString(" ")}")
-        val process = ProcessBuilder(*command).redirectErrorStream(true).start()
-
-        val outputStringBuilder = StringBuilder()
-        val reader = process.inputStream.bufferedReader()
-
-        reader.forEachLine {
-            outputStringBuilder.append(it).append("\n")
-        }
-
-        val exitCode = process.waitFor()
-        val output = outputStringBuilder.toString().trim()
-
-        logger.info("Process exit code: $exitCode")
-        if (exitCode != 0) {
-            logger.error("${command[0]} failed. Full output:\n$output")
-            throw RuntimeException("${command[0]} failed with exit code: $exitCode")
-        }
-
-        logger.info("Command executed successfully.")
-        return output
+        val result = commandRunner.runCommand(command)
+        return result.second
     }
 
     protected fun parseStreams(jsonOutput: String): List<Map<String, String>> {

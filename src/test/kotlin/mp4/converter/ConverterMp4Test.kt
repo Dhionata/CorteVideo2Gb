@@ -33,15 +33,15 @@ class ConverterMp4Test {
     private val timeCalculator: TimeCalculator = DefaultTimeCalculator()
     private val fileUtilities: FileUtilities = FileUtilitiesDefault()
     private val progress: Progress = ProgressDefault(timeCalculator, messages)
-    private val streamsImplementations: Set<Streams> = setOf(
-        FfprobeStreams(), MediainfoStreams()
-    )
     private val commandRunner: CommandRunner = CommandRunnerDefault(progress)
+    private val streamsImplementations: Set<Streams> = setOf(
+        FfprobeStreams(commandRunner), MediainfoStreams(commandRunner)
+    )
     private val codecsProvider: CodecsProvider = FfmpegCodecsProvider(commandRunner)
     private val mediaAnalyser = MediaAnalyser(streamsImplementations)
     private val audioStreamToFlac: AudioStreamToFlac = FfmpegAudioStreamToFlac(fileUtilities, commandRunner)
     private val userNotifier: UserNotifier = JOptionPaneUserNotifier(messages)
-    private val videoFlacCombiner: VideoFlacCombiner = FfmpegVideoFlacCombiner(commandRunner, fileUtilities, codecsProvider, userNotifier, audioStreamToFlac)
+    private val videoFlacCombiner: VideoFlacCombiner = FfmpegVideoFlacCombiner(commandRunner, fileUtilities, codecsProvider, userNotifier, audioStreamToFlac, timeCalculator)
     private val converterMp4: ConverterMp4 = FfmpegConverterMp4(commandRunner, audioStreamToFlac, videoFlacCombiner, fileUtilities, mediaAnalyser, timeCalculator)
 
     @Test

@@ -1,9 +1,10 @@
 package data.streams
 
+import data.command.CommandRunner
 import java.io.File
 import org.slf4j.LoggerFactory
 
-class FfprobeStreams : StreamsDefault() {
+class FfprobeStreams(commandRunner: CommandRunner) : StreamsDefault(commandRunner) {
     companion object {
         private val logger = LoggerFactory.getLogger(FfprobeStreams::class.java)
     }

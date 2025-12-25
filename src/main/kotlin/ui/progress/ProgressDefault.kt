@@ -90,32 +90,29 @@ class ProgressDefault(
     }
 
     private fun processLine(line: String): Pair<Double, Double>? {
-        return if (line.contains("time=") && line.contains("speed=")) {
-            val timeRegex = """time=([\d:.]+)""".toRegex()
-            val speedRegex = """speed=\s*([\d.]+)\s*x""".toRegex()
+        // Relaxed condition: check for time= OR speed=, or just try to match regexes directly
+        // Some ffmpeg outputs might have them on different lines or slightly different formats
+        val timeRegex = """time=([\d:.]+)""".toRegex()
+        val speedRegex = """speed=\s*([\d.]+)\s*x""".toRegex()
 
-            val timeMatch = timeRegex.find(line)?.groupValues?.getOrNull(1)
-            val speedMatch = speedRegex.find(line)?.groupValues?.getOrNull(1)
+        val timeMatch = timeRegex.find(line)?.groupValues?.getOrNull(1)
+        val speedMatch = speedRegex.find(line)?.groupValues?.getOrNull(1)
 
-            logger.debug("Time Match: $timeMatch")
-            logger.debug("Speed Match: $speedMatch")
+        if (timeMatch != null) {
+             val currentTime = timeCalculator.parseTimeToSeconds(timeMatch)
+             // If speed is missing, assume 1.0 or keep previous speed (not implemented here, so defaulting to 1.0 if needed or just 0.0 which might affect estimation)
+             // But for now, let's require speed only if we want accurate estimation.
+             // If speed is null, we can't calculate remaining time accurately based on speed, but we can show progress.
+             
+             val speed = speedMatch?.toDoubleOrNull() ?: 1.0 // Defaulting to 1.0 if speed is not found to avoid null return
 
-            if (timeMatch != null && speedMatch != null) {
-                val currentTime = timeCalculator.parseTimeToSeconds(timeMatch)
-                val speed = speedMatch.toDouble()
+             logger.debug("Current Time: $currentTime")
+             logger.debug("Speed: $speed")
 
-                logger.debug("Current Time: $currentTime")
-                logger.debug("Speed: $speed")
-
-                Pair(currentTime, speed)
-            } else {
-                logger.debug("Failed to parse time or speed from line: $line")
-                null
-            }
-        } else {
-            logger.debug("Line does not contain time or speed information: $line")
-            null
+             return Pair(currentTime, speed)
         }
+        
+        return null
     }
 
     override fun close() {
