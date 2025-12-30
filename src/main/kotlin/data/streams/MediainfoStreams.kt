@@ -17,7 +17,20 @@ class MediainfoStreams(commandRunner: CommandRunner) : StreamsDefault(commandRun
 
         val jsonOutput = executeCommand(command)
 
-        return parseStreams(jsonOutput)
+        val streams = parseStreams(jsonOutput)
+
+        return streams.map { streamMap ->
+            val newMap = streamMap.toMutableMap()
+            val streamOrder = newMap["StreamOrder"]
+            if (streamOrder != null && streamOrder.contains("-")) {
+                val parts = streamOrder.split("-")
+                // Handle cases like "0-1" by taking the last part if it is a digit
+                if (parts.isNotEmpty() && parts.last().all { it.isDigit() }) {
+                    newMap["StreamOrder"] = parts.last()
+                }
+            }
+            newMap
+        }
     }
 
 }

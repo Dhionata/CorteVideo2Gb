@@ -60,7 +60,7 @@ class MediaAnalyser(
         }
 
         return MediaAnalysisResult(
-            mediaFile, videoStreams, audioStreams, subtitleStreams
+            mediaFile, videoStreams, audioStreams.sortedBy { it.index?.toIntOrNull() ?: Int.MAX_VALUE }, subtitleStreams
         )
     }
 }

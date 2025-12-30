@@ -34,7 +34,9 @@ class FfmpegConverterMp4(
         logger.info("Starting MP4 conversion process for: ${file.name}")
 
         val analysisResult = mediaAnalyser.analyse(file)
-        val unsupportedAudioStreams = analysisResult.audioStreams.filter { it.codec !in supportedAudioCodecs }
+        val unsupportedAudioStreams = analysisResult.audioStreams.filter {
+            it.codec?.lowercase() !in supportedAudioCodecs
+        }
 
         if (file.extension.equals("mp4", ignoreCase = true) && unsupportedAudioStreams.isEmpty()) {
             logger.info("File is already a compatible MP4. No conversion needed.")
@@ -52,7 +54,7 @@ class FfmpegConverterMp4(
         val videoStream = analysisResult.videoStreams.firstOrNull()
         val videoCodec = videoStream?.codec
 
-        val needsVideoReencoding = videoCodec in unsupportedVideoCodecInMp4
+        val needsVideoReencoding = videoCodec?.lowercase() in unsupportedVideoCodecInMp4
         val sourceFileForMuxing = if (needsVideoReencoding) {
             logger.warn("Unsupported video codec '$videoCodec' found in '${file.name}'. Re-encoding video stream.")
             videoFlacCombiner.combine(file, flacFiles, analysisResult)
