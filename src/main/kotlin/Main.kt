@@ -47,7 +47,7 @@ fun main() {
 
         val dependencies = ApplicationDependencies(userNotifier, commandRunner, fileUtilities, timeCalculator, messages)
 
-        do {
+        while (true) {
             val option = userNotifier.option()
             logger.info("User selected option: $option")
 
@@ -296,9 +296,7 @@ fun main() {
                     userNotifier.showError(messages.getString("opcao_invalida"))
                 }
             }
-        } while (userNotifier.again())
-
-        logger.info("Application shutting down.")
+        }
     } catch (e: Exception) {
         logger.error("An unhandled exception occurred in main.", e)
         userNotifier.showError("${messages.getString("desfecho")}\n${e.message}")

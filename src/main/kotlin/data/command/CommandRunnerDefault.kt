@@ -2,8 +2,7 @@ package data.command
 
 import java.io.File
 import java.io.IOException
-import java.util.Collections
-import java.util.HashSet
+import java.util.*
 import org.slf4j.LoggerFactory
 import ui.progress.Progress
 

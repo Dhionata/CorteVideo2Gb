@@ -99,19 +99,19 @@ class ProgressDefault(
         val speedMatch = speedRegex.find(line)?.groupValues?.getOrNull(1)
 
         if (timeMatch != null) {
-             val currentTime = timeCalculator.parseTimeToSeconds(timeMatch)
-             // If speed is missing, assume 1.0 or keep previous speed (not implemented here, so defaulting to 1.0 if needed or just 0.0 which might affect estimation)
-             // But for now, let's require speed only if we want accurate estimation.
-             // If speed is null, we can't calculate remaining time accurately based on speed, but we can show progress.
-             
-             val speed = speedMatch?.toDoubleOrNull() ?: 1.0 // Defaulting to 1.0 if speed is not found to avoid null return
+            val currentTime = timeCalculator.parseTimeToSeconds(timeMatch)
+            // If speed is missing, assume 1.0 or keep previous speed (not implemented here, so defaulting to 1.0 if needed or just 0.0 which might affect estimation)
+            // But for now, let's require speed only if we want accurate estimation.
+            // If speed is null, we can't calculate remaining time accurately based on speed, but we can show progress.
 
-             logger.debug("Current Time: $currentTime")
-             logger.debug("Speed: $speed")
+            val speed = speedMatch?.toDoubleOrNull() ?: 1.0 // Defaulting to 1.0 if speed is not found to avoid null return
 
-             return Pair(currentTime, speed)
+            logger.debug("Current Time: $currentTime")
+            logger.debug("Speed: $speed")
+
+            return Pair(currentTime, speed)
         }
-        
+
         return null
     }
 
