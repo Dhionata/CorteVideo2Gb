@@ -7,8 +7,11 @@ class PsnrStrategy : ComparisonStrategy {
     override val displayName: String = "PSNR (CPU)"
 
     override fun buildFfmpegFilterArgs(originalVideo: File, distortedVideo: File): List<String> {
+        val filterComplex = "[0:v][1:v]scale2ref=flags=bicubic[distorted][ref];[distorted][ref]psnr"
         return listOf(
-            "-i", distortedVideo.path, "-i", originalVideo.path, "-filter_complex", "psnr"
+            "-i", distortedVideo.path,
+            "-i", originalVideo.path,
+            "-filter_complex", filterComplex
         )
     }
 

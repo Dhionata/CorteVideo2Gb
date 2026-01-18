@@ -7,8 +7,11 @@ class SsimStrategy : ComparisonStrategy {
     override val displayName: String = "SSIM (CPU)"
 
     override fun buildFfmpegFilterArgs(originalVideo: File, distortedVideo: File): List<String> {
+        val filterComplex = "[0:v][1:v]scale2ref=flags=bicubic[distorted][ref];[distorted][ref]ssim"
         return listOf(
-            "-i", distortedVideo.path, "-i", originalVideo.path, "-filter_complex", "ssim"
+            "-i", distortedVideo.path,
+            "-i", originalVideo.path,
+            "-filter_complex", filterComplex
         )
     }
 

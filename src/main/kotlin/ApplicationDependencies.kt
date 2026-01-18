@@ -102,6 +102,6 @@ class ApplicationDependencies(
     }
     val qualityCalculator: QualityCalculator by lazy {
         logger.info("Initializing QualityCalculator.")
-        QualityCalculatorDefault(commandRunner, userNotifier)
+        QualityCalculatorDefault(commandRunner, userNotifier, mediaAnalyser, timeCalculator)
     }
 }
