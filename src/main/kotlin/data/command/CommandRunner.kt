@@ -51,5 +51,6 @@ interface CommandRunner {
         command: Array<String>,
         workingDirectory: File? = null,
         totalDuration: Double? = null,
+        totalFrames: Long? = null,
     ): Pair<Int, String>
 }
