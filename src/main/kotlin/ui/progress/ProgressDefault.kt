@@ -75,7 +75,7 @@ class ProgressDefault(
         }
     }
 
-    override fun handleProgressUpdate(line: String, totalDuration: Double) {
+    fun handleProgressUpdate(line: String, totalDuration: Double) {
         handleProgressUpdate(line, totalDuration, null)
     }
 
