@@ -30,4 +30,11 @@ class ProgressTest {
             Thread.sleep(100000)
         }
     }
+
+    @Test
+    fun progressHandleProgressUpdateWithSpaces() {
+        Assertions.assertDoesNotThrow {
+            progress.handleProgressUpdate("time=  01:00:00  speed=  25.5x", 10000.0)
+        }
+    }
 }
