@@ -114,4 +114,13 @@ interface Streams {
     fun isSubtitleExtensionSupportedForHardcoding(subtitleFile: File): Boolean {
         return subtitleFile.extension.lowercase() !in unsupportedSubtitleExtensionsForHardcoding
     }
+
+    /**
+     * Performs a deeper analysis by inspecting video frames for embedded HDR metadata (SEI messages).
+     * This is useful when container-level metadata is missing.
+     *
+     * @param file The file to be analyzed.
+     * @return A list of strings describing the HDR side data found (e.g., "Mastering Display Metadata", "Content Light Level Metadata").
+     */
+    fun getFrameLevelHdrMetadata(file: File): List<String> = emptyList()
 }
