@@ -55,10 +55,12 @@ interface Progress {
      * @param totalDuration The total duration of the task being monitored
      *                      (e.g., the length of the video being processed in seconds),
      *                      used as a basis for calculating percentage progress.
+     * @param totalFrames The total number of frames of the task being monitored,
+     *                    used as a fallback for calculating percentage progress if time is unavailable.
      * @see ProgressDefault.handleProgressUpdate Where this parses FFmpeg output.
      * @see updateProgress Which is typically called by this method.
      */
-    fun handleProgressUpdate(line: String, totalDuration: Double)
+    fun handleProgressUpdate(line: String, totalDuration: Double, totalFrames: Long? = null)
 
     /**
      * Cleans up resources associated with the progress display when the
