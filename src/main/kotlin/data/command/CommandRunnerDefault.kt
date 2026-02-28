@@ -36,6 +36,7 @@ class CommandRunnerDefault(private val progress: Progress) : CommandRunner {
         command: Array<String>,
         workingDirectory: File?,
         totalDuration: Double?,
+        totalFrames: Long?,
     ): Pair<Int, String> {
         logger.info("Executing command: ${command.joinToString(" ")}")
 
@@ -67,16 +68,14 @@ class CommandRunnerDefault(private val progress: Progress) : CommandRunner {
             val reader = process.inputStream.bufferedReader()
 
             logger.info("Command started. Monitoring output for progress.")
-            if (totalDuration == null || totalDuration <= 0) {
-                logger.warn("No total duration provided for progress calculation. Progress bar will not be shown.")
+            if ((totalDuration == null || totalDuration <= 0) && (totalFrames == null || totalFrames <= 0)) {
+                logger.warn("No total duration or total frames provided for progress calculation. Progress bar will not be shown.")
             }
 
             try {
                 reader.forEachLine { line ->
                     outputStringBuilder.append(line).append("\n")
-                    totalDuration?.let { duration ->
-                        if (duration > 0) progress.handleProgressUpdate(line, duration)
-                    }
+                    progress.handleProgressUpdate(line, totalDuration ?: 0.0, totalFrames)
                 }
             } finally {
                 reader.close()
