@@ -49,12 +49,16 @@ class FfprobeAudioMerger(
 
         val duration = if (videoFile.path == file1.path) analysis1.mediaFile.duration else analysis2.mediaFile.duration
         val durationInSeconds = duration?.let { timeCalculator.parseTimeToSeconds(it) }
-        if (durationInSeconds == null) {
-            logger.warn("Could not determine video duration for ${videoFile.name}. Progress bar may not be accurate.")
+
+        val videoStream = if (videoFile.path == file1.path) analysis1.videoStreams.firstOrNull() else analysis2.videoStreams.firstOrNull()
+        val totalFrames = videoStream?.frameCount?.toLongOrNull()
+
+        if (durationInSeconds == null && totalFrames == null) {
+            logger.warn("Could not determine video duration or frame count for ${videoFile.name}. Progress bar may not be accurate.")
         }
 
         logger.info("Executing FFmpeg command for merge.")
-        commandRunner.runCommand(ffmpegCommand, totalDuration = durationInSeconds)
+        commandRunner.runCommand(ffmpegCommand, totalDuration = durationInSeconds, totalFrames = totalFrames)
         logger.info("Merge command executed successfully.")
     }
 
