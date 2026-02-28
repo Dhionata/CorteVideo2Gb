@@ -16,6 +16,7 @@ class SimplifiedVideoStream(
     override var frameRate: String? = null,
     override var bitrate: String? = null,
     override var pixelFormat: String? = null,
+    override var frameCount: String? = null,
 ) : VideoStream {
 
     constructor(streamMap: Map<String, String>, originalSourceFile: File?) : this() {
@@ -30,6 +31,7 @@ class SimplifiedVideoStream(
         this.frameRate = streamMap["avg_frame_rate"] ?: streamMap["FrameRate"]
         this.bitrate = streamMap["bit_rate"] ?: streamMap["BitRate"] ?: streamMap["tags.BPS"]
         this.pixelFormat = streamMap["pix_fmt"] ?: streamMap["ColorSpace"]
+        this.frameCount = streamMap["tags.NUMBER_OF_FRAMES"] ?: streamMap["FrameCount"]
     }
 
     companion object {
@@ -46,6 +48,7 @@ class SimplifiedVideoStream(
             merged.bitrate = StreamUtils.mergeProperty("bitrate", providers, VideoStream::bitrate)
             merged.pixelFormat = StreamUtils.mergeProperty("pixelFormat", providers, VideoStream::pixelFormat)
             merged.title = StreamUtils.mergeProperty("title", providers, VideoStream::title)
+            merged.frameCount = StreamUtils.mergeProperty("frameCount", providers, VideoStream::frameCount)
             return merged
         }
     }
