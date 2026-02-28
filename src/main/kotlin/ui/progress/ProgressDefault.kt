@@ -66,12 +66,20 @@ class ProgressDefault(
             val progressInt = (progress * 100).toInt()
             progressBar.value = progressInt
             progressBar.string = String.format("%.2f%%", progress)
-            statusLabel.text =
-                "${messages.getString("tempo_restante")}: ${String.format("%.2f", estimatedTimeRemaining)}s"
+            if (estimatedTimeRemaining > 0) {
+                statusLabel.text =
+                    "${messages.getString("tempo_restante")}: ${String.format("%.2f", estimatedTimeRemaining)}s"
+            } else {
+                statusLabel.text = messages.getString("tempo_restante") + ": ..."
+            }
         }
     }
 
     override fun handleProgressUpdate(line: String, totalDuration: Double) {
+        handleProgressUpdate(line, totalDuration, null)
+    }
+
+    override fun handleProgressUpdate(line: String, totalDuration: Double, totalFrames: Long?) {
         val result = processLine(line)
         if (result != null) {
             val (currentTime, speed) = result
@@ -86,13 +94,26 @@ class ProgressDefault(
                 updateProgress(progressValue, estimatedTimeRemaining)
                 logger.debug("progress: $progressValue, seconds remaining: $estimatedTimeRemaining")
             }
+        } else if (totalFrames != null && totalFrames > 0) {
+            val frameRegex = """frame=\s*(\d+)""".toRegex()
+            val frameMatch = frameRegex.find(line)?.groupValues?.getOrNull(1)?.toLongOrNull()
+
+            if (frameMatch != null) {
+                val progressValue = (frameMatch.toDouble() / totalFrames * 100).coerceIn(0.0, 100.0)
+                logger.debug("progressValue (frames): $progressValue")
+                updateProgress(progressValue, 0.0)
+            }
+        } else {
+            if (line.contains("time=") && !line.contains("time=N/A")) {
+                logger.warn("Failed to parse progress line: $line")
+            }
         }
     }
 
     private fun processLine(line: String): Pair<Double, Double>? {
         // Relaxed condition: check for time= OR speed=, or just try to match regexes directly
         // Some ffmpeg outputs might have them on different lines or slightly different formats
-        val timeRegex = """time=([\d:.]+)""".toRegex()
+        val timeRegex = """time=\s*([\d:.]+)""".toRegex()
         val speedRegex = """speed=\s*([\d.]+)\s*x""".toRegex()
 
         val timeMatch = timeRegex.find(line)?.groupValues?.getOrNull(1)
