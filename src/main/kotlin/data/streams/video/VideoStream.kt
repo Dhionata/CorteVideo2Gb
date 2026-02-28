@@ -17,4 +17,5 @@ interface VideoStream {
     var frameRate: String?
     var bitrate: String?
     var pixelFormat: String?
+    var frameCount: String?
 }
