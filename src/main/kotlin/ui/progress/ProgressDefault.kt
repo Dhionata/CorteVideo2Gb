@@ -75,10 +75,6 @@ class ProgressDefault(
         }
     }
 
-    fun handleProgressUpdate(line: String, totalDuration: Double) {
-        handleProgressUpdate(line, totalDuration, null)
-    }
-
     override fun handleProgressUpdate(line: String, totalDuration: Double, totalFrames: Long?) {
         val result = processLine(line)
         if (result != null) {
