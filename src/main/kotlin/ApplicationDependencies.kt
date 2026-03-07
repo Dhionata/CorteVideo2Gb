@@ -36,15 +36,15 @@ import video.subtitle.FfmpegVideoSubtitle
 import video.subtitle.VideoSubtitle
 
 /**
- * A container for application dependencies, using lazy initialization to save memory.
- * Objects are created only when they are first accessed.
+ * A container for application dependencies, using lazy initialization to save memory. Objects are
+ * created only when they are first accessed.
  */
 class ApplicationDependencies(
-    private val userNotifier: UserNotifier,
-    private val commandRunner: CommandRunner,
-    private val fileUtilities: FileUtilities,
-    private val timeCalculator: TimeCalculator,
-    private val messages: ResourceBundle,
+        private val userNotifier: UserNotifier,
+        private val commandRunner: CommandRunner,
+        private val fileUtilities: FileUtilities,
+        private val timeCalculator: TimeCalculator,
+        private val messages: ResourceBundle,
 ) {
     private val logger = LoggerFactory.getLogger(ApplicationDependencies::class.java)
 
@@ -66,11 +66,25 @@ class ApplicationDependencies(
     }
     private val videoFlacCombiner: VideoFlacCombiner by lazy {
         logger.info("Initializing VideoFlacCombiner.")
-        FfmpegVideoFlacCombiner(commandRunner, fileUtilities, codecsProvider, userNotifier, audioStreamToFlac, timeCalculator)
+        FfmpegVideoFlacCombiner(
+                commandRunner,
+                fileUtilities,
+                codecsProvider,
+                userNotifier,
+                audioStreamToFlac,
+                timeCalculator
+        )
     }
     val converterMp4: ConverterMp4 by lazy {
         logger.info("Initializing ConverterMp4.")
-        FfmpegConverterMp4(commandRunner, audioStreamToFlac, videoFlacCombiner, fileUtilities, mediaAnalyser, timeCalculator)
+        FfmpegConverterMp4(
+                commandRunner,
+                audioStreamToFlac,
+                videoFlacCombiner,
+                fileUtilities,
+                mediaAnalyser,
+                timeCalculator
+        )
     }
     val cutter: Cutter by lazy {
         logger.info("Initializing Cutter.")
@@ -78,7 +92,14 @@ class ApplicationDependencies(
     }
     val audioMerger: AudioMerger by lazy {
         logger.info("Initializing AudioMerger.")
-        FfprobeAudioMerger(streamsImplementations, audioStreamToFlac, userNotifier, commandRunner, fileUtilities, timeCalculator)
+        FfprobeAudioMerger(
+                streamsImplementations,
+                audioStreamToFlac,
+                userNotifier,
+                commandRunner,
+                fileUtilities,
+                timeCalculator
+        )
     }
     val join: Join by lazy {
         logger.info("Initializing Join.")
@@ -86,7 +107,14 @@ class ApplicationDependencies(
     }
     val videoSubtitle: VideoSubtitle by lazy {
         logger.info("Initializing VideoSubtitle.")
-        FfmpegVideoSubtitle(commandRunner, fileUtilities, codecsProvider, userNotifier, streamsImplementations, timeCalculator)
+        FfmpegVideoSubtitle(
+                commandRunner,
+                fileUtilities,
+                codecsProvider,
+                userNotifier,
+                streamsImplementations,
+                timeCalculator
+        )
     }
     val audioAdjustment: AudioAdjustment by lazy {
         logger.info("Initializing AudioAdjustment.")
@@ -94,7 +122,13 @@ class ApplicationDependencies(
     }
     val fileRecoder: FileRecoder by lazy {
         logger.info("Initializing FileRecoder.")
-        FfmpegFileRecoder(codecsProvider, userNotifier, commandRunner, fileUtilities, timeCalculator)
+        FfmpegFileRecoder(
+                codecsProvider,
+                userNotifier,
+                commandRunner,
+                fileUtilities,
+                timeCalculator
+        )
     }
     val changeExtension: ChangeExtension by lazy {
         logger.info("Initializing ChangeExtension.")
@@ -103,5 +137,18 @@ class ApplicationDependencies(
     val qualityCalculator: QualityCalculator by lazy {
         logger.info("Initializing QualityCalculator.")
         QualityCalculatorDefault(commandRunner, userNotifier, mediaAnalyser, timeCalculator)
+    }
+    private val toolDownloader by lazy {
+        logger.info("Initializing ToolDownloader.")
+        dependencies.installer.ToolDownloader()
+    }
+
+    val doviToHdr10Plus: video.reencode.hdr.DoviToHdr10Plus by lazy {
+        logger.info("Initializing DoviToHdr10Plus.")
+        video.reencode.hdr.FfmpegDoviToHdr10Plus(commandRunner, fileUtilities, toolDownloader)
+    }
+    val hdrDetector: video.reencode.hdr.HdrDetector by lazy {
+        logger.info("Initializing HdrDetector.")
+        video.reencode.hdr.DefaultHdrDetector(streamsImplementations)
     }
 }

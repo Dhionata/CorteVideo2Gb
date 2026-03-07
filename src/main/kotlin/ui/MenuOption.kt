@@ -9,7 +9,8 @@ enum class MenuOption(val id: Int) {
     RECODE(5),
     CHANGE_EXTENSION(6),
     QUALITY_CALCULATION(7),
-    CONVERT_TO_MP4(8);
+    CONVERT_TO_MP4(8),
+    DOVI_TO_HDR10PLUS(9);
 
     companion object {
         fun fromId(id: Int): MenuOption? = entries.find { it.id == id }

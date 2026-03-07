@@ -3,8 +3,8 @@ package analysis
 import ui.MenuOption
 
 /**
- * Representação abstrata dos fluxos atuais para análise de desempenho.
- * Este arquivo documenta a lógica extraída de cada implementação para identificar gargalos.
+ * Representação abstrata dos fluxos atuais para análise de desempenho. Este arquivo documenta a
+ * lógica extraída de cada implementação para identificar gargalos.
  */
 class MenuOptionAnalysis {
 
@@ -21,13 +21,15 @@ class MenuOptionAnalysis {
                 MenuOption.CHANGE_EXTENSION -> analyzeChangeExtensionFlow()
                 MenuOption.QUALITY_CALCULATION -> analyzeQualityCalculationFlow()
                 MenuOption.CONVERT_TO_MP4 -> analyzeConvertToMp4Flow()
+                MenuOption.DOVI_TO_HDR10PLUS -> analyzeDoviToHdr10PlusFlow()
             }
         }
     }
 
     private fun analyzeCutFlow() {
         // Classe: FfmpegCutter
-        // 1. Converter para MP4 (FfmpegConverterMp4) - Potencial gargalo se o arquivo já for compatível.
+        // 1. Converter para MP4 (FfmpegConverterMp4) - Potencial gargalo se o arquivo já for
+        // compatível.
         // 2. Calcular tempo de segmento (TimeCalculator).
         // 3. Loop de segmentação (ffmpeg -f segment -c copy).
         //    - Se segmentos > limite, reduz tempo e tenta de novo (Retentativa custosa).
@@ -58,7 +60,8 @@ class MenuOptionAnalysis {
         // 2. Construir filtro "subtitles" ou "ass".
         // 3. Converter áudios não suportados (Sequencial).
         // 4. Executar ffmpeg com re-codificação de vídeo (Hardsub exige re-encode).
-        // Gargalo: Re-codificação de vídeo (inevitável para hardsub) e conversão sequencial de áudio.
+        // Gargalo: Re-codificação de vídeo (inevitável para hardsub) e conversão sequencial de
+        // áudio.
     }
 
     private fun analyzeAudioAdjustmentFlow() {
@@ -68,7 +71,8 @@ class MenuOptionAnalysis {
         // 3. Executar ffmpeg:
         //    - Vídeo: copy.
         //    - Áudio: re-encode para FLAC (devido ao filtro).
-        // Gargalo: Re-codificação de áudio. Poderia usar metadados (-itsoffset) se o ajuste for constante.
+        // Gargalo: Re-codificação de áudio. Poderia usar metadados (-itsoffset) se o ajuste for
+        // constante.
     }
 
     private fun analyzeRecodeFlow() {
@@ -98,5 +102,14 @@ class MenuOptionAnalysis {
         // 4. Se vídeo suportado, copy.
         // 5. Mux final.
         // Gargalo: Conversão sequencial de áudios.
+    }
+
+    private fun analyzeDoviToHdr10PlusFlow() {
+        // Classe: FfmpegDoviToHdr10Plus
+        // 1. Extração do HEVC (ffmpeg).
+        // 2. Extração RPU e json HDR10+ (dovi_tool).
+        // 3. Injeção do json (hdr10plus_tool).
+        // 4. Remux (ffmpeg -c copy).
+        // Gargalo: Escrita e leitura do disco para a stream extraída.
     }
 }
