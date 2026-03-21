@@ -51,20 +51,20 @@ class DefaultHdrDetector(private val streamsImplementations: Set<Streams>) : Hdr
         if (!isLikelyHDRBasedOnTransferPrimaries) {
             // Verifica se é 10-bit (ou superior)
             val bitDepth = mergeVideoProperty("bit_depth", videoStreamMaps, listOf("bits_per_raw_sample", "BitDepth"))?.toIntOrNull()
-            
+
             if (bitDepth != null && bitDepth >= 10) {
                 logger.info("File is 10-bit ($bitDepth) but lacks container HDR metadata. Checking frame-level side data.")
-                
+
                 // Tenta encontrar metadados nos frames usando as implementações de Streams
                 for (streamsImpl in streamsImplementations) {
                     val frameSideData = streamsImpl.getFrameLevelHdrMetadata(file)
                     if (frameSideData.isNotEmpty()) {
                         logger.info("Found frame-level HDR side data: $frameSideData")
-                        
+
                         if (frameSideData.any { it.contains("Dolby Vision", true) }) return HdrType.DOLBY_VISION
                         if (frameSideData.any { it.contains("HDR10+", true) }) return HdrType.HDR10_PLUS
                         if (frameSideData.any { it.contains("Mastering Display Metadata", true) || it.contains("Content Light Level Metadata", true) }) return HdrType.HDR10
-                        
+
                         // Se encontrou algo mas não específico, assume HDR10 se for 10-bit
                         return HdrType.HDR10
                     }

@@ -40,11 +40,11 @@ import video.subtitle.VideoSubtitle
  * created only when they are first accessed.
  */
 class ApplicationDependencies(
-        private val userNotifier: UserNotifier,
-        private val commandRunner: CommandRunner,
-        private val fileUtilities: FileUtilities,
-        private val timeCalculator: TimeCalculator,
-        private val messages: ResourceBundle,
+    private val userNotifier: UserNotifier,
+    private val commandRunner: CommandRunner,
+    private val fileUtilities: FileUtilities,
+    private val timeCalculator: TimeCalculator,
+    private val messages: ResourceBundle,
 ) {
     private val logger = LoggerFactory.getLogger(ApplicationDependencies::class.java)
 
@@ -67,23 +67,23 @@ class ApplicationDependencies(
     private val videoFlacCombiner: VideoFlacCombiner by lazy {
         logger.info("Initializing VideoFlacCombiner.")
         FfmpegVideoFlacCombiner(
-                commandRunner,
-                fileUtilities,
-                codecsProvider,
-                userNotifier,
-                audioStreamToFlac,
-                timeCalculator
+            commandRunner,
+            fileUtilities,
+            codecsProvider,
+            userNotifier,
+            audioStreamToFlac,
+            timeCalculator
         )
     }
     val converterMp4: ConverterMp4 by lazy {
         logger.info("Initializing ConverterMp4.")
         FfmpegConverterMp4(
-                commandRunner,
-                audioStreamToFlac,
-                videoFlacCombiner,
-                fileUtilities,
-                mediaAnalyser,
-                timeCalculator
+            commandRunner,
+            audioStreamToFlac,
+            videoFlacCombiner,
+            fileUtilities,
+            mediaAnalyser,
+            timeCalculator
         )
     }
     val cutter: Cutter by lazy {
@@ -93,12 +93,12 @@ class ApplicationDependencies(
     val audioMerger: AudioMerger by lazy {
         logger.info("Initializing AudioMerger.")
         FfprobeAudioMerger(
-                streamsImplementations,
-                audioStreamToFlac,
-                userNotifier,
-                commandRunner,
-                fileUtilities,
-                timeCalculator
+            streamsImplementations,
+            audioStreamToFlac,
+            userNotifier,
+            commandRunner,
+            fileUtilities,
+            timeCalculator
         )
     }
     val join: Join by lazy {
@@ -108,12 +108,12 @@ class ApplicationDependencies(
     val videoSubtitle: VideoSubtitle by lazy {
         logger.info("Initializing VideoSubtitle.")
         FfmpegVideoSubtitle(
-                commandRunner,
-                fileUtilities,
-                codecsProvider,
-                userNotifier,
-                streamsImplementations,
-                timeCalculator
+            commandRunner,
+            fileUtilities,
+            codecsProvider,
+            userNotifier,
+            streamsImplementations,
+            timeCalculator
         )
     }
     val audioAdjustment: AudioAdjustment by lazy {
@@ -123,11 +123,11 @@ class ApplicationDependencies(
     val fileRecoder: FileRecoder by lazy {
         logger.info("Initializing FileRecoder.")
         FfmpegFileRecoder(
-                codecsProvider,
-                userNotifier,
-                commandRunner,
-                fileUtilities,
-                timeCalculator
+            codecsProvider,
+            userNotifier,
+            commandRunner,
+            fileUtilities,
+            timeCalculator
         )
     }
     val changeExtension: ChangeExtension by lazy {
@@ -145,10 +145,18 @@ class ApplicationDependencies(
 
     val doviToHdr10Plus: video.reencode.hdr.DoviToHdr10Plus by lazy {
         logger.info("Initializing DoviToHdr10Plus.")
-        video.reencode.hdr.FfmpegDoviToHdr10Plus(commandRunner, fileUtilities, toolDownloader)
+        video.reencode.hdr.FfmpegDoviToHdr10Plus(commandRunner, toolDownloader)
     }
     val hdrDetector: video.reencode.hdr.HdrDetector by lazy {
         logger.info("Initializing HdrDetector.")
         video.reencode.hdr.DefaultHdrDetector(streamsImplementations)
+    }
+    val doviToHdr10PlusDynamic: video.reencode.hdr.DoviToHdr10PlusDynamic by lazy {
+        logger.info("Initializing DoviToHdr10PlusDynamic.")
+        video.reencode.hdr.FfmpegDoviToHdr10PlusDynamic(
+            commandRunner,
+            toolDownloader,
+            mediaAnalyser
+        )
     }
 }

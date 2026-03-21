@@ -35,7 +35,7 @@ fun main() {
         val programChecker: ProgramChecker = DefaultProgramChecker()
         val programInstaller: ProgramInstaller = WingetProgramInstaller()
         val dependencyManager: DependencyManager =
-                DefaultDependencyManager(programChecker, programInstaller, userNotifier, messages)
+            DefaultDependencyManager(programChecker, programInstaller, userNotifier, messages)
 
         val timeCalculator: TimeCalculator = DefaultTimeCalculator()
         val progress: Progress = ProgressDefault(timeCalculator, messages)
@@ -45,16 +45,16 @@ fun main() {
 
         val fileUtilities: FileUtilities = FileUtilitiesDefault()
         val fileSelector: VideoFileSelector =
-                JFileChooserVideoFileSelector(userNotifier, fileUtilities, messages)
+            JFileChooserVideoFileSelector(userNotifier, fileUtilities, messages)
 
         val dependencies =
-                ApplicationDependencies(
-                        userNotifier,
-                        commandRunner,
-                        fileUtilities,
-                        timeCalculator,
-                        messages
-                )
+            ApplicationDependencies(
+                userNotifier,
+                commandRunner,
+                fileUtilities,
+                timeCalculator,
+                messages
+            )
 
         while (true) {
             val option = userNotifier.option()
@@ -64,7 +64,7 @@ fun main() {
                 MenuOption.CUT -> {
                     val selectedFiles = fileSelector.selectVideoFiles(true)
                     logger.info(
-                            "Cut option selected for files: ${selectedFiles.joinToString { it.name }}"
+                        "Cut option selected for files: ${selectedFiles.joinToString { it.name }}"
                     )
 
                     val requiredSpace = selectedFiles.sumOf { it.length() } * 2
@@ -76,7 +76,7 @@ fun main() {
                             } catch (e: Exception) {
                                 logger.error("Error processing file ${file.name} for cutting.", e)
                                 userNotifier.showError(
-                                        "${messages.getString("erro_processar_arquivo")}\n${e.message}"
+                                    "${messages.getString("erro_processar_arquivo")}\n${e.message}"
                                 )
                             }
                         }
@@ -85,23 +85,24 @@ fun main() {
                         userNotifier.showWarning(messages.getString("sem_espaco_livre"))
                     }
                 }
+
                 MenuOption.MERGE -> {
                     val selectedFile1 = fileSelector.selectVideoFiles(ignoreSize = true)
                     val selectedFile2 = fileSelector.selectVideoFiles(ignoreSize = true)
                     logger.info(
-                            "Merge option selected for files: ${selectedFile1.joinToString { it.name }} and ${selectedFile2.joinToString { it.name }}"
+                        "Merge option selected for files: ${selectedFile1.joinToString { it.name }} and ${selectedFile2.joinToString { it.name }}"
                     )
 
                     val requiredSpace =
-                            (selectedFile1.sumOf { it.length() } +
-                                    selectedFile2.sumOf { it.length() })
+                        (selectedFile1.sumOf { it.length() } +
+                                selectedFile2.sumOf { it.length() })
 
                     if (requiredSpace < File("/").freeSpace) {
                         selectedFile1.forEach { file1 ->
                             selectedFile2.forEach { file2 ->
                                 try {
                                     logger.info(
-                                            "Analyzing files for merge: ${file1.name}, ${file2.name}"
+                                        "Analyzing files for merge: ${file1.name}, ${file2.name}"
                                     )
                                     val analysis1 = dependencies.mediaAnalyser.analyse(file1)
                                     val analysis2 = dependencies.mediaAnalyser.analyse(file2)
@@ -109,11 +110,11 @@ fun main() {
                                     userNotifier.showInfo(messages.getString("mesclagem_concluida"))
                                 } catch (e: Exception) {
                                     logger.error(
-                                            "Error merging files ${file1.name} and ${file2.name}.",
-                                            e
+                                        "Error merging files ${file1.name} and ${file2.name}.",
+                                        e
                                     )
                                     userNotifier.showError(
-                                            "${messages.getString("erro_mesclar_arquivos")}\n${e.message}"
+                                        "${messages.getString("erro_mesclar_arquivos")}\n${e.message}"
                                     )
                                 }
                             }
@@ -122,27 +123,28 @@ fun main() {
                         userNotifier.noFreeSpace()
                     }
                 }
+
                 MenuOption.JOIN -> {
                     try {
                         val selectedFiles =
-                                fileSelector.selectVideoFiles(many = true, ignoreSize = true)
+                            fileSelector.selectVideoFiles(many = true, ignoreSize = true)
                         logger.info(
-                                "Join option selected for files: ${selectedFiles.joinToString { it.name }}"
+                            "Join option selected for files: ${selectedFiles.joinToString { it.name }}"
                         )
 
                         if (selectedFiles.size < 2)
-                                throw IllegalArgumentException(
-                                        messages.getString(
-                                                "selecione_mais_de_dois_arquivos_para_unir"
-                                        )
+                            throw IllegalArgumentException(
+                                messages.getString(
+                                    "selecione_mais_de_dois_arquivos_para_unir"
                                 )
+                            )
 
                         val requiredSpace = selectedFiles.sumOf { it.length() } * 3
 
                         if (requiredSpace < File("/").freeSpace) {
                             logger.info("Analyzing ${selectedFiles.size} files before joining.")
                             val analysisResults =
-                                    selectedFiles.map { dependencies.mediaAnalyser.analyse(it) }
+                                selectedFiles.map { dependencies.mediaAnalyser.analyse(it) }
                             dependencies.join.joinFiles(analysisResults)
                             userNotifier.showInfo(messages.getString("arquivos_unidos_sucesso"))
                         } else {
@@ -151,33 +153,34 @@ fun main() {
                     } catch (e: Exception) {
                         logger.error("Error joining files.", e)
                         userNotifier.showError(
-                                "${messages.getString("erro_unir_arquivos")}\n${e.message}"
+                            "${messages.getString("erro_unir_arquivos")}\n${e.message}"
                         )
                     }
                 }
+
                 MenuOption.SUBTITLE -> {
                     val selectedFiles =
-                            fileSelector.selectVideoFiles(many = true, ignoreSize = true)
+                        fileSelector.selectVideoFiles(many = true, ignoreSize = true)
 
                     val file2 =
-                            if (selectedFiles.size < 2) {
-                                fileSelector.selectVideoFiles(ignoreSize = true).first()
-                            } else {
-                                selectedFiles[1]
-                            }
+                        if (selectedFiles.size < 2) {
+                            fileSelector.selectVideoFiles(ignoreSize = true).first()
+                        } else {
+                            selectedFiles[1]
+                        }
 
                     val listOfLegendsExtensions = listOf("srt", "ass")
                     val videoFile =
-                            if (selectedFiles.first().extension.lowercase() !in
-                                            listOfLegendsExtensions
-                            )
-                                    selectedFiles.first()
-                            else file2
+                        if (selectedFiles.first().extension.lowercase() !in
+                            listOfLegendsExtensions
+                        )
+                            selectedFiles.first()
+                        else file2
                     val subtitleFile =
-                            if (file2.extension.lowercase() in listOfLegendsExtensions) file2
-                            else selectedFiles.first()
+                        if (file2.extension.lowercase() in listOfLegendsExtensions) file2
+                        else selectedFiles.first()
                     logger.info(
-                            "Subtitle option selected for video: ${videoFile.name} and subtitle: ${subtitleFile.name}"
+                        "Subtitle option selected for video: ${videoFile.name} and subtitle: ${subtitleFile.name}"
                     )
 
                     val requiredSpace = videoFile.length() + subtitleFile.length()
@@ -188,22 +191,23 @@ fun main() {
                             val analysisResult = dependencies.mediaAnalyser.analyse(videoFile)
                             dependencies.videoSubtitle.hardSubtitles(analysisResult, subtitleFile)
                             userNotifier.showInfo(
-                                    messages.getString("legendas_adicionadas_sucesso")
+                                messages.getString("legendas_adicionadas_sucesso")
                             )
                         } catch (e: Exception) {
                             logger.error("Error adding subtitles to ${videoFile.name}.", e)
                             userNotifier.showError(
-                                    "${messages.getString("erro_adicionar_legendas")}\n${e.message}"
+                                "${messages.getString("erro_adicionar_legendas")}\n${e.message}"
                             )
                         }
                     } else {
                         userNotifier.noFreeSpace()
                     }
                 }
+
                 MenuOption.AUDIO_ADJUSTMENT -> {
                     val selectedFiles = fileSelector.selectVideoFiles(ignoreSize = true)
                     logger.info(
-                            "Audio adjustment option selected for files: ${selectedFiles.joinToString { it.name }}"
+                        "Audio adjustment option selected for files: ${selectedFiles.joinToString { it.name }}"
                     )
                     val requiredSpace = selectedFiles.size * 2
 
@@ -218,17 +222,18 @@ fun main() {
                         } catch (e: Exception) {
                             logger.error("Error adjusting audio.", e)
                             userNotifier.showError(
-                                    "${messages.getString("erro_ajustar_audio")}\n${e.message}"
+                                "${messages.getString("erro_ajustar_audio")}\n${e.message}"
                             )
                         }
                     } else {
                         userNotifier.noFreeSpace()
                     }
                 }
+
                 MenuOption.RECODE -> {
                     val selectedFiles = fileSelector.selectVideoFiles(ignoreSize = true)
                     logger.info(
-                            "Recode option selected for files: ${selectedFiles.joinToString { it.name }}"
+                        "Recode option selected for files: ${selectedFiles.joinToString { it.name }}"
                     )
 
                     if (selectedFiles.sumOf { it.length() } < File("/").freeSpace) {
@@ -238,19 +243,20 @@ fun main() {
                             selectedFiles.forEach { selectedFile ->
                                 logger.info("Analyzing file for recode: ${selectedFile.name}")
                                 val analysisResult =
-                                        dependencies.mediaAnalyser.analyse(selectedFile)
+                                    dependencies.mediaAnalyser.analyse(selectedFile)
                                 dependencies.fileRecoder.recodeFile(analysisResult, expectedSize)
                             }
                         } catch (e: Exception) {
                             logger.error("Error re-encoding file.", e)
                             userNotifier.showError(
-                                    "${messages.getString("erro_reencodar")}\n${e.message}"
+                                "${messages.getString("erro_reencodar")}\n${e.message}"
                             )
                         }
                     } else {
                         userNotifier.noFreeSpace()
                     }
                 }
+
                 MenuOption.CHANGE_EXTENSION -> {
                     try {
                         fileSelector.selectVideoFiles(true).forEach { file ->
@@ -262,10 +268,11 @@ fun main() {
                     } catch (e: Exception) {
                         logger.error("Error changing extension.", e)
                         userNotifier.showError(
-                                "${messages.getString("erro_extension")}\n${e.message}"
+                            "${messages.getString("erro_extension")}\n${e.message}"
                         )
                     }
                 }
+
                 MenuOption.QUALITY_CALCULATION -> {
                     try {
                         var originalVideo: File
@@ -273,32 +280,33 @@ fun main() {
                         do {
                             originalVideo = fileSelector.selectVideoFiles(ignoreSize = true).first()
                             distortedVideo =
-                                    fileSelector.selectVideoFiles(ignoreSize = true).first()
+                                fileSelector.selectVideoFiles(ignoreSize = true).first()
                         } while (originalVideo.length() == 0L || distortedVideo.length() == 0L)
                         logger.info(
-                                "Quality calculation option selected for original: ${originalVideo.name} and distorted: ${distortedVideo.name}"
+                            "Quality calculation option selected for original: ${originalVideo.name} and distorted: ${distortedVideo.name}"
                         )
 
                         val qualityResult =
-                                dependencies.qualityCalculator.calculateComparison(
-                                        originalVideo,
-                                        distortedVideo
-                                )
+                            dependencies.qualityCalculator.calculateComparison(
+                                originalVideo,
+                                distortedVideo
+                            )
 
                         userNotifier.showInfo(qualityResult)
                     } catch (e: Exception) {
                         logger.error("Error calculating quality.", e)
                         userNotifier.showError(
-                                "${messages.getString("erro_quality_calculator")}\n${e.message}"
+                            "${messages.getString("erro_quality_calculator")}\n${e.message}"
                         )
                     }
                 }
+
                 MenuOption.CONVERT_TO_MP4 -> {
                     try {
                         val videoFiles: List<File> =
-                                fileSelector.selectVideoFiles(many = true, ignoreSize = true)
+                            fileSelector.selectVideoFiles(many = true, ignoreSize = true)
                         logger.info(
-                                "Convert to MP4 option selected for files: ${videoFiles.joinToString { it.name }}"
+                            "Convert to MP4 option selected for files: ${videoFiles.joinToString { it.name }}"
                         )
 
                         videoFiles.forEach { dependencies.converterMp4.convertToMp4(it) }
@@ -307,27 +315,21 @@ fun main() {
                     } catch (e: Exception) {
                         logger.error("Error converting to MP4.", e)
                         userNotifier.showError(
-                                "${messages.getString("erro_converter")}\n${e.message}"
+                            "${messages.getString("erro_converter")}\n${e.message}"
                         )
                     }
                 }
+
                 MenuOption.DOVI_TO_HDR10PLUS -> {
                     try {
                         // 1. Ensure external tools are downloaded FIRST before opening file dialog
                         // and before doing any work
-                        logger.info(
-                                "Checking for required external tools (dovi_tool, hdr10plus_tool)..."
-                        )
-                        userNotifier.showInfo(
-                                "Checking for required external tools...\nThis might take a moment if they need to be downloaded."
-                        )
-
                         dependencies.doviToHdr10Plus.verifyDependencies(userNotifier)
 
                         val videoFiles: List<File> =
-                                fileSelector.selectVideoFiles(many = true, ignoreSize = true)
+                            fileSelector.selectVideoFiles(many = true, ignoreSize = true)
                         logger.info(
-                                "DoVi to HDR10+ option selected for files: ${videoFiles.joinToString { it.name }}"
+                            "DoVi to HDR10+ option selected for files: ${videoFiles.joinToString { it.name }}"
                         )
 
                         videoFiles.forEach { file ->
@@ -336,25 +338,25 @@ fun main() {
 
                             if (hdrType != video.reencode.hdr.HdrType.DOLBY_VISION) {
                                 logger.warn(
-                                        "File ${file.name} is not Dolby Vision. Found: ${hdrType}. Skipping."
+                                    "File ${file.name} is not Dolby Vision. Found: ${hdrType}. Skipping."
                                 )
                                 userNotifier.showError(
-                                        "O arquivo ${file.name} não contém metadados Dolby Vision. Ignorando."
+                                    "O arquivo ${file.name} não contém metadados Dolby Vision. Ignorando."
                                 )
                             } else {
                                 try {
                                     dependencies.doviToHdr10Plus.convert(
-                                            file,
-                                            userNotifier,
-                                            messages
+                                        file,
+                                        userNotifier,
+                                        messages
                                     )
                                 } catch (e: Exception) {
                                     logger.error(
-                                            "Error converting DoVi to HDR10+ for ${file.name}",
-                                            e
+                                        "Error converting DoVi to HDR10+ for ${file.name}",
+                                        e
                                     )
                                     userNotifier.showError(
-                                            "${messages.getString("erro_converter_dovi")}\n${e.message}"
+                                        "${messages.getString("erro_converter_dovi")}\n${e.message}"
                                     )
                                 }
                             }
@@ -362,10 +364,58 @@ fun main() {
                     } catch (e: Exception) {
                         logger.error("Error in DoVi to HDR10+ processing.", e)
                         userNotifier.showError(
-                                "${messages.getString("erro_converter_dovi")}\n${e.message}"
+                            "${messages.getString("erro_converter_dovi")}\n${e.message}"
                         )
                     }
                 }
+
+                MenuOption.DOVI_TO_HDR10PLUS_DYNAMIC -> {
+                    try {
+                        dependencies.doviToHdr10PlusDynamic.verifyDependencies(userNotifier)
+
+                        val videoFiles: List<File> =
+                            fileSelector.selectVideoFiles(many = true, ignoreSize = true)
+                        logger.info(
+                            "DoVi to HDR10+ Dynamic option selected for files: ${videoFiles.joinToString { it.name }}"
+                        )
+
+                        videoFiles.forEach { file ->
+                            logger.info("Analyzing file for DoVi to HDR10+ Dynamic: ${file.name}")
+                            val hdrType = dependencies.hdrDetector.detectHdrType(file)
+
+                            if (hdrType != video.reencode.hdr.HdrType.DOLBY_VISION) {
+                                logger.warn(
+                                    "File ${file.name} is not Dolby Vision. Found: ${hdrType}. Skipping."
+                                )
+                                userNotifier.showError(
+                                    "O arquivo ${file.name} não contém metadados Dolby Vision. Ignorando."
+                                )
+                            } else {
+                                try {
+                                    dependencies.doviToHdr10PlusDynamic.convert(
+                                        file,
+                                        userNotifier,
+                                        messages
+                                    )
+                                } catch (e: Exception) {
+                                    logger.error(
+                                        "Error converting DoVi to HDR10+ Dynamic for ${file.name}",
+                                        e
+                                    )
+                                    userNotifier.showError(
+                                        "${messages.getString("erro_converter_dovi")}\n${e.message}"
+                                    )
+                                }
+                            }
+                        }
+                    } catch (e: Exception) {
+                        logger.error("Error in DoVi to HDR10+ Dynamic processing.", e)
+                        userNotifier.showError(
+                            "${messages.getString("erro_converter_dovi")}\n${e.message}"
+                        )
+                    }
+                }
+
                 else -> {
                     logger.warn("Invalid option selected: $option")
                     userNotifier.showError(messages.getString("opcao_invalida"))

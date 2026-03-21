@@ -1,10 +1,9 @@
 package video.reencode.hdr
 
 import data.command.CommandRunner
-import data.fileUtilities.FileUtilities
+import dependencies.installer.ToolDownloader
 import java.io.File
-import java.util.ResourceBundle
-import java.util.UUID
+import java.util.*
 import org.slf4j.LoggerFactory
 import ui.userNotifier.UserNotifier
 
@@ -14,9 +13,8 @@ interface DoviToHdr10Plus {
 }
 
 class FfmpegDoviToHdr10Plus(
-        private val commandRunner: CommandRunner,
-        private val fileUtilities: FileUtilities,
-        private val toolDownloader: dependencies.installer.ToolDownloader,
+    private val commandRunner: CommandRunner,
+    private val toolDownloader: ToolDownloader,
 ) : DoviToHdr10Plus {
 
     companion object {
@@ -43,134 +41,92 @@ class FfmpegDoviToHdr10Plus(
         try {
             val baseName = videoFile.nameWithoutExtension
             val extractedHevcFile = File(tempDir, "$baseName.hevc")
-            val extractedRpuFile = File(tempDir, "RPU.bin")
-            val hdr10PlusJsonFile = File(tempDir, "hdr10plus.json")
-            val injectedHevcFile = File(tempDir, "${baseName}_hdr10plus.hevc")
+            val convertedHevcFile = File(tempDir, "${baseName}_converted.hevc")
             val finalOutputFile =
-                    File(videoFile.parentFile, "${baseName}_HDR10Plus.${videoFile.extension}")
+                File(videoFile.parentFile, "${baseName}_HDR10Plus.${videoFile.extension}")
 
             // Tools should already be verified via verifyDependencies
-            if (doviToolExe == null || hdr10PlusToolExe == null) {
-                logger.warn("External tools not available. Aborting conversion.")
+            if (doviToolExe == null) {
+                logger.warn("dovi_tool not available. Aborting conversion.")
                 userNotifier.showError(
-                        "As ferramentas necessárias não foram encontradas. Conversão cancelada."
+                    "A ferramenta dovi_tool não foi encontrada. Conversão cancelada."
                 )
                 return
             }
 
-            val doviToolPath = doviToolExe?.absolutePath ?: "dovi_tool"
-            val hdr10PlusToolPath = hdr10PlusToolExe?.absolutePath ?: "hdr10plus_tool"
+            val doviToolPath = doviToolExe!!.absolutePath
 
-            // 1. Extract HEVC stream
-            logger.info("Extracting HEVC stream from ${videoFile.name}...")
+            // 1. Extract HEVC stream from container
             val extractCommand =
-                    arrayOf(
-                            "ffmpeg",
-                            "-y",
-                            "-i",
-                            videoFile.absolutePath,
-                            "-c:v",
-                            "copy",
-                            "-bsf:v",
-                            "hevc_mp4toannexb",
-                            extractedHevcFile.absolutePath
-                    )
+                arrayOf(
+                    "ffmpeg",
+                    "-y",
+                    "-i",
+                    videoFile.absolutePath,
+                    "-c:v",
+                    "copy",
+                    "-bsf:v",
+                    "hevc_mp4toannexb",
+                    extractedHevcFile.absolutePath
+                )
             val extractResult = commandRunner.runCommand(extractCommand)
             if (extractResult.first != 0) {
                 throw RuntimeException("Failed to extract HEVC stream. ${extractResult.second}")
             }
 
-            // 2. Extract DoVi RPU using dovi_tool
-            logger.info("Extracting DoVi RPU from HEVC stream using dovi_tool...")
-            val extractRpuCommand =
-                    arrayOf(
-                            doviToolPath,
-                            "extract-rpu",
-                            "-i",
-                            extractedHevcFile.absolutePath,
-                            "-o",
-                            extractedRpuFile.absolutePath
-                    )
-            val extractRpuResult = commandRunner.runCommand(extractRpuCommand)
-            if (extractRpuResult.first != 0) {
+            // 2. Use dovi_tool convert to strip the Dolby Vision RPU layer
+            //    and keep the HDR10-compatible base layer.
+            //    Mode 2 converts the RPU to be profile 8.1 compatible, removing mapping.
+            //    This effectively removes the DV layer, leaving clean HDR10 metadata.
+            val convertCommand =
+                arrayOf(
+                    doviToolPath,
+                    "-m",
+                    "2",
+                    "convert",
+                    "--discard",
+                    "-i",
+                    extractedHevcFile.absolutePath,
+                    "-o",
+                    convertedHevcFile.absolutePath
+                )
+            val convertResult = commandRunner.runCommand(convertCommand)
+            if (convertResult.first != 0) {
                 throw RuntimeException(
-                        "Failed to extract DoVi RPU with dovi_tool. ${extractRpuResult.second}"
+                    "Failed to convert DoVi HEVC with dovi_tool. ${convertResult.second}"
                 )
             }
-            if (!extractedRpuFile.exists() || extractedRpuFile.length() == 0L) {
-                throw RuntimeException("RPU.bin was not generated or is empty.")
+            if (!convertedHevcFile.exists() || convertedHevcFile.length() == 0L) {
+                throw RuntimeException("Converted HEVC file was not generated correctly.")
             }
 
-            // 3. Generate HDR10+ JSON using dovi_tool generate
-            logger.info("Generating HDR10+ JSON using dovi_tool...")
-            val doviToolCommand =
-                    arrayOf(
-                            doviToolPath,
-                            "generate",
-                            "-i",
-                            extractedRpuFile.absolutePath,
-                            "--hdr10plus-json",
-                            hdr10PlusJsonFile.absolutePath
-                    )
-            val doviResult = commandRunner.runCommand(doviToolCommand)
-            if (doviResult.first != 0) {
-                throw RuntimeException(
-                        "Failed to generate HDR10+ JSON with dovi_tool. Make sure it is installed and in PATH. ${doviResult.second}"
-                )
-            }
-            if (!hdr10PlusJsonFile.exists() || hdr10PlusJsonFile.length() == 0L) {
-                throw RuntimeException("hdr10plus.json was not generated correctly.")
-            }
-
-            // 3. Inject HDR10+ JSON into HEVC stream using hdr10plus_tool
-            logger.info("Injecting HDR10+ metadata into HEVC stream...")
-            val injectCommand =
-                    arrayOf(
-                            hdr10PlusToolPath,
-                            "inject",
-                            "-j",
-                            hdr10PlusJsonFile.absolutePath,
-                            "-i",
-                            extractedHevcFile.absolutePath,
-                            "-o",
-                            injectedHevcFile.absolutePath
-                    )
-            val injectResult = commandRunner.runCommand(injectCommand)
-            if (injectResult.first != 0) {
-                throw RuntimeException(
-                        "Failed to inject HDR10+ metadata with hdr10plus_tool. Make sure it is installed and in PATH. ${injectResult.second}"
-                )
-            }
-
-            // 4. Remux the new HEVC stream with original audio and subtitles
-            logger.info("Remuxing final file...")
+            // 3. Remux the converted HEVC stream with original audio and subtitles
             val remuxCommand =
-                    arrayOf(
-                            "ffmpeg",
-                            "-y",
-                            "-i",
-                            videoFile.absolutePath,
-                            "-i",
-                            injectedHevcFile.absolutePath,
-                            "-map",
-                            "1:v", // Replace video stream with the new one
-                            "-map",
-                            "0:a?", // Keep all audio
-                            "-map",
-                            "0:s?", // Keep all subtitles
-                            "-map",
-                            "0:t?", // Keep attachments (fonts) if needed
-                            "-c",
-                            "copy", // Copy without re-encoding
-                            // Some formats might need strict experimental
-                            finalOutputFile.absolutePath
-                    )
+                arrayOf(
+                    "ffmpeg",
+                    "-y",
+                    "-i",
+                    videoFile.absolutePath,
+                    "-i",
+                    convertedHevcFile.absolutePath,
+                    "-map",
+                    "1:v", // Replace video stream with the converted one
+                    "-map",
+                    "0:a?", // Keep all audio
+                    "-map",
+                    "0:s?", // Keep all subtitles
+                    "-map",
+                    "0:t?", // Keep attachments (fonts, covers) if needed
+                    "-c",
+                    "copy", // Copy without re-encoding
+                    finalOutputFile.absolutePath
+                )
             val remuxResult = commandRunner.runCommand(remuxCommand)
             if (remuxResult.first != 0) {
                 throw RuntimeException("Failed to remux the final file. ${remuxResult.second}")
             }
 
-            logger.info("Successfully converted Dolby Vision to HDR10+: ${finalOutputFile.name}")
+            logger.info("Successfully converted Dolby Vision to HDR10: ${finalOutputFile.name}")
             userNotifier.showInfo(messages.getString("dovi_convertido_sucesso"))
         } finally {
             logger.info("Cleaning up temporary directory...")

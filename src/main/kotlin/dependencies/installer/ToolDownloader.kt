@@ -17,9 +17,9 @@ class ToolDownloader {
 
         // Define the GitHub API URLs for the latest releases
         private const val DOVI_TOOL_API_URL =
-                "https://api.github.com/repos/quietvoid/dovi_tool/releases/latest"
+            "https://api.github.com/repos/quietvoid/dovi_tool/releases/latest"
         private const val HDR10PLUS_TOOL_API_URL =
-                "https://api.github.com/repos/quietvoid/hdr10plus_tool/releases/latest"
+            "https://api.github.com/repos/quietvoid/hdr10plus_tool/releases/latest"
     }
 
     /**
@@ -48,9 +48,9 @@ class ToolDownloader {
         if (!hdr10PlusToolExe.exists()) {
             logger.info("hdr10plus_tool.exe not found. Attempting to download latest release...")
             downloadAndExtractLatestWindowsRelease(
-                    HDR10PLUS_TOOL_API_URL,
-                    externalToolsDir,
-                    "hdr10plus_tool"
+                HDR10PLUS_TOOL_API_URL,
+                externalToolsDir,
+                "hdr10plus_tool"
             )
         } else {
             logger.info("hdr10plus_tool.exe already exists at ${hdr10PlusToolExe.absolutePath}")
@@ -58,12 +58,12 @@ class ToolDownloader {
 
         if (!doviToolExe.exists()) {
             throw RuntimeException(
-                    "Could not find or download dovi_tool.exe from GitHub. Please check your internet connection or GitHub API limits."
+                "Could not find or download dovi_tool.exe from GitHub. Please check your internet connection or GitHub API limits."
             )
         }
         if (!hdr10PlusToolExe.exists()) {
             throw RuntimeException(
-                    "Could not find or download hdr10plus_tool.exe from GitHub. Please check your internet connection or GitHub API limits."
+                "Could not find or download hdr10plus_tool.exe from GitHub. Please check your internet connection or GitHub API limits."
             )
         }
 
@@ -74,21 +74,21 @@ class ToolDownloader {
         // Creates a directory called 'external_tools' in the same location as the executing JAR /
         // project root
         val basePath =
-                try {
-                    val codeSource = this::class.java.protectionDomain.codeSource
-                    val jarFile = File(codeSource.location.toURI())
-                    if (jarFile.isFile) jarFile.parentFile.absolutePath
-                    else System.getProperty("user.dir")
-                } catch (e: Exception) {
-                    System.getProperty("user.dir")
-                }
+            try {
+                val codeSource = this::class.java.protectionDomain.codeSource
+                val jarFile = File(codeSource.location.toURI())
+                if (jarFile.isFile) jarFile.parentFile.absolutePath
+                else System.getProperty("user.dir")
+            } catch (e: Exception) {
+                System.getProperty("user.dir ${e.message}")
+            }
         return File(basePath, "external_tools")
     }
 
     private fun downloadAndExtractLatestWindowsRelease(
-            apiUrl: String,
-            targetDir: File,
-            expectedExecutableName: String
+        apiUrl: String,
+        targetDir: File,
+        expectedExecutableName: String,
     ) {
         try {
             // Fetch release metadata to find the zip asset
@@ -97,7 +97,7 @@ class ToolDownloader {
 
             if (zipUrl.isNullOrEmpty()) {
                 logger.error(
-                        "Could not find a matching Windows zip file in the latest release details from $apiUrl"
+                    "Could not find a matching Windows zip file in the latest release details from $apiUrl"
                 )
                 return
             }
@@ -115,8 +115,8 @@ class ToolDownloader {
             }
         } catch (e: Exception) {
             logger.error(
-                    "Error downloading or extracting $expectedExecutableName from $apiUrl: ${e.message}",
-                    e
+                "Error downloading or extracting $expectedExecutableName from $apiUrl: ${e.message}",
+                e
             )
         }
     }
@@ -141,7 +141,7 @@ class ToolDownloader {
         // A simple regex to find the browser download URL for the Windows x86_64 zip
         // Specifically matching: "browser_download_url": "https://...x86_64-pc-windows...zip"
         val pattern =
-                "\"browser_download_url\":\\s*\"([^\"]+x86_64-pc-windows[^\"]*\\.zip)\"".toRegex()
+            "\"browser_download_url\":\\s*\"([^\"]+x86_64-pc-windows[^\"]*\\.zip)\"".toRegex()
         val match = pattern.find(json)
         return match?.groupValues?.get(1)
     }
@@ -153,8 +153,8 @@ class ToolDownloader {
         connection.requestMethod = "GET"
         // GitHub releases uses redirect links, handle redirects if needed.
         if (connection.responseCode == HttpURLConnection.HTTP_MOVED_TEMP ||
-                        connection.responseCode == HttpURLConnection.HTTP_MOVED_PERM ||
-                        connection.responseCode == HttpURLConnection.HTTP_SEE_OTHER
+            connection.responseCode == HttpURLConnection.HTTP_MOVED_PERM ||
+            connection.responseCode == HttpURLConnection.HTTP_SEE_OTHER
         ) {
             val redirectUrl = connection.getHeaderField("Location")
             downloadFile(redirectUrl, destFile)
@@ -177,7 +177,7 @@ class ToolDownloader {
                     // files contain 'dovi_tool-2.1.2.exe')
                     val outFilePath = File(extractDir, "$exeBaseName.exe")
                     logger.info(
-                            "Found executable ${entry.name}, extracting to ${outFilePath.absolutePath}..."
+                        "Found executable ${entry.name}, extracting to ${outFilePath.absolutePath}..."
                     )
 
                     val outputStream = FileOutputStream(outFilePath)

@@ -22,6 +22,7 @@ class MenuOptionAnalysis {
                 MenuOption.QUALITY_CALCULATION -> analyzeQualityCalculationFlow()
                 MenuOption.CONVERT_TO_MP4 -> analyzeConvertToMp4Flow()
                 MenuOption.DOVI_TO_HDR10PLUS -> analyzeDoviToHdr10PlusFlow()
+                MenuOption.DOVI_TO_HDR10PLUS_DYNAMIC -> analyzeDoviToHdr10PlusDynamicFlow()
             }
         }
     }
@@ -111,5 +112,16 @@ class MenuOptionAnalysis {
         // 3. Injeção do json (hdr10plus_tool).
         // 4. Remux (ffmpeg -c copy).
         // Gargalo: Escrita e leitura do disco para a stream extraída.
+    }
+
+    private fun analyzeDoviToHdr10PlusDynamicFlow() {
+        // Classe: FfmpegDoviToHdr10PlusDynamic
+        // 1. Extração do HEVC (ffmpeg).
+        // 2. Extração RPU binário (dovi_tool extract-rpu).
+        // 3. Exportação RPU para JSON (dovi_tool export).
+        // 4. Conversão DoVi JSON → HDR10+ JSON (DoviRpuToHdr10PlusConverter - Kotlin).
+        // 5. Injeção HDR10+ no HEVC (hdr10plus_tool inject).
+        // 6. Remux (ffmpeg -c copy).
+        // Gargalo: Escrita e leitura do disco para a stream extraída + parse do JSON grande.
     }
 }
