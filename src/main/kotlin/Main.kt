@@ -5,7 +5,6 @@ import data.fileUtilities.FileUtilities
 import data.fileUtilities.FileUtilitiesDefault
 import data.timeCalculator.DefaultTimeCalculator
 import data.timeCalculator.TimeCalculator
-import dependencies.ApplicationDependencies
 import dependencies.installer.ProgramInstaller
 import dependencies.installer.WingetProgramInstaller
 import dependencies.manager.DefaultDependencyManager

@@ -1,5 +1,3 @@
-package dependencies
-
 import audio.adjust.AudioAdjustment
 import audio.adjust.FfmpegAudioAdjustment
 import audio.flac.AudioStreamToFlac
@@ -13,6 +11,7 @@ import data.streams.FfprobeStreams
 import data.streams.MediainfoStreams
 import data.streams.Streams
 import data.timeCalculator.TimeCalculator
+import dependencies.installer.ToolDownloader
 import java.util.*
 import join.FfmpegJoin
 import join.Join
@@ -32,6 +31,12 @@ import video.quality.QualityCalculator
 import video.quality.QualityCalculatorDefault
 import video.reencode.FfmpegFileRecoder
 import video.reencode.FileRecoder
+import video.reencode.hdr.DefaultHdrDetector
+import video.reencode.hdr.DoviToHdr10Plus
+import video.reencode.hdr.DoviToHdr10PlusDynamic
+import video.reencode.hdr.FfmpegDoviToHdr10Plus
+import video.reencode.hdr.FfmpegDoviToHdr10PlusDynamic
+import video.reencode.hdr.HdrDetector
 import video.subtitle.FfmpegVideoSubtitle
 import video.subtitle.VideoSubtitle
 
@@ -140,20 +145,20 @@ class ApplicationDependencies(
     }
     private val toolDownloader by lazy {
         logger.info("Initializing ToolDownloader.")
-        dependencies.installer.ToolDownloader()
+        ToolDownloader()
     }
 
-    val doviToHdr10Plus: video.reencode.hdr.DoviToHdr10Plus by lazy {
+    val doviToHdr10Plus: DoviToHdr10Plus by lazy {
         logger.info("Initializing DoviToHdr10Plus.")
-        video.reencode.hdr.FfmpegDoviToHdr10Plus(commandRunner, toolDownloader)
+        FfmpegDoviToHdr10Plus(commandRunner, toolDownloader)
     }
-    val hdrDetector: video.reencode.hdr.HdrDetector by lazy {
+    val hdrDetector: HdrDetector by lazy {
         logger.info("Initializing HdrDetector.")
-        video.reencode.hdr.DefaultHdrDetector(streamsImplementations)
+        DefaultHdrDetector(streamsImplementations)
     }
-    val doviToHdr10PlusDynamic: video.reencode.hdr.DoviToHdr10PlusDynamic by lazy {
+    val doviToHdr10PlusDynamic: DoviToHdr10PlusDynamic by lazy {
         logger.info("Initializing DoviToHdr10PlusDynamic.")
-        video.reencode.hdr.FfmpegDoviToHdr10PlusDynamic(
+        FfmpegDoviToHdr10PlusDynamic(
             commandRunner,
             toolDownloader,
             mediaAnalyser

@@ -2,16 +2,17 @@
 <project version="4">
   <component name="Kotlin2JsCompilerArguments">
     <option name="moduleKind" value="plain" />
+    <option name="sourceMap" value="true" />
   </component>
   <component name="Kotlin2JvmCompilerArguments">
     <option name="jvmTarget" value="21" />
   </component>
   <component name="KotlinCommonCompilerArguments">
-    <option name="apiVersion" value="2.3" />
-    <option name="languageVersion" value="2.3" />
+    <option name="apiVersion" value="2.4" />
+    <option name="languageVersion" value="2.4" />
   </component>
   <component name="KotlinJpsPluginSettings">
     <option name="externalSystemId" value="Gradle" />
-    <option name="version" value="2.3.20-Beta2" />
+    <option name="version" value="2.4.0-Beta1" />
   </component>
 </project>
