@@ -119,7 +119,7 @@ class FfmpegFileRecoder(
 
         ffmpegCommand.add("-preset")
 
-        val preset = codecPresetMap[selectedCodec] ?: "slower"
+        val preset = codecPresetMap[selectedCodec] ?: "medium"
         ffmpegCommand.add(preset)
 
         audioStreams.forEachIndexed { i, audioStream ->

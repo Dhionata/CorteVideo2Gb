@@ -4,8 +4,8 @@ import data.fileUtilities.FileUtilities
 import java.io.File
 import java.util.*
 import javax.swing.JFileChooser
-import kotlin.system.exitProcess
 import org.slf4j.LoggerFactory
+import ui.OperationCancelledException
 import ui.userNotifier.UserNotifier
 
 class JFileChooserVideoFileSelector(
@@ -38,7 +38,7 @@ class JFileChooserVideoFileSelector(
 
             return if (filteredSelectedFiles.isNotEmpty()) {
                 logger.info("Found ${filteredSelectedFiles.size} non-empty file(s).")
-                handleFileSelection(filteredSelectedFiles, ignoreSize)
+                handleFileSelection(filteredSelectedFiles, many, ignoreSize)
             } else {
                 logger.warn("All selected files were empty. Prompting user to select again.")
                 userNotifier.showWarning(
@@ -47,8 +47,8 @@ class JFileChooserVideoFileSelector(
                 selectVideoFiles(many, ignoreSize)
             }
         } else {
-            logger.warn("User cancelled file selection. Exiting application.")
-            exitProcess(0)
+            logger.info("User cancelled file selection.")
+            throw OperationCancelledException("File selection cancelled.")
         }
     }
 
@@ -66,7 +66,11 @@ class JFileChooserVideoFileSelector(
         }
     }
 
-    private fun handleFileSelection(files: List<File>, ignoreSize: Boolean): List<File> {
+    private fun handleFileSelection(
+        files: List<File>,
+        many: Boolean,
+        ignoreSize: Boolean,
+    ): List<File> {
         logger.info("Handling file selection for: ${files.joinToString { it.name }}. Ignore size constraint: $ignoreSize")
         if (!ignoreSize && files.size == 1) {
             val file = files.first()
@@ -75,10 +79,10 @@ class JFileChooserVideoFileSelector(
                 logger.warn("File is smaller than 2GB and is already an MP4. Prompting user.")
                 if (userNotifier.smallFile() == 0) {
                     logger.info("User chose to select another file.")
-                    return selectVideoFiles()
+                    return selectVideoFiles(many, ignoreSize)
                 } else {
-                    logger.warn("User chose to exit.")
-                    exitProcess(0)
+                    logger.info("User cancelled small file selection flow.")
+                    throw OperationCancelledException("Small file selection cancelled.")
                 }
             }
         }

@@ -10,10 +10,6 @@ application {
     mainClass.set("MainKt")
 }
 
-repositories {
-    mavenCentral()
-}
-
 dependencies {
     implementation(kotlin("stdlib"))
     implementation("com.google.code.gson:gson:+")
@@ -39,5 +35,5 @@ tasks.jar {
 }
 
 kotlin {
-    jvmToolchain(21)
+    jvmToolchain(25)
 }

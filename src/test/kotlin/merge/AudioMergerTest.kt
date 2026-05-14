@@ -1,60 +1,66 @@
 package merge
 
-import audio.flac.AudioStreamToFlac
-import audio.flac.FfmpegAudioStreamToFlac
 import data.MediaAnalysisResult
-import data.Message
-import data.command.CommandRunner
-import data.command.CommandRunnerDefault
-import data.fileUtilities.FileUtilities
-import data.fileUtilities.FileUtilitiesDefault
-import data.streams.FfprobeStreams
-import data.streams.MediainfoStreams
-import data.streams.Streams
 import data.streams.audio.SimplifiedAudioStream
 import data.streams.file.SimplifiedMediaFile
 import data.streams.subtitle.SimplifiedSubtitleStream
 import data.streams.video.SimplifiedVideoStream
 import data.timeCalculator.DefaultTimeCalculator
-import data.timeCalculator.TimeCalculator
 import java.io.File
-import java.util.*
-import org.junit.jupiter.api.Assertions
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
-import ui.progress.Progress
-import ui.progress.ProgressDefault
-import ui.userNotifier.JOptionPaneUserNotifier
-import ui.userNotifier.UserNotifier
+import support.FakeAudioStreamToFlac
+import support.FakeUserNotifier
+import support.RecordingCommandRunner
+import support.StaticStreams
+import data.fileUtilities.FileUtilitiesDefault
 
 class AudioMergerTest {
-    private val file1: File = File("src/test/resources/test.mkv")
-    private val file2: File = File("src/test/resources/test.mp4")
-
-    private val messages: ResourceBundle = Message().messages
-    private val timeCalculator: TimeCalculator = DefaultTimeCalculator()
-    private val streamsImplementations = setOf<Streams>(FfprobeStreams(), MediainfoStreams())
-    private val progress: Progress = ProgressDefault(timeCalculator, messages)
-    private val commandRunner: CommandRunner = CommandRunnerDefault(progress)
-    private val fileUtilities: FileUtilities = FileUtilitiesDefault()
-    private val audioStreamToFlac: AudioStreamToFlac = FfmpegAudioStreamToFlac(fileUtilities, commandRunner)
-    private val userNotifier: UserNotifier = JOptionPaneUserNotifier(messages)
-    private val audioMerger: AudioMerger = FfprobeAudioMerger(streamsImplementations, audioStreamToFlac, userNotifier, commandRunner, fileUtilities, timeCalculator)
+    private val file1 = File("src/test/resources/test.mkv")
+    private val file2 = File("src/test/resources/test.mp4")
 
     @Test
-    fun mergeTest() {
-        val analysisResult1 = MediaAnalysisResult(
-            SimplifiedMediaFile(originalFile = file1),
-            listOf(SimplifiedVideoStream()),
-            listOf(SimplifiedAudioStream()),
-            listOf(SimplifiedSubtitleStream())
-        )
-        val analysisResult2 = MediaAnalysisResult(
-            SimplifiedMediaFile(originalFile = file2),
-            listOf(SimplifiedVideoStream()),
-            listOf(SimplifiedAudioStream()),
-            listOf(SimplifiedSubtitleStream())
-        )
+    fun mergeBuildsExpectedCommandWithSelectedStreams() {
+        val commandRunner = RecordingCommandRunner()
+        val userNotifier =
+            FakeUserNotifier().apply {
+                selectedVideoFile = file1
+                selectedAudioStreams =
+                    listOf(file1 to SimplifiedAudioStream(index = "1", codec = "aac"))
+            }
 
-        Assertions.assertDoesNotThrow { audioMerger.merge(analysisResult1, analysisResult2) }
+        val audioMerger =
+            FfprobeAudioMerger(
+                streamsImplementations = setOf(StaticStreams(emptyList())),
+                audioStreamToFlac = FakeAudioStreamToFlac(),
+                userNotifier = userNotifier,
+                commandRunner = commandRunner,
+                fileUtilities = FileUtilitiesDefault(),
+                timeCalculator = DefaultTimeCalculator()
+            )
+
+        val analysisResult1 =
+            MediaAnalysisResult(
+                SimplifiedMediaFile(originalFile = file1, duration = "00:00:10.000"),
+                listOf(SimplifiedVideoStream(index = "0")),
+                listOf(SimplifiedAudioStream(index = "1", codec = "aac")),
+                listOf(SimplifiedSubtitleStream(index = "2"))
+            )
+        val analysisResult2 =
+            MediaAnalysisResult(
+                SimplifiedMediaFile(originalFile = file2, duration = "00:00:12.000"),
+                listOf(SimplifiedVideoStream(index = "0")),
+                listOf(SimplifiedAudioStream(index = "1", codec = "aac")),
+                listOf(SimplifiedSubtitleStream(index = "2"))
+            )
+
+        audioMerger.merge(analysisResult1, analysisResult2)
+
+        val command = commandRunner.commands.single()
+        assertTrue(command.containsAll(listOf("ffmpeg", "-hide_banner", "-i", file1.path)))
+        assertTrue(command.contains("-map"))
+        assertTrue(command.contains("0:1"))
+        assertEquals(file1.parentFile.absolutePath, File(command.last()).parentFile.absolutePath)
     }
 }

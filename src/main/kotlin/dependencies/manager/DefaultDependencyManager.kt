@@ -1,13 +1,10 @@
 package dependencies.manager
 
 import data.command.CommandRunner
-import data.fileUtilities.FileUtilitiesDefault
 import dependencies.installer.ProgramInstaller
 import dependencies.programChecker.ProgramChecker
-import java.io.File
 import java.text.MessageFormat
 import java.util.*
-import kotlin.system.exitProcess
 import org.slf4j.LoggerFactory
 import ui.userNotifier.UserNotifier
 
@@ -66,39 +63,39 @@ class DefaultDependencyManager(
 
                     if (!success) {
                         val manualInstallText = MessageFormat.format(messages.getString("instale_manualmente"), dependency.name)
-                        userNotifier.showError(manualInstallText)
-
-                        exitProcess(1)
-                    } else {
-                        logger.info("Installation of ${dependency.name} completed successfully\n")
-
-                        val jar = File(getJarPath())
-                        FileUtilitiesDefault().openOnExit(jar)
-
-                        logger.info("Added ${jar.name} to be opened again\n'restarting'")
-
-                        exitProcess(0)
+                        throw IllegalStateException(manualInstallText)
                     }
+
+                    logger.info("Installation of ${dependency.name} completed successfully")
+                    val installedNow =
+                        programChecker.isProgramInstalled(
+                            dependency.command,
+                            dependency.version,
+                            commandRunner
+                        )
+
+                    if (!installedNow) {
+                        val restartRequiredText =
+                            MessageFormat.format(
+                                messages.getString("dependencia_instalada_reinicie"),
+                                dependency.name
+                            )
+                        throw IllegalStateException(restartRequiredText)
+                    }
+
+                    val successText =
+                        MessageFormat.format(
+                            messages.getString("dependencia_instalada_sucesso"),
+                            dependency.name
+                        )
+                    userNotifier.showInfo(successText)
                 } else {
                     val neededToExecutionText = MessageFormat.format(messages.getString("necessario_execusao"), dependency.name)
-                    userNotifier.showError(neededToExecutionText)
-
-                    exitProcess(1)
+                    throw IllegalStateException(neededToExecutionText)
                 }
             } else {
                 logger.info("${dependency.name} is already installed.")
             }
-        }
-    }
-
-    private fun getJarPath(): String {
-        return try {
-            val codeSource = this::class.java.protectionDomain.codeSource
-            val jarFile = File(codeSource.location.toURI())
-            jarFile.path
-        } catch (e: Exception) {
-            userNotifier.showError("${e.message}")
-            ""
         }
     }
 }

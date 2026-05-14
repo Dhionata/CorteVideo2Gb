@@ -16,7 +16,7 @@ class FfmpegCutter(
     companion object {
         private val logger = LoggerFactory.getLogger(FfmpegCutter::class.java)
         const val MAX_FILE_SIZE_BYTES: Long = 2_000_000_000L
-        const val CUT_RETRY_SEGMENT_TIME_FACTOR: Double = 0.9
+        const val CUT_RETRY_SEGMENT_TIME_FACTOR: Double = 0.85
     }
 
     override fun cut(
@@ -61,8 +61,8 @@ class FfmpegCutter(
             )
         }
 
-        // Apply a 5% safety margin to the max file size to account for container overhead.
-        val targetSegmentSizeBytes = (MAX_FILE_SIZE_BYTES * 0.95).toLong()
+        // Apply a 15% safety margin to the max file size to account for container overhead.
+        val targetSegmentSizeBytes = (MAX_FILE_SIZE_BYTES * 0.85).toLong()
         val initialSegmentTime =
             timeCalculator.calculateSegmentTime(totalBitrate, targetSegmentSizeBytes)
         logger.info(

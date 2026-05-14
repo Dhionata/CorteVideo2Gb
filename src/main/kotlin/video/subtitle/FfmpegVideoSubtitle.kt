@@ -8,6 +8,7 @@ import data.streams.Streams
 import data.timeCalculator.TimeCalculator
 import java.io.File
 import java.text.MessageFormat
+import java.util.UUID
 import org.slf4j.LoggerFactory
 import ui.userNotifier.UserNotifier
 import video.codecs.CodecsProvider
@@ -58,29 +59,7 @@ class FfmpegVideoSubtitle(
         val selectedCodec = userNotifier.codecSelection(availableCodecs)
         logger.info("User selected codec for subtitle burn-in: $selectedCodec")
 
-        if (videoFile.parentFile != subtitleFile.parentFile &&
-            !File(videoFile.parentFile, subtitleFile.name).exists()
-        ) {
-            logger.info(
-                "Subtitle file is in a different directory. Copying ${subtitleFile.name} to ${videoFile.parentFile}"
-            )
-
-            val copy =
-                subtitleFile.copyTo(File(videoFile.parentFile, subtitleFile.name)).also {
-                    it.deleteOnExit()
-                    logger.info(
-                        "${subtitleFile.name} temporarily copied to video folder. It will be deleted on exit."
-                    )
-                }
-
-            if (!copy.exists()) {
-                logger.error("Failed to copy subtitle file to video folder.")
-                userNotifier.showWarning("Failed to copy ${subtitleFile.name} to video folder")
-                return
-            } else {
-                logger.info("${subtitleFile.name} copied successfully")
-            }
-        }
+        val temporarySubtitleFile = prepareSubtitleFilterInput(videoFile.parentFile, subtitleFile)
 
         val command = mutableListOf<String>()
         command.add("ffmpeg")
@@ -88,93 +67,119 @@ class FfmpegVideoSubtitle(
         command.add("-i")
         command.add(videoFile.path)
 
+        try {
+            val subtitleFilter = buildSubtitleFilter(temporarySubtitleFile)
+            command.add("-vf")
+            command.add(subtitleFilter)
+            logger.debug("Applying subtitle filter: $subtitleFilter")
+
+            command.add("-c:v")
+            command.add(selectedCodec)
+
+            command.add("-map")
+            command.add("0:s?")
+
+            if (selectedCodec.lowercase() == "av1_nvenc") {
+                command.add("-cq:v")
+                command.add("0")
+                command.add("-b:v")
+                command.add("0")
+                command.add("-preset")
+                command.add("medium")
+            } else {
+                command.add("-b:v")
+                command.add("0")
+                command.add("-preset")
+                command.add("medium")
+            }
+
+            val audioStreams = analysisResult.audioStreams
+            val unsupportedAudioStreams =
+                audioStreams.filter { it.codec !in streamsUtil.supportedAudioCodecs }
+            logger.info(
+                "Found ${audioStreams.size} total audio streams, ${unsupportedAudioStreams.size} of which are unsupported and will be converted."
+            )
+
+            val streamIndexToFlacFileIndex =
+                unsupportedAudioStreams
+                    .mapIndexed { index, audioStream ->
+                        audioStream.index?.toInt() to (index + 1)
+                    }
+                    .toMap()
+
+            command.add("-map")
+            command.add("0:v")
+
+            audioStreams.forEach { audioStream ->
+                val streamIndex = audioStream.index ?: error("Audio stream index not found")
+                command.add("-map")
+                command.add("0:$streamIndex")
+            }
+
+            audioStreams.forEachIndexed { i, audioStream ->
+                val streamIndex =
+                    audioStream.index?.toIntOrNull() ?: error("Audio stream index not found")
+                val audioCodec =
+                    if (streamIndexToFlacFileIndex.containsKey(streamIndex)) "flac" else "copy"
+                command.add("-c:a:$i")
+                command.add(audioCodec)
+                if (audioCodec == "flac") {
+                    command.add("-compression_level")
+                    command.add("8")
+                }
+            }
+
+            command.add("-c:s")
+            command.add("mov_text")
+
+            command.add("-map_metadata")
+            command.add("0")
+            command.add(outputFile.path)
+
+            val durationInSeconds =
+                analysisResult.mediaFile.duration?.let { timeCalculator.parseTimeToSeconds(it) }
+            if (durationInSeconds == null) {
+                logger.warn(
+                    "Could not determine video duration for ${videoFile.name}. Progress bar may not be accurate."
+                )
+            }
+
+            logger.info("Executing FFmpeg command for hard subtitling.")
+            commandRunner.runCommand(
+                command.toTypedArray(),
+                videoFile.parentFile,
+                totalDuration = durationInSeconds
+            )
+            logger.info("Hard subtitle process completed for ${videoFile.name}.")
+        } finally {
+            if (temporarySubtitleFile.exists() && !temporarySubtitleFile.delete()) {
+                logger.warn(
+                    "Failed to delete temporary subtitle copy {}",
+                    temporarySubtitleFile.absolutePath
+                )
+            }
+        }
+    }
+
+    internal fun prepareSubtitleFilterInput(videoDirectory: File, subtitleFile: File): File {
+        val sanitizedName = "subtitle_${UUID.randomUUID().toString().replace("-", "")}.${subtitleFile.extension.lowercase()}"
+        val targetFile = File(videoDirectory, sanitizedName)
+        val copiedFile = subtitleFile.copyTo(targetFile, overwrite = true)
+        logger.info(
+            "Prepared sanitized subtitle copy {} for filter processing.",
+            copiedFile.absolutePath
+        )
+        return copiedFile
+    }
+
+    internal fun buildSubtitleFilter(subtitleFile: File): String {
         val escapedSubtitlePath =
             subtitleFile.name.replace("\\", "\\\\").replace(":", "\\:").replace("'", "\\'")
 
-        val subtitleFilter =
-            if (subtitleFile.extension == "ass") "ass='$escapedSubtitlePath'"
-            else "subtitles='$escapedSubtitlePath'"
-        command.add("-vf")
-        command.add(subtitleFilter)
-        logger.debug("Applying subtitle filter: $subtitleFilter")
-
-        command.add("-c:v")
-        command.add(selectedCodec)
-
-        command.add("-map")
-        command.add("0:s?")
-
-        if (selectedCodec.lowercase() == "av1_nvenc") {
-            command.add("-cq:v")
-            command.add("0")
-            command.add("-b:v")
-            command.add("0")
-            command.add("-preset")
-            command.add("slow")
+        return if (subtitleFile.extension.equals("ass", ignoreCase = true)) {
+            "ass='$escapedSubtitlePath'"
         } else {
-            command.add("-b:v")
-            command.add("0")
-            command.add("-preset")
-            command.add("slow")
+            "subtitles='$escapedSubtitlePath'"
         }
-
-        val audioStreams = analysisResult.audioStreams
-        val unsupportedAudioStreams =
-            audioStreams.filter { it.codec !in streamsUtil.supportedAudioCodecs }
-        logger.info(
-            "Found ${audioStreams.size} total audio streams, ${unsupportedAudioStreams.size} of which are unsupported and will be converted."
-        )
-
-        val streamIndexToFlacFileIndex =
-            unsupportedAudioStreams
-                .mapIndexed { index, audioStream ->
-                    audioStream.index?.toInt() to (index + 1)
-                }
-                .toMap()
-
-        command.add("-map")
-        command.add("0:v")
-
-        audioStreams.forEach { audioStream ->
-            val streamIndex = audioStream.index ?: error("Audio stream index not found")
-            command.add("-map")
-            command.add("0:$streamIndex")
-        }
-
-        audioStreams.forEachIndexed { i, audioStream ->
-            val streamIndex =
-                audioStream.index?.toIntOrNull() ?: error("Audio stream index not found")
-            val audioCodec =
-                if (streamIndexToFlacFileIndex.containsKey(streamIndex)) "flac" else "copy"
-            command.add("-c:a:$i")
-            command.add(audioCodec)
-            if (audioCodec == "flac") {
-                command.add("-compression_level")
-                command.add("8")
-            }
-        }
-
-        command.add("-c:s")
-        command.add("mov_text")
-
-        command.add("-map_metadata")
-        command.add("0")
-        command.add(outputFile.path)
-
-        val durationInSeconds =
-            analysisResult.mediaFile.duration?.let { timeCalculator.parseTimeToSeconds(it) }
-        if (durationInSeconds == null) {
-            logger.warn(
-                "Could not determine video duration for ${videoFile.name}. Progress bar may not be accurate."
-            )
-        }
-
-        logger.info("Executing FFmpeg command for hard subtitling.")
-        commandRunner.runCommand(
-            command.toTypedArray(),
-            videoFile.parentFile,
-            totalDuration = durationInSeconds
-        )
-        logger.info("Hard subtitle process completed for ${videoFile.name}.")
     }
 }

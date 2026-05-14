@@ -7,187 +7,278 @@ import java.net.HttpURLConnection
 import java.net.URI
 import java.nio.file.Files
 import java.nio.file.Paths
+import java.security.MessageDigest
+import java.util.Locale
 import java.util.zip.ZipEntry
 import java.util.zip.ZipInputStream
 import org.slf4j.LoggerFactory
 
-class ToolDownloader {
+class ToolDownloader(
+    private val connectionFactory: (URI) -> HttpURLConnection = { uri ->
+        uri.toURL().openConnection() as HttpURLConnection
+    }
+) {
     companion object {
         private val logger = LoggerFactory.getLogger(ToolDownloader::class.java)
 
-        // Define the GitHub API URLs for the latest releases
-        private const val DOVI_TOOL_API_URL =
-            "https://api.github.com/repos/quietvoid/dovi_tool/releases/latest"
-        private const val HDR10PLUS_TOOL_API_URL =
-            "https://api.github.com/repos/quietvoid/hdr10plus_tool/releases/latest"
+        private const val CONNECT_TIMEOUT_MS = 15_000
+        private const val READ_TIMEOUT_MS = 30_000
+        private const val MAX_REDIRECTS = 5
+
+        private val allowedHosts =
+            setOf(
+                "github.com",
+                "objects.githubusercontent.com",
+                "release-assets.githubusercontent.com",
+                "github-releases.githubusercontent.com"
+            )
+
+        private val manifests =
+            mapOf(
+                "dovi_tool.exe" to
+                    ToolReleaseManifest(
+                        version = "2.3.1",
+                        downloadUrl =
+                            "https://github.com/quietvoid/dovi_tool/releases/download/2.3.1/dovi_tool-2.3.1-x86_64-pc-windows-msvc.zip",
+                        sha256 =
+                            "B8F4C53F92C97952F5F51CF59E9E609DE2642AE8266C9EF8F7B4FB1B404570D9",
+                        executableName = "dovi_tool.exe"
+                    ),
+                "hdr10plus_tool.exe" to
+                    ToolReleaseManifest(
+                        version = "1.7.2",
+                        downloadUrl =
+                            "https://github.com/quietvoid/hdr10plus_tool/releases/download/1.7.2/hdr10plus_tool-1.7.2-x86_64-pc-windows-msvc.zip",
+                        sha256 =
+                            "04E4478208949EF89DDD90B4E6A8B2616ADD79E2EBD0379448329613970FCA1A",
+                        executableName = "hdr10plus_tool.exe"
+                    )
+            )
     }
 
-    /**
-     * Ensures that both dovi_tool.exe and hdr10plus_tool.exe are present in the project's
-     * external_tools directory. If they are not found, it downloads and extracts the latest Windows
-     * release from GitHub.
-     */
-    fun ensureToolsAreDownloaded(): Pair<File?, File?> {
+    fun ensureToolsAreDownloaded(): Pair<File, File> {
         val externalToolsDir = getExternalToolsDir()
-        if (!externalToolsDir.exists()) {
-            externalToolsDir.mkdirs()
-        }
-
-        val doviToolExe = File(externalToolsDir, "dovi_tool.exe")
-        val hdr10PlusToolExe = File(externalToolsDir, "hdr10plus_tool.exe")
-
-        // 1. Download dovi_tool if missing
-        if (!doviToolExe.exists()) {
-            logger.info("dovi_tool.exe not found. Attempting to download latest release...")
-            downloadAndExtractLatestWindowsRelease(DOVI_TOOL_API_URL, externalToolsDir, "dovi_tool")
-        } else {
-            logger.info("dovi_tool.exe already exists at ${doviToolExe.absolutePath}")
-        }
-
-        // 2. Download hdr10plus_tool if missing
-        if (!hdr10PlusToolExe.exists()) {
-            logger.info("hdr10plus_tool.exe not found. Attempting to download latest release...")
-            downloadAndExtractLatestWindowsRelease(
-                HDR10PLUS_TOOL_API_URL,
-                externalToolsDir,
-                "hdr10plus_tool"
-            )
-        } else {
-            logger.info("hdr10plus_tool.exe already exists at ${hdr10PlusToolExe.absolutePath}")
-        }
-
-        if (!doviToolExe.exists()) {
-            throw RuntimeException(
-                "Could not find or download dovi_tool.exe from GitHub. Please check your internet connection or GitHub API limits."
+        if (!externalToolsDir.exists() && !externalToolsDir.mkdirs()) {
+            throw ToolDownloadException(
+                ToolDownloadFailureReason.PERMISSION,
+                "Could not create external tools directory: ${externalToolsDir.absolutePath}"
             )
         }
-        if (!hdr10PlusToolExe.exists()) {
-            throw RuntimeException(
-                "Could not find or download hdr10plus_tool.exe from GitHub. Please check your internet connection or GitHub API limits."
-            )
-        }
+
+        val doviToolExe = ensureToolAvailable(manifests.getValue("dovi_tool.exe"), externalToolsDir)
+        val hdr10PlusToolExe =
+            ensureToolAvailable(manifests.getValue("hdr10plus_tool.exe"), externalToolsDir)
 
         return Pair(doviToolExe, hdr10PlusToolExe)
     }
 
-    private fun getExternalToolsDir(): File {
-        // Creates a directory called 'external_tools' in the same location as the executing JAR /
-        // project root
-        val basePath =
+    private fun ensureToolAvailable(manifest: ToolReleaseManifest, targetDir: File): File {
+        val executable = File(targetDir, manifest.executableName)
+        if (executable.exists()) {
             try {
-                val codeSource = this::class.java.protectionDomain.codeSource
-                val jarFile = File(codeSource.location.toURI())
-                if (jarFile.isFile) jarFile.parentFile.absolutePath
-                else System.getProperty("user.dir")
-            } catch (e: Exception) {
-                System.getProperty("user.dir ${e.message}")
+                validateChecksum(executable, manifest)
+                logger.info(
+                    "{} already exists and matches checksum for version {}",
+                    manifest.executableName,
+                    manifest.version
+                )
+                return executable
+            } catch (exception: ToolDownloadException) {
+                logger.warn(
+                    "Existing {} failed validation and will be redownloaded: {}",
+                    manifest.executableName,
+                    exception.message
+                )
             }
-        return File(basePath, "external_tools")
+        }
+
+        val tempArchive = File(targetDir, "${manifest.executableName}.${manifest.version}.zip")
+        try {
+            downloadArchive(manifest.downloadUrl, tempArchive)
+            extractExecutableFromZip(tempArchive, executable, manifest)
+            validateChecksum(executable, manifest)
+            return executable
+        } finally {
+            if (tempArchive.exists() && !tempArchive.delete()) {
+                logger.warn("Failed to delete temporary archive {}", tempArchive.absolutePath)
+            }
+        }
     }
 
-    private fun downloadAndExtractLatestWindowsRelease(
-        apiUrl: String,
-        targetDir: File,
-        expectedExecutableName: String,
-    ) {
-        try {
-            // Fetch release metadata to find the zip asset
-            val jsonResponse = fetchHttpResponse(apiUrl)
-            val zipUrl = extractWindowsZipUrl(jsonResponse)
-
-            if (zipUrl.isNullOrEmpty()) {
-                logger.error(
-                    "Could not find a matching Windows zip file in the latest release details from $apiUrl"
-                )
-                return
+    internal fun validateChecksum(file: File, manifest: ToolReleaseManifest) {
+        val digest = file.inputStream().use { input ->
+            val messageDigest = MessageDigest.getInstance("SHA-256")
+            val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
+            while (true) {
+                val read = input.read(buffer)
+                if (read < 0) {
+                    break
+                }
+                messageDigest.update(buffer, 0, read)
             }
+            messageDigest.digest().joinToString("") { "%02X".format(it) }
+        }
 
-            logger.info("Found optimal zip asset URL: $zipUrl")
-            val tempZipFile = File(targetDir, "temp_${expectedExecutableName}_download.zip")
-
-            // Download the zip and extract
-            downloadFile(zipUrl, tempZipFile)
-            extractExeFromZip(tempZipFile, targetDir, expectedExecutableName)
-
-            // Cleanup
-            if (tempZipFile.exists()) {
-                tempZipFile.delete()
+        if (!digest.equals(manifest.sha256, ignoreCase = true)) {
+            if (file.exists()) {
+                file.delete()
             }
-        } catch (e: Exception) {
-            logger.error(
-                "Error downloading or extracting $expectedExecutableName from $apiUrl: ${e.message}",
-                e
+            throw ToolDownloadException(
+                ToolDownloadFailureReason.INTEGRITY,
+                "Checksum mismatch for ${manifest.executableName}. Expected ${manifest.sha256}, got $digest."
             )
         }
     }
 
-    private fun fetchHttpResponse(urlStr: String): String {
-        val url = URI(urlStr).toURL()
-        val connection = url.openConnection() as HttpURLConnection
-        connection.requestMethod = "GET"
-        connection.setRequestProperty("Accept", "application/vnd.github.v3+json")
-        // Use a generic user agent as requested by GitHub API docs
-        connection.setRequestProperty("User-Agent", "App-Auto-Downloader")
-
-        if (connection.responseCode in 200..299) {
-            return connection.inputStream.bufferedReader().use { it.readText() }
-        } else {
-            val error = connection.errorStream?.bufferedReader()?.use { it.readText() }
-            throw RuntimeException("HTTP ${connection.responseCode}: $error")
-        }
-    }
-
-    private fun extractWindowsZipUrl(json: String): String? {
-        // A simple regex to find the browser download URL for the Windows x86_64 zip
-        // Specifically matching: "browser_download_url": "https://...x86_64-pc-windows...zip"
-        val pattern =
-            "\"browser_download_url\":\\s*\"([^\"]+x86_64-pc-windows[^\"]*\\.zip)\"".toRegex()
-        val match = pattern.find(json)
-        return match?.groupValues?.get(1)
-    }
-
-    private fun downloadFile(fileUrl: String, destFile: File) {
-        logger.info("Downloading file to ${destFile.absolutePath}...")
-        val url = URI(fileUrl).toURL()
-        val connection = url.openConnection() as HttpURLConnection
-        connection.requestMethod = "GET"
-        // GitHub releases uses redirect links, handle redirects if needed.
-        if (connection.responseCode == HttpURLConnection.HTTP_MOVED_TEMP ||
-            connection.responseCode == HttpURLConnection.HTTP_MOVED_PERM ||
-            connection.responseCode == HttpURLConnection.HTTP_SEE_OTHER
-        ) {
-            val redirectUrl = connection.getHeaderField("Location")
-            downloadFile(redirectUrl, destFile)
-            return
-        }
-
-        connection.inputStream.use { input: InputStream ->
-            FileOutputStream(destFile).use { output -> input.copyTo(output) }
-        }
-        logger.info("Download completed.")
-    }
-
-    private fun extractExeFromZip(zipFile: File, extractDir: File, exeBaseName: String) {
-        logger.info("Extracting $zipFile...")
-        ZipInputStream(Files.newInputStream(Paths.get(zipFile.absolutePath))).use { zis ->
-            var entry: ZipEntry? = zis.nextEntry
-            while (entry != null) {
-                if (!entry.isDirectory && entry.name.endsWith(".exe")) {
-                    // Normalize the executable name so we can find it reliably later (e.g. some zip
-                    // files contain 'dovi_tool-2.1.2.exe')
-                    val outFilePath = File(extractDir, "$exeBaseName.exe")
-                    logger.info(
-                        "Found executable ${entry.name}, extracting to ${outFilePath.absolutePath}..."
-                    )
-
-                    val outputStream = FileOutputStream(outFilePath)
-                    zis.copyTo(outputStream)
-                    outputStream.close()
-                    break // Only need the primary executable
+    private fun getExternalToolsDir(): File {
+        val basePath =
+            try {
+                val codeSource = this::class.java.protectionDomain.codeSource
+                val location = File(codeSource.location.toURI())
+                if (location.isFile) {
+                    location.parentFile.absolutePath
+                } else {
+                    System.getProperty("user.dir")
                 }
-                zis.closeEntry()
-                entry = zis.nextEntry
+            } catch (_: Exception) {
+                System.getProperty("user.dir")
             }
+
+        return File(basePath, "external_tools")
+    }
+
+    internal fun downloadArchive(url: String, destination: File) {
+        val finalUri = followRedirects(URI(url), 0)
+        val connection = openConnection(finalUri)
+
+        try {
+            if (connection.responseCode !in 200..299) {
+                val error = connection.errorStream?.bufferedReader()?.use { it.readText() }
+                throw ToolDownloadException(
+                    ToolDownloadFailureReason.NETWORK,
+                    "HTTP ${connection.responseCode} while downloading ${destination.name}: $error"
+                )
+            }
+
+            connection.inputStream.use { input ->
+                FileOutputStream(destination).use { output -> input.copyTo(output) }
+            }
+        } catch (exception: ToolDownloadException) {
+            throw exception
+        } catch (exception: Exception) {
+            throw ToolDownloadException(
+                ToolDownloadFailureReason.NETWORK,
+                "Failed to download ${destination.name}: ${exception.message}",
+                exception
+            )
+        } finally {
+            connection.disconnect()
+        }
+    }
+
+    private fun followRedirects(uri: URI, redirectCount: Int): URI {
+        validateDownloadSource(uri)
+        if (redirectCount > MAX_REDIRECTS) {
+            throw ToolDownloadException(
+                ToolDownloadFailureReason.INVALID_SOURCE,
+                "Too many redirects while downloading ${uri}."
+            )
+        }
+
+        val connection = openConnection(uri)
+        return try {
+            when (connection.responseCode) {
+                HttpURLConnection.HTTP_MOVED_TEMP,
+                HttpURLConnection.HTTP_MOVED_PERM,
+                HttpURLConnection.HTTP_SEE_OTHER,
+                307,
+                308 -> {
+                    val redirectUrl = connection.getHeaderField("Location")
+                    if (redirectUrl.isNullOrBlank()) {
+                        throw ToolDownloadException(
+                            ToolDownloadFailureReason.INVALID_SOURCE,
+                            "Redirect without Location header for ${uri}."
+                        )
+                    }
+                    followRedirects(URI(redirectUrl), redirectCount + 1)
+                }
+
+                else -> uri
+            }
+        } finally {
+            connection.disconnect()
+        }
+    }
+
+    private fun openConnection(uri: URI): HttpURLConnection {
+        validateDownloadSource(uri)
+        return try {
+            connectionFactory(uri).apply {
+                instanceFollowRedirects = false
+                connectTimeout = CONNECT_TIMEOUT_MS
+                readTimeout = READ_TIMEOUT_MS
+                requestMethod = "GET"
+                setRequestProperty("User-Agent", "CorteVideo2Gb Tool Downloader")
+            }
+        } catch (exception: ToolDownloadException) {
+            throw exception
+        } catch (exception: Exception) {
+            throw ToolDownloadException(
+                ToolDownloadFailureReason.NETWORK,
+                "Failed to open connection to $uri: ${exception.message}",
+                exception
+            )
+        }
+    }
+
+    private fun validateDownloadSource(uri: URI) {
+        val scheme = uri.scheme?.lowercase(Locale.ROOT)
+        val host = uri.host?.lowercase(Locale.ROOT)
+        if (scheme != "https" || host !in allowedHosts) {
+            throw ToolDownloadException(
+                ToolDownloadFailureReason.INVALID_SOURCE,
+                "Blocked download source: ${uri}"
+            )
+        }
+    }
+
+    internal fun extractExecutableFromZip(
+        zipFile: File,
+        destinationExecutable: File,
+        manifest: ToolReleaseManifest,
+    ) {
+        try {
+            var extracted = false
+            ZipInputStream(Files.newInputStream(Paths.get(zipFile.absolutePath))).use { zipInputStream ->
+                var entry: ZipEntry? = zipInputStream.nextEntry
+                while (entry != null) {
+                    val entryName = entry.name.substringAfterLast("/")
+                    if (!entry.isDirectory && entryName.equals(manifest.executableName, ignoreCase = true)) {
+                        FileOutputStream(destinationExecutable).use { output ->
+                            zipInputStream.copyTo(output)
+                        }
+                        extracted = true
+                        break
+                    }
+                    zipInputStream.closeEntry()
+                    entry = zipInputStream.nextEntry
+                }
+            }
+
+            if (!extracted) {
+                throw ToolDownloadException(
+                    ToolDownloadFailureReason.MISSING_EXECUTABLE,
+                    "Executable ${manifest.executableName} was not found in ${zipFile.name}."
+                )
+            }
+        } catch (exception: ToolDownloadException) {
+            throw exception
+        } catch (exception: Exception) {
+            throw ToolDownloadException(
+                ToolDownloadFailureReason.PERMISSION,
+                "Failed to extract ${manifest.executableName}: ${exception.message}",
+                exception
+            )
         }
     }
 }

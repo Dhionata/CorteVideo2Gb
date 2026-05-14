@@ -1,49 +1,61 @@
 package video.quality
 
-import data.Message
-import data.command.CommandRunner
-import data.command.CommandRunnerDefault
+import data.MediaAnalyser
 import data.timeCalculator.DefaultTimeCalculator
-import data.timeCalculator.TimeCalculator
 import java.io.File
-import java.util.*
-import java.util.logging.Logger
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
-import org.junit.jupiter.api.assertDoesNotThrow
-import ui.progress.Progress
-import ui.progress.ProgressDefault
-import ui.userNotifier.JOptionPaneUserNotifier
-import ui.userNotifier.UserNotifier
+import support.FakeUserNotifier
+import support.RecordingCommandRunner
+import support.StaticStreams
 
 class QualityCalculatorTest {
-
-    private val logger = Logger.getLogger(this.javaClass.name)
-
-    private val messages: ResourceBundle = Message().messages
-    private val userNotifier: UserNotifier = JOptionPaneUserNotifier(messages)
-    private val timeCalculator: TimeCalculator = DefaultTimeCalculator()
-    private val progress: Progress = ProgressDefault(timeCalculator, messages)
-
-    private val commandRunner: CommandRunner = CommandRunnerDefault(progress)
-
-    private val qualityCalculator: QualityCalculator = QualityCalculatorDefault(commandRunner, userNotifier)
-
-    private val originalVideoFile: File = File("src/test/resources/test.mkv")
+    private val originalVideoFile = File("src/test/resources/test.mkv")
+    private val distortedVideoFile = File("src/test/resources/test.mp4")
 
     @Test
-    fun testCalculateComparison() {
-        assertDoesNotThrow {
-            val comparisonStrategies = qualityCalculator.availableStrategies.filter { it.displayName.contains("GPU", true) }
+    fun calculateComparisonUsesProvidedStrategyAndParsesOutput() {
+        val commandRunner =
+            RecordingCommandRunner(output = "RESULT: 95.0")
+        val qualityCalculator =
+            QualityCalculatorDefault(
+                commandRunner = commandRunner,
+                userNotifier = FakeUserNotifier(),
+                mediaAnalyser =
+                    MediaAnalyser(
+                        setOf(
+                            StaticStreams(
+                                listOf(
+                                    mapOf(
+                                        "format_name" to "matroska",
+                                        "duration" to "00:00:10.000"
+                                    )
+                                )
+                            )
+                        )
+                    ),
+                timeCalculator = DefaultTimeCalculator()
+            )
 
-            comparisonStrategies.forEach { comparisonStrategy ->
-                originalVideoFile.parentFile.listFiles()?.forEach { file ->
-                    if (file != originalVideoFile) {
-                        qualityCalculator.calculateComparison(originalVideoFile, file, comparisonStrategy).also { result ->
-                            logger.info("Comparison result for ${comparisonStrategy.displayName} between ${originalVideoFile.name} and ${file.name}: $result")
-                        }
-                    }
-                }
+        val strategy =
+            object : ComparisonStrategy {
+                override val displayName: String = "Fake"
+
+                override fun buildFfmpegFilterArgs(
+                    originalVideo: File,
+                    distortedVideo: File,
+                ): List<String> = listOf("ffmpeg", "-i", originalVideo.path, "-i", distortedVideo.path)
+
+                override fun parseResult(ffmpegOutput: String): String? = ffmpegOutput.substringAfter("RESULT: ")
             }
-        }
+
+        val result =
+            qualityCalculator.calculateComparison(originalVideoFile, distortedVideoFile, strategy)
+
+        assertEquals("95.0", result)
+        val command = commandRunner.commands.single()
+        assertTrue(command.contains(originalVideoFile.path))
+        assertTrue(command.contains(distortedVideoFile.path))
     }
 }

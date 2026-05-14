@@ -26,8 +26,8 @@ import javax.swing.JRadioButton
 import javax.swing.JTextField
 import javax.swing.ToolTipManager
 import javax.swing.border.EmptyBorder
-import kotlin.system.exitProcess
 import org.slf4j.LoggerFactory
+import ui.OperationCancelledException
 
 class JOptionPaneUserNotifier(private val messages: ResourceBundle = Message().messages) :
     UserNotifier {
@@ -159,14 +159,17 @@ class JOptionPaneUserNotifier(private val messages: ResourceBundle = Message().m
         dialog.addWindowListener(
             object : WindowAdapter() {
                 override fun windowClosing(e: WindowEvent?) {
-                    logger.warn("User closed the option dialog window. Exiting.")
-                    exitProcess(0)
+                    logger.info("User closed the option dialog window.")
+                    selectedOptionIndex = -1
+                    dialog.dispose()
                 }
             }
         )
 
         dialog.isVisible = true
         ownerFrame.dispose()
+
+        requireOptionIndex(selectedOptionIndex, options.size, "Option dialog cancelled.")
 
         val chosenOptionText =
             if (selectedOptionIndex in options.indices) options[selectedOptionIndex]
@@ -235,12 +238,12 @@ class JOptionPaneUserNotifier(private val messages: ResourceBundle = Message().m
                     String
 
         if (result == null) {
-            logger.warn("User cancelled codec selection. Exiting.")
-            exitProcess(0)
+            logger.info("User cancelled codec selection.")
         }
 
-        logger.info("User selected codec: '$result'")
-        return result
+        val codec = requireSelection(result, "Codec selection cancelled.")
+        logger.info("User selected codec: '$codec'")
+        return codec
     }
 
     override fun selectAudioStreams(
@@ -263,6 +266,7 @@ class JOptionPaneUserNotifier(private val messages: ResourceBundle = Message().m
             audioStreams2.map { stream -> createCheckbox(stream).also { panel2.add(it) } }
 
         val panelHolder = JPanel(BorderLayout())
+        var cancelled = false
         val dialog =
             JDialog(null as JFrame?, true).apply {
                 layout = BorderLayout()
@@ -271,10 +275,9 @@ class JOptionPaneUserNotifier(private val messages: ResourceBundle = Message().m
                 addWindowListener(
                     object : WindowAdapter() {
                         override fun windowClosing(e: WindowEvent) {
-                            logger.warn(
-                                "User closed the audio stream selection dialog. Exiting."
-                            )
-                            exitProcess(0)
+                            logger.info("User closed the audio stream selection dialog.")
+                            cancelled = true
+                            dispose()
                         }
                     }
                 )
@@ -317,6 +320,10 @@ class JOptionPaneUserNotifier(private val messages: ResourceBundle = Message().m
 
         showFirstPanel()
         dialog.isVisible = true
+
+        if (cancelled) {
+            throw OperationCancelledException("Audio stream selection cancelled.")
+        }
 
         logger.info("Final selected audio streams: ${selectedStreams.size} stream(s).")
         selectedStreams.forEach { (file, stream) ->
@@ -402,8 +409,8 @@ class JOptionPaneUserNotifier(private val messages: ResourceBundle = Message().m
             )
 
         if (result != JOptionPane.OK_OPTION) {
-            logger.warn("User cancelled audio adjustment. Exiting.")
-            exitProcess(0)
+            logger.info("User cancelled audio adjustment.")
+            throw OperationCancelledException("Audio adjustment cancelled.")
         }
 
         val selectedStreams =
@@ -438,8 +445,8 @@ class JOptionPaneUserNotifier(private val messages: ResourceBundle = Message().m
             )
 
         if (result == JOptionPane.CLOSED_OPTION) {
-            logger.warn("User closed confirmation dialog. Exiting.")
-            exitProcess(0)
+            logger.info("User closed confirmation dialog.")
+            throw OperationCancelledException("Confirmation dialog cancelled.")
         }
 
         val confirmed = (result == JOptionPane.YES_OPTION)
@@ -460,8 +467,8 @@ class JOptionPaneUserNotifier(private val messages: ResourceBundle = Message().m
                 )
 
             if (result == null) {
-                logger.warn("User cancelled 'expected size' input. Exiting.")
-                exitProcess(0)
+                logger.info("User cancelled expected size input.")
+                throw OperationCancelledException("Expected size input cancelled.")
             }
 
             if (result.isBlank()) {
@@ -495,8 +502,8 @@ Original: $original""",
             )
 
         if (result == null) {
-            logger.warn("User cancelled 'which extension' input. Exiting.")
-            exitProcess(0)
+            logger.info("User cancelled desired extension input.")
+            throw OperationCancelledException("Desired extension input cancelled.")
         }
 
         logger.info("User entered desired extension: '$result'")
@@ -590,8 +597,8 @@ Original: $original""",
                     String
 
         if (result == null) {
-            logger.warn("User cancelled comparison method selection. Exiting.")
-            exitProcess(0)
+            logger.info("User cancelled comparison method selection.")
+            throw OperationCancelledException("Comparison method selection cancelled.")
         }
 
         logger.info("User selected comparison method: '$result'")
@@ -608,9 +615,24 @@ Original: $original""",
             0 -> file1
             1 -> file2
             else -> {
-                logger.warn("User cancelled video stream selection. Exiting.")
-                exitProcess(0)
+                logger.info("User cancelled video stream selection.")
+                throw OperationCancelledException("Video stream selection cancelled.")
             }
         }.also { logger.info("User selected '${it.name}' as the video source.") }
+    }
+
+    internal fun requireOptionIndex(
+        selectedOptionIndex: Int,
+        optionsSize: Int,
+        cancellationMessage: String,
+    ): Int {
+        if (selectedOptionIndex !in 0 until optionsSize) {
+            throw OperationCancelledException(cancellationMessage)
+        }
+        return selectedOptionIndex
+    }
+
+    internal fun <T> requireSelection(value: T?, cancellationMessage: String): T {
+        return value ?: throw OperationCancelledException(cancellationMessage)
     }
 }

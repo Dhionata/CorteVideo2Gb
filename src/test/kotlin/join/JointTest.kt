@@ -1,54 +1,54 @@
 package join
 
 import data.MediaAnalysisResult
-import data.Message
-import data.command.CommandRunner
-import data.command.CommandRunnerDefault
-import data.fileUtilities.FileUtilities
-import data.fileUtilities.FileUtilitiesDefault
 import data.streams.audio.SimplifiedAudioStream
 import data.streams.file.SimplifiedMediaFile
-import data.streams.subtitle.SimplifiedSubtitleStream
 import data.streams.video.SimplifiedVideoStream
-import data.timeCalculator.DefaultTimeCalculator
-import data.timeCalculator.TimeCalculator
 import java.io.File
-import java.util.*
-import org.junit.jupiter.api.Assertions
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
-import ui.progress.Progress
-import ui.progress.ProgressDefault
-import ui.userNotifier.JOptionPaneUserNotifier
-import ui.userNotifier.UserNotifier
+import support.FakeUserNotifier
+import support.RecordingCommandRunner
+import data.fileUtilities.FileUtilitiesDefault
 import video.codecs.CodecsProvider
-import video.codecs.FfmpegCodecsProvider
 
 class JoinTest {
-    private val file: File = File("src/test/resources/test.mkv")
-    private val files: List<File> = listOf(file, file) // Dummy list of files
-
-    private val messages: ResourceBundle = Message().messages
-    private val timeCalculator: TimeCalculator = DefaultTimeCalculator()
-    private val progress: Progress = ProgressDefault(timeCalculator, messages)
-    private val commandRunner: CommandRunner = CommandRunnerDefault(progress)
-    private val fileUtilities: FileUtilities = FileUtilitiesDefault()
-    private val userNotifier: UserNotifier = JOptionPaneUserNotifier(messages)
-    private val codecsProvider: CodecsProvider = FfmpegCodecsProvider(commandRunner)
-    private val join: Join = FfmpegJoin(commandRunner, fileUtilities, codecsProvider, userNotifier)
-
     @Test
-    fun joinFilesTest() {
-        val analysisResults = files.map {
-            MediaAnalysisResult(
-                SimplifiedMediaFile(originalFile = it),
-                listOf(SimplifiedVideoStream()),
-                listOf(SimplifiedAudioStream()),
-                listOf(SimplifiedSubtitleStream())
+    fun joinFilesUsesConcatDemuxerWhenInputsAreCompatible() {
+        val commandRunner = RecordingCommandRunner()
+        val join =
+            FfmpegJoin(
+                commandRunner = commandRunner,
+                fileUtilities = FileUtilitiesDefault(),
+                codecsProvider =
+                    object : CodecsProvider {
+                        override fun getAvailableCodecs(): Array<String> = arrayOf("libx264")
+                    },
+                userNotifier = FakeUserNotifier()
             )
-        }
 
-        Assertions.assertDoesNotThrow {
-            join.joinFiles(analysisResults)
-        }
+        val inputFile = File("src/test/resources/test.mp4")
+        val analysisResults =
+            listOf(
+                MediaAnalysisResult(
+                    SimplifiedMediaFile(originalFile = inputFile),
+                    listOf(SimplifiedVideoStream(index = "0", codec = "h264", width = "1920", height = "1080", frameRate = "30/1")),
+                    listOf(SimplifiedAudioStream(index = "1", codec = "aac")),
+                    emptyList()
+                ),
+                MediaAnalysisResult(
+                    SimplifiedMediaFile(originalFile = inputFile),
+                    listOf(SimplifiedVideoStream(index = "0", codec = "h264", width = "1920", height = "1080", frameRate = "30/1")),
+                    listOf(SimplifiedAudioStream(index = "1", codec = "aac")),
+                    emptyList()
+                )
+            )
+
+        join.joinFiles(analysisResults)
+
+        val command = commandRunner.commands.single()
+        assertTrue(command.containsAll(listOf("-f", "concat", "-safe", "0")))
+        assertEquals("ffmpeg", command.first())
     }
 }

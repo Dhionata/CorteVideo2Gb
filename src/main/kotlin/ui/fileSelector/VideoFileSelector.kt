@@ -11,8 +11,8 @@ import java.io.File
  * - Handle single or multiple file selection based on the `many` parameter.
  * - Potentially perform validation on selected files (e.g., check if they are empty,
  *   check file size or type, possibly influenced by the `ignoreSize` parameter).
- * - Handle user cancellation of the selection process (which might involve
- *   exiting the application, as seen in [JFileChooserVideoFileSelector]).
+ * - Handle user cancellation of the selection process by propagating a
+ *   cancellation signal to the caller.
  * - Return a list of the successfully selected and validated files.
  *
  * @see JFileChooserVideoFileSelector An example implementation using Swing's JFileChooser.
@@ -32,10 +32,9 @@ interface VideoFileSelector {
      *         any implemented validation checks. The list will contain one file if
      *         `many` is false, or potentially multiple files if `many` is true.
      * @throws RuntimeException Implementations might throw exceptions under certain
-     *                          error conditions (e.g., if file selection fails unexpectedly).
-     *                          Note: Implementations like [JFileChooserVideoFileSelector]
-     *                          might also terminate the application (`exitProcess`) if the
-     *                          user cancels the selection.
+     *                          error conditions (e.g., if file selection fails unexpectedly)
+     *                          or propagate a cancellation signal when the user aborts
+     *                          the selection flow.
      */
     fun selectVideoFiles(many: Boolean = false, ignoreSize: Boolean = false): List<File>
 }

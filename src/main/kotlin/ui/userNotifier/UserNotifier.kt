@@ -11,10 +11,10 @@ import java.io.File
  *
  * Implementations typically wrap a specific UI framework (like Swing's JOptionPane
  * or JDialog as seen in [JOptionPaneUserNotifier]) to present these interactions.
- * Many methods in implementations like [JOptionPaneUserNotifier] may terminate
- * the application (`exitProcess(0)`) if the user cancels an operation (e.g.,
- * closes a dialog window). Implementations are also expected to handle logging
- * of user choices and displayed messages.
+ * Cancellation is expected to be propagated back to the caller so the application
+ * can decide whether to retry, return to the main menu, or abort the current
+ * operation. Implementations are also expected to handle logging of user choices
+ * and displayed messages.
  *
  * @see JOptionPaneUserNotifier An example implementation using Swing's JOptionPane and JDialog.
  */

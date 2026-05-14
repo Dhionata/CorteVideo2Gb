@@ -1,53 +1,94 @@
 package mp4.converter
 
 import audio.flac.AudioStreamToFlac
-import audio.flac.FfmpegAudioStreamToFlac
-import data.MediaAnalyser
-import data.Message
+import data.MediaAnalysisResult
 import data.command.CommandRunner
-import data.command.CommandRunnerDefault
-import data.fileUtilities.FileUtilities
 import data.fileUtilities.FileUtilitiesDefault
-import data.streams.FfprobeStreams
-import data.streams.MediainfoStreams
-import data.streams.Streams
+import data.streams.audio.SimplifiedAudioStream
+import data.streams.file.SimplifiedMediaFile
+import data.streams.video.SimplifiedVideoStream
 import data.timeCalculator.DefaultTimeCalculator
-import data.timeCalculator.TimeCalculator
 import java.io.File
-import java.util.*
-import org.junit.jupiter.api.Assertions
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
-import ui.progress.Progress
-import ui.progress.ProgressDefault
-import ui.userNotifier.JOptionPaneUserNotifier
-import ui.userNotifier.UserNotifier
-import video.codecs.CodecsProvider
-import video.codecs.FfmpegCodecsProvider
-import video.combine.FfmpegVideoFlacCombiner
-import video.combine.VideoFlacCombiner
+import support.StaticStreams
+import data.MediaAnalyser
 
 class ConverterMp4Test {
-    private val file: File = File("src/test/resources/test.mkv")
-
-    private val messages: ResourceBundle = Message().messages
-    private val timeCalculator: TimeCalculator = DefaultTimeCalculator()
-    private val fileUtilities: FileUtilities = FileUtilitiesDefault()
-    private val progress: Progress = ProgressDefault(timeCalculator, messages)
-    private val commandRunner: CommandRunner = CommandRunnerDefault(progress)
-    private val streamsImplementations: Set<Streams> = setOf(
-        FfprobeStreams(commandRunner), MediainfoStreams(commandRunner)
-    )
-    private val codecsProvider: CodecsProvider = FfmpegCodecsProvider(commandRunner)
-    private val mediaAnalyser = MediaAnalyser(streamsImplementations)
-    private val audioStreamToFlac: AudioStreamToFlac = FfmpegAudioStreamToFlac(fileUtilities, commandRunner)
-    private val userNotifier: UserNotifier = JOptionPaneUserNotifier(messages)
-    private val videoFlacCombiner: VideoFlacCombiner = FfmpegVideoFlacCombiner(commandRunner, fileUtilities, codecsProvider, userNotifier, audioStreamToFlac, timeCalculator)
-    private val converterMp4: ConverterMp4 = FfmpegConverterMp4(commandRunner, audioStreamToFlac, videoFlacCombiner, fileUtilities, mediaAnalyser, timeCalculator)
-
     @Test
-    fun convertToMp4Test() {
-        Assertions.assertDoesNotThrow {
-            converterMp4.convertToMp4(file)
-        }
+    fun convertToMp4ReturnsOriginalFileWhenAlreadyCompatible() {
+        val inputFile = File("sample.mp4")
+
+        val converter =
+            FfmpegConverterMp4(
+                commandRunner =
+                    object : CommandRunner {
+                        override fun runCommand(
+                            command: Array<String>,
+                            workingDirectory: File?,
+                            totalDuration: Double?,
+                            totalFrames: Long?,
+                        ): Pair<Int, String> {
+                            throw AssertionError("No command should run for compatible MP4 files.")
+                        }
+                    },
+                audioStreamToFlac =
+                    object : AudioStreamToFlac {
+                        override fun convertToFlac(
+                            streamsToConvert: List<data.streams.audio.AudioStream>,
+                            originalFile: File,
+                        ): Map<String, File> = emptyMap()
+
+                        override fun convertSpecificStreamToFLAC(
+                            inputFile: File,
+                            streamIndexToConvert: String,
+                        ): File? = null
+
+                        override fun mapAudioStreams(
+                            allAudioStreams: List<data.streams.audio.AudioStream>,
+                            flacFiles: Map<String, File>,
+                            commandList: MutableList<String>,
+                        ) = Unit
+                    },
+                videoFlacCombiner =
+                    object : video.combine.VideoFlacCombiner {
+                        override fun combine(
+                            videoFile: File,
+                            flacFiles: Map<String, File>,
+                            analysisResult: MediaAnalysisResult,
+                        ): File = videoFile
+                    },
+                fileUtilities = FileUtilitiesDefault(),
+                mediaAnalyser =
+                    MediaAnalyser(
+                        setOf(
+                            StaticStreams(
+                                listOf(
+                                    mapOf(
+                                        "format_name" to "mp4",
+                                        "duration" to "00:00:10.000"
+                                    ),
+                                    mapOf(
+                                        "index" to "0",
+                                        "codec_type" to "video",
+                                        "codec_name" to "h264"
+                                    ),
+                                    mapOf(
+                                        "index" to "1",
+                                        "codec_type" to "audio",
+                                        "codec_name" to "aac"
+                                    )
+                                )
+                            )
+                        )
+                    ),
+                timeCalculator = DefaultTimeCalculator()
+            )
+
+        val result = converter.convertToMp4(inputFile)
+
+        assertEquals(inputFile, result.first)
+        assertTrue(result.second.audioStreams.isNotEmpty())
     }
 }

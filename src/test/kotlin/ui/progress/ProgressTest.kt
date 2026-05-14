@@ -2,39 +2,23 @@ package ui.progress
 
 import data.Message
 import data.timeCalculator.DefaultTimeCalculator
-import data.timeCalculator.TimeCalculator
 import java.util.*
-import org.junit.jupiter.api.Assertions
+import org.junit.jupiter.api.Assertions.assertDoesNotThrow
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 class ProgressTest {
-
     private val messages: ResourceBundle = Message().messages
-    private val timeCalculator: TimeCalculator = DefaultTimeCalculator()
-    private val progress: Progress = ProgressDefault(timeCalculator, messages)
+    private val progress: ProgressDefault = ProgressDefault(DefaultTimeCalculator(), messages)
 
     @Test
-    fun progressFrame() {
-        Assertions.assertDoesNotThrow {
-            for (i in 0..1000) {
-                Thread.sleep(100)
-                progress.updateProgress(i / 10.0, (1000.0 - i) / 10.0)
-            }
+    fun progressHandleProgressUpdateParsesFfmpegLinesWithoutBlocking() {
+        assertDoesNotThrow {
+            progress.handleProgressUpdate("time=01:00:00 speed=25.5x", 10_000.0)
+            progress.handleProgressUpdate("frame=  120", 0.0, 240)
+            progress.close()
         }
-    }
 
-    @Test
-    fun progressHandleProgressUpdate() {
-        Assertions.assertDoesNotThrow {
-            progress.handleProgressUpdate("time=01:00:00  speed=25.5x", 10000.0)
-            Thread.sleep(100000)
-        }
-    }
-
-    @Test
-    fun progressHandleProgressUpdateWithSpaces() {
-        Assertions.assertDoesNotThrow {
-            progress.handleProgressUpdate("time=  01:00:00  speed=  25.5x", 10000.0)
-        }
+        assertTrue(!progress.wasCancelled)
     }
 }

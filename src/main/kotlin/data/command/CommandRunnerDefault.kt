@@ -5,6 +5,7 @@ import java.io.IOException
 import java.util.*
 import org.slf4j.LoggerFactory
 import ui.progress.Progress
+import ui.OperationCancelledException
 
 class CommandRunnerDefault(private val progress: Progress) : CommandRunner {
     companion object {
@@ -85,6 +86,11 @@ class CommandRunnerDefault(private val progress: Progress) : CommandRunner {
             val output = outputStringBuilder.toString().trim()
             val exitCode = process.waitFor()
             logger.info("Full Output:\n$output")
+
+            if (progress.wasCancelled) {
+                logger.info("Process execution cancelled by user.")
+                throw OperationCancelledException("Process cancelled by user.")
+            }
 
             if (exitCode != 0) {
                 logger.warn("Process failed with exit code: $exitCode.")

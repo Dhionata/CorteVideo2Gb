@@ -55,32 +55,22 @@ class FfmpegAudioAdjustment(
         val outputFile = fileUtilities.generateUniqueFileName(file).path
 
         val adjustmentValue = adjustmentData.adjustmentValue
-        val offsetSign = if (adjustmentData.isAdvance) "-" else "+"
-        val ptsExpression = "PTS${offsetSign}${adjustmentValue}/TB"
-        logger.debug("Generated PTS expression: $ptsExpression")
+        val offsetSign = if (adjustmentData.isAdvance) "-" else ""
+        val offsetValue = "$offsetSign$adjustmentValue"
+        logger.debug("Generated offset value: $offsetValue")
 
         val command = mutableListOf<String>()
         command.add("ffmpeg")
         command.add("-hide_banner")
-        command.add("-i")
-        command.add(inputFile)
-
-        val filterComplexParts = mutableListOf<String>()
-        val adjustedStreamLabels = mutableMapOf<String, String>()
 
         allAudioStreams.forEach { streamDetail ->
             val streamIndex = streamDetail.index
             if (streamIndex != null && selectedStreamOriginalIndexes.contains(streamIndex)) {
-                val filterOutputTag = "a${streamIndex}_adj"
-                filterComplexParts.add("[0:$streamIndex]asetpts='$ptsExpression'[$filterOutputTag]")
-                adjustedStreamLabels[streamIndex] = filterOutputTag
+                command.add("-itsoffset")
+                command.add(offsetValue)
             }
-        }
-
-        if (filterComplexParts.isNotEmpty()) {
-            command.add("-filter_complex")
-            command.add(filterComplexParts.joinToString(";"))
-            logger.info("Applying filter_complex: ${command.last()}")
+            command.add("-i")
+            command.add(inputFile)
         }
 
         command.add("-map")
@@ -92,13 +82,12 @@ class FfmpegAudioAdjustment(
         allAudioStreams.forEach { streamDetail ->
             val streamIndex = streamDetail.index
             if (streamIndex != null) {
-                if (adjustedStreamLabels.containsKey(streamIndex)) {
-                    val filterLabel = adjustedStreamLabels[streamIndex]!!
+                if (selectedStreamOriginalIndexes.contains(streamIndex)) {
                     command.add("-map")
-                    command.add("[$filterLabel]")
+                    command.add("${outputAudioIndex + 1}:$streamIndex")
                     command.add("-c:a:$outputAudioIndex")
-                    command.add("flac") // Always re-encode adjusted audio to a lossless format
-                    logger.debug("Mapping adjusted audio stream 0:$streamIndex to output index $outputAudioIndex (re-encoding to FLAC).")
+                    command.add("copy")
+                    logger.debug("Mapping adjusted audio stream ${outputAudioIndex + 1}:$streamIndex to output index $outputAudioIndex (copying).")
                 } else {
                     command.add("-map")
                     command.add("0:$streamIndex")

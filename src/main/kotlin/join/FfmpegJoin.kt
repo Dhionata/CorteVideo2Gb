@@ -19,7 +19,7 @@ class FfmpegJoin(
     }
 
     override fun joinFiles(analysisResults: List<MediaAnalysisResult>) {
-        logger.info("Starting join process for ${analysisResults.size} files using concat filter.")
+        logger.info("Starting join process for ${analysisResults.size} files.")
 
         if (analysisResults.isEmpty()) {
             logger.warn("Join process cancelled: No files to join.")
@@ -37,24 +37,82 @@ class FfmpegJoin(
                 File(firstFile.parentFile, "${firstFile.nameWithoutExtension}_joined.mp4")
             )
 
+        if (canUseConcatDemuxer(analysisResults)) {
+            logger.info("All files are compatible. Using concat demuxer (fast copy).")
+            joinUsingDemuxer(analysisResults, outputFile)
+        } else {
+            logger.info("Files are not compatible. Using filter_complex (re-encoding).")
+            joinUsingFilterComplex(analysisResults, outputFile)
+        }
+    }
+
+    private fun canUseConcatDemuxer(analysisResults: List<MediaAnalysisResult>): Boolean {
+        if (analysisResults.size <= 1) return true
+
+        val firstAnalysis = analysisResults.first()
+        val firstVideoCodec = firstAnalysis.videoStreams.firstOrNull()?.codec
+        val firstAudioCodec = firstAnalysis.audioStreams.firstOrNull()?.codec
+        val firstWidth = firstAnalysis.videoStreams.firstOrNull()?.width
+        val firstHeight = firstAnalysis.videoStreams.firstOrNull()?.height
+        val firstFrameRate = firstAnalysis.videoStreams.firstOrNull()?.frameRate
+
+        for (i in 1 until analysisResults.size) {
+            val analysis = analysisResults[i]
+            if (analysis.videoStreams.firstOrNull()?.codec != firstVideoCodec) return false
+            if (analysis.audioStreams.firstOrNull()?.codec != firstAudioCodec) return false
+            if (analysis.videoStreams.firstOrNull()?.width != firstWidth) return false
+            if (analysis.videoStreams.firstOrNull()?.height != firstHeight) return false
+            if (analysis.videoStreams.firstOrNull()?.frameRate != firstFrameRate) return false
+            // For a robust concat demuxer, we ensure at least resolution, framerate and codecs match.
+        }
+        return true
+    }
+
+    private fun joinUsingDemuxer(analysisResults: List<MediaAnalysisResult>, outputFile: File) {
+        val listFile = File(outputFile.parentFile, "files_to_join.txt")
+
+        val listContent = buildString {
+            analysisResults.forEach { result ->
+                // FFmpeg concat demuxer format: file '/path/to/file'
+                // Escape single quotes if any
+                val filePath = result.mediaFile.originalFile!!.absolutePath.replace("'", "'\\''")
+                appendLine("file '$filePath'")
+            }
+        }
+        listFile.writeText(listContent)
+
+        try {
+            val command = mutableListOf("ffmpeg", "-hide_banner")
+            command.addAll(
+                listOf(
+                    "-f",
+                    "concat",
+                    "-safe",
+                    "0",
+                    "-i",
+                    listFile.absolutePath,
+                    "-c",
+                    "copy",
+                    outputFile.absolutePath
+                )
+            )
+
+            logger.info("Executing FFmpeg command for joining files using concat demuxer.")
+            commandRunner.runCommand(command.toTypedArray())
+            logger.info("Join process completed using concat demuxer. Output file: ${outputFile.path}")
+        } finally {
+            if (listFile.exists() && !listFile.delete()) {
+                logger.warn("Failed to delete temporary concat list {}", listFile.absolutePath)
+            }
+        }
+    }
+
+    private fun joinUsingFilterComplex(analysisResults: List<MediaAnalysisResult>, outputFile: File) {
         val command = mutableListOf("ffmpeg", "-hide_banner")
 
         analysisResults.forEach { command.addAll(listOf("-i", it.mediaFile.originalFile!!.path)) }
 
-        val filterComplex = StringBuilder()
-        val videoStreams = StringBuilder()
-        val audioStreams = StringBuilder()
-
-        analysisResults.forEachIndexed { index, result ->
-            videoStreams.append("[$index:v:0]")
-
-            if (result.audioStreams.isNotEmpty()) {
-                audioStreams.append("[$index:a:0]")
-            }
-        }
-
         val needsSilence = analysisResults.any { it.audioStreams.isEmpty() }
-        val silenceInputIndex = if (needsSilence) analysisResults.size else -1
 
         if (needsSilence) {
             command.addAll(
@@ -62,21 +120,8 @@ class FfmpegJoin(
             )
         }
 
-        analysisResults.forEachIndexed { index, result ->
-            videoStreams.append("[$index:v:0]")
-            if (result.audioStreams.isNotEmpty()) {
-                audioStreams.append("[$index:a:0]")
-            } else {
-                audioStreams.append("[$silenceInputIndex:a:0]")
-            }
-        }
-
-        filterComplex.append(videoStreams)
-        filterComplex.append(audioStreams)
-        filterComplex.append("concat=n=${analysisResults.size}:v=1:a=1[outv][outa]")
-
         command.add("-filter_complex")
-        command.add(filterComplex.toString())
+        command.add(buildFilterComplex(analysisResults, needsSilence))
 
         command.add("-map")
         command.add("[outv]")
@@ -89,7 +134,7 @@ class FfmpegJoin(
         command.add(selectedCodec)
 
         command.add("-preset")
-        command.add("slow")
+        command.add("medium")
         command.add("-crf")
         command.add("22")
         command.add("-c:a")
@@ -99,8 +144,32 @@ class FfmpegJoin(
 
         command.add(outputFile.path)
 
-        logger.info("Executing FFmpeg command for joining files.")
+        logger.info("Executing FFmpeg command for joining files using filter_complex.")
         commandRunner.runCommand(command.toTypedArray())
-        logger.info("Join process completed. Output file: ${outputFile.path}")
+        logger.info("Join process completed using filter_complex. Output file: ${outputFile.path}")
+    }
+
+    internal fun buildFilterComplex(
+        analysisResults: List<MediaAnalysisResult>,
+        needsSilence: Boolean = analysisResults.any { it.audioStreams.isEmpty() },
+    ): String {
+        val silenceInputIndex = if (needsSilence) analysisResults.size else -1
+        val videoStreams = StringBuilder()
+        val audioStreams = StringBuilder()
+
+        analysisResults.forEachIndexed { index, result ->
+            videoStreams.append("[$index:v:0]")
+            if (result.audioStreams.isNotEmpty()) {
+                audioStreams.append("[$index:a:0]")
+            } else {
+                audioStreams.append("[$silenceInputIndex:a:0]")
+            }
+        }
+
+        return buildString {
+            append(videoStreams)
+            append(audioStreams)
+            append("concat=n=${analysisResults.size}:v=1:a=1[outv][outa]")
+        }
     }
 }

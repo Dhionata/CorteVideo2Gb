@@ -10,7 +10,6 @@ import javax.swing.JLabel
 import javax.swing.JPanel
 import javax.swing.JProgressBar
 import javax.swing.SwingUtilities
-import kotlin.system.exitProcess
 import org.slf4j.LoggerFactory
 
 class ProgressDefault(
@@ -26,6 +25,9 @@ class ProgressDefault(
     private val statusLabel = JLabel(messages.getString("tempo_restante"))
     private val frame = JFrame(messages.getString("progresso_do_comando"))
     private var userCancelled: Boolean = false
+
+    override val wasCancelled: Boolean
+        get() = userCancelled
 
     init {
         logger.info("ProgressDefault called")
@@ -50,7 +52,7 @@ class ProgressDefault(
                         process?.destroy()
                         userCancelled = true
                         logger.warn("Process destroyed because window was closed.\n$e", e)
-                        exitProcess(0)
+                        frame.dispose()
                     }
                 }
             )

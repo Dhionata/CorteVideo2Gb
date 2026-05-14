@@ -2,7 +2,6 @@ package data.fileUtilities
 
 import java.awt.Desktop
 import java.io.File
-import java.nio.file.Paths
 import org.slf4j.LoggerFactory
 
 class FileUtilitiesDefault : FileUtilities {
@@ -11,23 +10,10 @@ class FileUtilitiesDefault : FileUtilities {
     }
 
     override fun generateUniqueFileName(file: File): File {
-        var finalOutputFile = file
+        val writableDirectory = OutputPathResolver.resolveWritableDirectory(file.parentFile)
+        var finalOutputFile = File(writableDirectory, file.name)
 
-        val parentFile = finalOutputFile.parentFile
-        logger.info("$parentFile")
-
-        if (!parentFile.canWrite()) {
-            logger.warn("$parentFile can't write!")
-
-            val homeVideosDir =
-                File(Paths.get(System.getProperty("user.home"), "Videos").toString())
-            logger.info("homeVideosDir: $homeVideosDir")
-            finalOutputFile = File(homeVideosDir, finalOutputFile.name)
-
-            logger.warn(
-                "Path to original file cannot be written, it will set to ${finalOutputFile.parent}"
-            )
-        }
+        logger.info("Resolved writable output directory: {}", writableDirectory.absolutePath)
 
         var baseName = finalOutputFile.nameWithoutExtension
         var counter = 1L
@@ -70,11 +56,20 @@ class FileUtilitiesDefault : FileUtilities {
     }
 
     override fun openOnExit(file: File) {
+        if (!Desktop.isDesktopSupported() || !file.exists()) {
+            logger.info("Skipping openOnExit for {}", file.absolutePath)
+            return
+        }
+
         Runtime.getRuntime()
             .addShutdownHook(
                 Thread {
-                    logger.info("$file will be opened on exit")
-                    Desktop.getDesktop().open(file)
+                    try {
+                        logger.info("{} will be opened on exit", file)
+                        Desktop.getDesktop().open(file)
+                    } catch (t: Throwable) {
+                        logger.warn("Failed to open {} on exit: {}", file.absolutePath, t.message)
+                    }
                 }
             )
     }

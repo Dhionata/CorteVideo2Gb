@@ -23,7 +23,7 @@ class FfmpegVideoFlacCombiner(
 
         val outputFile = fileUtilities.generateUniqueFileName(
             File(videoFile.parentFile, "${videoFile.nameWithoutExtension}_processed.mp4")
-        ).also { it.deleteOnExit() }
+        )
 
         val command = mutableListOf<String>()
         command.add("ffmpeg")
@@ -53,7 +53,7 @@ class FfmpegVideoFlacCombiner(
         command.add("-b:v")
         command.add("0")
         command.add("-preset")
-        command.add("slow")
+        command.add("medium")
 
         analysisResult.audioStreams.forEachIndexed { index, _ ->
             command.add("-c:a:$index")

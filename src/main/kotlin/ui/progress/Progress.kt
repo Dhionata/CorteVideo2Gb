@@ -23,6 +23,9 @@ interface Progress {
      */
     var process: Process?
 
+    val wasCancelled: Boolean
+        get() = false
+
     /**
      * Updates the visual progress indicator based on calculated values.
      *

@@ -13,7 +13,7 @@ import data.command.CommandRunner
  * - Trigger the installation process for missing dependencies, often delegating to a
  *   [dependencies.installer.ProgramInstaller].
  * - Handle the outcome of the installation attempt (success or failure).
- * - Potentially terminate the application if required dependencies are missing and cannot
+ * - Propagate a clear failure when required dependencies are missing and cannot
  *   be installed or if the user declines installation.
  * - May require a restart of the application after successful installation.
  *
@@ -32,18 +32,13 @@ interface DependencyManager {
      * For each missing dependency, they might:
      * 1. Prompt the user for installation confirmation.
      * 2. If confirmed, attempt installation using a [dependencies.installer.ProgramInstaller].
-     * 3. Handle success (potentially logging and scheduling an application restart) or
-     *    failure (potentially showing an error and exiting).
+     * 3. Handle success (potentially requiring a restart before the tools are visible to
+     *    the current process) or failure (showing an error and propagating it).
      * 4. If the user declines installation, show an error message indicating the dependency
-     *    is required and exit the application.
+     *    is required and propagate the failure to the caller.
      *
      * This method relies on the provided [commandRunner] to execute underlying commands
      * for checking program versions and running installers.
-     *
-     * **Note:** Implementations like [DefaultDependencyManager] may call `exitProcess`
-     * under various conditions (e.g., installation failure, user refusal, successful
-     * installation requiring restart), meaning the application might terminate during
-     * or after the execution of this method.
      *
      * @param commandRunner The [CommandRunner] instance used to execute external commands
      *                      for checking and installing dependencies.
