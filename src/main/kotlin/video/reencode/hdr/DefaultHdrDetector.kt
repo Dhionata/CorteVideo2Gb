@@ -4,11 +4,33 @@ import data.streams.Streams
 import java.io.File
 import org.slf4j.LoggerFactory
 
+/**
+ * Default implementation of the [HdrDetector] interface.
+ *
+ * This class attempts to detect the HDR format of a video file by analyzing its metadata
+ * through various stream implementations. It looks for color space (e.g., BT.2020), transfer
+ * characteristics (e.g., SMPTE 2084 / PQ), and specific HDR metadata tags like MaxCLL,
+ * MasteringDisplay_Luminance, or Dolby Vision configuration boxes.
+ *
+ * If container-level metadata is missing (common in some 10-bit MKV files), it can fall back
+ * to frame-level side data analysis.
+ *
+ * @property streamsImplementations A set of [Streams] utilities used to extract metadata from the file.
+ */
 class DefaultHdrDetector(private val streamsImplementations: Set<Streams>) : HdrDetector {
     companion object {
         private val logger = LoggerFactory.getLogger(DefaultHdrDetector::class.java)
     }
 
+    /**
+     * Orchestrates the HDR detection process.
+     *
+     * Merges properties from different stream parsers and applies heuristics to classify the video.
+     *
+     * @param file The video file to analyze.
+     * @return The specific [HdrType] detected, falling back to [HdrType.SDR] if no HDR indicators are found.
+     * @throws IllegalStateException If video stream information cannot be extracted.
+     */
     override fun detectHdrType(file: File): HdrType {
         val videoStreamMaps = streamsImplementations.mapNotNull {
             it.getStreamsInfo(file).firstOrNull { stream ->

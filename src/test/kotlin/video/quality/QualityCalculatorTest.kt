@@ -47,7 +47,7 @@ class QualityCalculatorTest {
                     distortedVideo: File,
                 ): List<String> = listOf("ffmpeg", "-i", originalVideo.path, "-i", distortedVideo.path)
 
-                override fun parseResult(ffmpegOutput: String): String? = ffmpegOutput.substringAfter("RESULT: ")
+                override fun parseResult(ffmpegOutput: String): String = ffmpegOutput.substringAfter("RESULT: ")
             }
 
         val result =

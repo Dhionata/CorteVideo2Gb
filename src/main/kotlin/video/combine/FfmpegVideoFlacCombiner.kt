@@ -17,6 +17,18 @@ class FfmpegVideoFlacCombiner(
     private val timeCalculator: TimeCalculator,
 ) : VideoFlacCombiner {
 
+    /**
+     * Constructs and executes the FFmpeg command to combine the video and audio streams.
+     *
+     * It maps the video stream from the original `videoFile` and re-encodes it using the user-selected
+     * codec. It then maps the corresponding audio streams from the `flacFiles` without re-encoding (`copy`).
+     * Subtitles and metadata from the original file are also mapped and copied.
+     *
+     * @param videoFile The original media file containing the video stream to be re-encoded.
+     * @param flacFiles A map associating original audio stream indices with their respective temporary FLAC files.
+     * @param analysisResult The pre-analyzed result containing details about the media file and its streams.
+     * @return A [File] representing the newly created output file containing the combined streams.
+     */
     override fun combine(videoFile: File, flacFiles: Map<String, File>, analysisResult: data.MediaAnalysisResult): File {
         val availableCodecs = codecsProvider.getAvailableCodecs()
         val selectedCodec = userNotifier.codecSelection(availableCodecs)

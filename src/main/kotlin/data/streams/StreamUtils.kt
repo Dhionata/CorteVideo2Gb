@@ -2,6 +2,9 @@ package data.streams
 
 import org.slf4j.LoggerFactory
 
+/**
+ * A utility object containing helper functions for processing and merging stream metadata.
+ */
 object StreamUtils {
     private val logger = LoggerFactory.getLogger(StreamUtils::class.java)
 

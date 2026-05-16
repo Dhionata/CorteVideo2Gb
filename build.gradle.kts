@@ -1,17 +1,20 @@
 plugins {
     kotlin("jvm") version "+"
     application
+    id("org.jetbrains.dokka") version "+"
 }
 
 group = "br.com.dhionata"
-version = "1.6.4"
+version = "1.7.0"
 
 application {
     mainClass.set("MainKt")
+    applicationDefaultJvmArgs = listOf("--enable-native-access=ALL-UNNAMED")
 }
 
 dependencies {
     implementation(kotlin("stdlib"))
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-core:+")
     implementation("com.google.code.gson:gson:+")
     implementation("org.slf4j:slf4j-api:+")
     implementation("ch.qos.logback:logback-classic:+")
@@ -32,6 +35,10 @@ tasks.jar {
     configurations["runtimeClasspath"].forEach { file: File ->
         from(zipTree(file.absoluteFile))
     }
+}
+
+tasks.dokkaGeneratePublicationHtml {
+    outputDirectory.set(layout.buildDirectory.dir("dokka"))
 }
 
 kotlin {

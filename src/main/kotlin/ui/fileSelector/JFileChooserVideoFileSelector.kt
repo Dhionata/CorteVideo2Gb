@@ -8,6 +8,17 @@ import org.slf4j.LoggerFactory
 import ui.OperationCancelledException
 import ui.userNotifier.UserNotifier
 
+/**
+ * Implementation of [VideoFileSelector] that uses Swing's [JFileChooser] for file selection.
+ *
+ * It manages the file chooser dialog, remembers the last used directory, and performs
+ * initial validation on the selected files (e.g., checking if they are empty or prompting
+ * if a file is unexpectedly small).
+ *
+ * @property userNotifier Service for interacting with the user (e.g., warnings).
+ * @property fileUtilities Service for file system operations.
+ * @property messages Resource bundle for localized text.
+ */
 class JFileChooserVideoFileSelector(
     private val userNotifier: UserNotifier,
     private val fileUtilities: FileUtilities,

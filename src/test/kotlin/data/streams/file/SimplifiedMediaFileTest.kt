@@ -15,14 +15,11 @@ class SimplifiedMediaFileTest {
                 SimplifiedMediaFile(
                     originalFile = file,
                     formatName = "Matroska",
-                    duration = null,
                     bitrate = "1000"
                 ),
                 SimplifiedMediaFile(
                     originalFile = file,
-                    formatName = null,
-                    duration = "00:00:10.000",
-                    bitrate = null
+                    duration = "00:00:10.000"
                 )
             )
 

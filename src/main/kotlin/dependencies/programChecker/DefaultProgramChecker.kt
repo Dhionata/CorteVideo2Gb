@@ -3,6 +3,12 @@ package dependencies.programChecker
 import data.command.CommandRunner
 import org.slf4j.LoggerFactory
 
+/**
+ * Default implementation of the [ProgramChecker] interface.
+ *
+ * It runs the specified command with the version argument to determine
+ * if the program is installed and accessible in the system environment.
+ */
 class DefaultProgramChecker : ProgramChecker {
     companion object {
         private val logger = LoggerFactory.getLogger(DefaultProgramChecker::class.java)

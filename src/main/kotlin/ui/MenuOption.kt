@@ -1,5 +1,12 @@
 package ui
 
+/**
+ * Enumeration of available operations presented in the main menu.
+ *
+ * Each option corresponds to a specific video/audio processing feature in the application.
+ *
+ * @property id The unique integer identifier for the menu option.
+ */
 enum class MenuOption(val id: Int) {
     CUT(0),
     MERGE(1),

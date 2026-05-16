@@ -1,5 +1,6 @@
 package mp4.converter
 
+import data.MediaAnalysisResult
 import java.io.File
 
 /**
@@ -44,5 +45,5 @@ interface ConverterMp4 {
      *         - second: The [MediaAnalysisResult] of the returned file.
      * @see FfmpegConverterMp4.convertToMp4
      */
-    fun convertToMp4(file: File): Pair<File, data.MediaAnalysisResult>
+    fun convertToMp4(file: File): Pair<File, MediaAnalysisResult>
 }

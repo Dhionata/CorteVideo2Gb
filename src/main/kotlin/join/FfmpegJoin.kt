@@ -8,6 +8,19 @@ import org.slf4j.LoggerFactory
 import ui.userNotifier.UserNotifier
 import video.codecs.CodecsProvider
 
+/**
+ * FFmpeg-based implementation of the [Join] interface.
+ *
+ * This class provides two strategies for joining media files:
+ * 1. Fast Copy (Concat Demuxer): If all input files share the same codecs, resolution, and framerate.
+ * 2. Re-encoding (Filter Complex): If input files differ, it generates a complex filter graph to scale
+ *    and unify them, prompting the user for a target video codec.
+ *
+ * @property commandRunner Service used to execute external FFmpeg commands.
+ * @property fileUtilities Utility class for generating unique output filenames.
+ * @property codecsProvider Service used to list available codecs when re-encoding is necessary.
+ * @property userNotifier Service to interact with the user for codec selection.
+ */
 class FfmpegJoin(
     private val commandRunner: CommandRunner,
     private val fileUtilities: FileUtilities,
@@ -18,6 +31,12 @@ class FfmpegJoin(
         private val logger = LoggerFactory.getLogger(FfmpegJoin::class.java)
     }
 
+    /**
+     * Executes the joining process for the provided list of pre-analyzed media files.
+     *
+     * @param analysisResults A list containing the metadata analysis for each file to be joined.
+     * @throws IllegalArgumentException If the list is empty or the first file's path is missing.
+     */
     override fun joinFiles(analysisResults: List<MediaAnalysisResult>) {
         logger.info("Starting join process for ${analysisResults.size} files.")
 

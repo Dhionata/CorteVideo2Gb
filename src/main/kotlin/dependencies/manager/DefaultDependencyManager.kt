@@ -8,6 +8,17 @@ import java.util.*
 import org.slf4j.LoggerFactory
 import ui.userNotifier.UserNotifier
 
+/**
+ * Default implementation of the [DependencyManager] interface.
+ *
+ * It checks the system for required dependencies (like MediaInfo and FFmpeg)
+ * and uses winget to install them if they are missing, prompting the user for confirmation first.
+ *
+ * @property programChecker Service used to check if programs are already installed.
+ * @property programInstaller Service used to install missing programs.
+ * @property userNotifier Service used to interact with the user via UI prompts.
+ * @property messages Resource bundle for localized text.
+ */
 class DefaultDependencyManager(
     private val programChecker: ProgramChecker,
     private val programInstaller: ProgramInstaller,

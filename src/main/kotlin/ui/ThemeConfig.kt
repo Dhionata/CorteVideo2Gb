@@ -4,6 +4,13 @@ import com.formdev.flatlaf.FlatDarkLaf
 import java.awt.Color
 import javax.swing.UIManager
 
+/**
+ * Utility object for configuring the application's Look and Feel.
+ *
+ * It applies a customized "Amoled Dark" theme built on top of [FlatDarkLaf],
+ * configuring specific UI Manager defaults for colors, backgrounds, and borders
+ * to achieve a consistent, dark aesthetic across all Swing components.
+ */
 object ThemeConfig {
     // Amoled Theme Colors
     private val amoledBlack = Color(0, 0, 0)

@@ -3,6 +3,10 @@ package video.quality.vmaf
 import java.io.File
 import video.quality.ComparisonStrategy
 
+/**
+ * Implementation of [ComparisonStrategy] for calculating the VMAF (Video Multimethod Assessment Fusion)
+ * score utilizing the CPU via FFmpeg's `libvmaf` filter.
+ */
 class VmafCpuStrategy : ComparisonStrategy {
     override val displayName: String = "VMAF (CPU)"
 

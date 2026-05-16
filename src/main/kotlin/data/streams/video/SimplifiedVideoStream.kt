@@ -3,6 +3,12 @@ package data.streams.video
 import data.streams.StreamUtils
 import java.io.File
 
+/**
+ * A concrete implementation of [VideoStream] that unifies metadata from different providers.
+ *
+ * It maps raw property maps from analysis tools into standard [VideoStream] properties like resolution,
+ * framerate, and bitrate. It also provides a factory method to merge data from multiple providers.
+ */
 class SimplifiedVideoStream(
     // Implement properties from VideoStream interface
     override var originalFile: File? = null,

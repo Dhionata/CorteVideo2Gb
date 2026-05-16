@@ -94,8 +94,20 @@ interface Streams {
      */
     fun getUnsupportedAudioStreams(file: File): List<AudioStream>
 
+    /**
+     * Retrieves structured information about all *video* streams found in the specified file.
+     *
+     * @param file The file to be analyzed.
+     * @return A list of [VideoStream] objects representing the video streams.
+     */
     fun getVideoStreams(file: File): List<VideoStream>
 
+    /**
+     * Retrieves structured information about all *subtitle* streams found in the specified file.
+     *
+     * @param file The file to be analyzed.
+     * @return A list of [SubtitleStream] objects representing the subtitle streams.
+     */
     fun getSubtitleStreams(file: File): List<SubtitleStream>
 
     /**

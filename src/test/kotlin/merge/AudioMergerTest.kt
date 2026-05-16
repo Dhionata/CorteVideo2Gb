@@ -1,6 +1,7 @@
 package merge
 
 import data.MediaAnalysisResult
+import data.fileUtilities.FileUtilitiesDefault
 import data.streams.audio.SimplifiedAudioStream
 import data.streams.file.SimplifiedMediaFile
 import data.streams.subtitle.SimplifiedSubtitleStream
@@ -14,7 +15,6 @@ import support.FakeAudioStreamToFlac
 import support.FakeUserNotifier
 import support.RecordingCommandRunner
 import support.StaticStreams
-import data.fileUtilities.FileUtilitiesDefault
 
 class AudioMergerTest {
     private val file1 = File("src/test/resources/test.mkv")

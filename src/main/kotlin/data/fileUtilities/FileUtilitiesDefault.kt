@@ -4,11 +4,26 @@ import java.awt.Desktop
 import java.io.File
 import org.slf4j.LoggerFactory
 
+/**
+ * Default implementation of the [FileUtilities] interface.
+ *
+ * This class provides standard file system operations using the Java `File` API and `Desktop` API.
+ * It handles resolving writable directories, generating unique filenames by appending incremental
+ * counters, clearing directories, and opening files or directories automatically upon application exit.
+ */
 class FileUtilitiesDefault : FileUtilities {
     companion object {
         private val logger = LoggerFactory.getLogger(FileUtilitiesDefault::class.java)
     }
 
+    /**
+     * Generates a unique, non-existent file path based on the input file.
+     *
+     * If the path already exists, it appends a numeric counter (e.g., "_1", "_2") to the filename.
+     *
+     * @param file The desired base file.
+     * @return A unique [File] object that does not currently exist.
+     */
     override fun generateUniqueFileName(file: File): File {
         val writableDirectory = OutputPathResolver.resolveWritableDirectory(file.parentFile)
         var finalOutputFile = File(writableDirectory, file.name)
@@ -48,6 +63,11 @@ class FileUtilitiesDefault : FileUtilities {
         return finalOutputFile
     }
 
+    /**
+     * Deletes all files immediately contained within the specified directory.
+     *
+     * @param directory The directory to clear.
+     */
     override fun clearDirectory(directory: File) {
         directory.listFiles()?.forEach {
             it.delete()
@@ -55,6 +75,11 @@ class FileUtilitiesDefault : FileUtilities {
         }
     }
 
+    /**
+     * Schedules the specified file or directory to be opened by the default system application when the JVM exits.
+     *
+     * @param file The file or directory to open.
+     */
     override fun openOnExit(file: File) {
         if (!Desktop.isDesktopSupported() || !file.exists()) {
             logger.info("Skipping openOnExit for {}", file.absolutePath)
@@ -74,6 +99,12 @@ class FileUtilitiesDefault : FileUtilities {
             )
     }
 
+    /**
+     * Checks if the given file or directory is empty (has a length of 0 bytes or contains no files with data).
+     *
+     * @param file The file or directory to check.
+     * @return `true` if the file/directory is empty, `false` otherwise.
+     */
     override fun areItEmpty(file: File): Boolean {
         return if (file.walk().count { it.length() != 0L } == 0) {
             logger.warn("-- The file ${file.name} is empty! It will be ignored! --")
@@ -83,6 +114,13 @@ class FileUtilitiesDefault : FileUtilities {
         }
     }
 
+    /**
+     * Prepares an output directory based on the input file's name and schedules it to open on exit.
+     *
+     * @param inputFile The base file used to determine the directory name.
+     * @return The prepared directory.
+     * @throws IllegalStateException If the directory cannot be created.
+     */
     override fun prepareOutputDirectory(inputFile: File): File {
         val outputDir = File(inputFile.parent, inputFile.nameWithoutExtension)
         logger.info("Segments will be placed in directory: ${outputDir.absolutePath}")

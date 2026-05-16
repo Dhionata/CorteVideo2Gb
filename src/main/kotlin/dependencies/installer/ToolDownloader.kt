@@ -2,21 +2,28 @@ package dependencies.installer
 
 import java.io.File
 import java.io.FileOutputStream
-import java.io.InputStream
 import java.net.HttpURLConnection
 import java.net.URI
 import java.nio.file.Files
 import java.nio.file.Paths
 import java.security.MessageDigest
-import java.util.Locale
+import java.util.*
 import java.util.zip.ZipEntry
 import java.util.zip.ZipInputStream
 import org.slf4j.LoggerFactory
 
+/**
+ * Utility class for downloading external tools such as `dovi_tool` and `hdr10plus_tool`.
+ *
+ * It manages downloading binaries securely from allowed hosts, handling HTTP redirects,
+ * verifying file checksums (SHA-256), and extracting the executable from the downloaded archives.
+ *
+ * @property connectionFactory Factory function for creating [HttpURLConnection] instances.
+ */
 class ToolDownloader(
     private val connectionFactory: (URI) -> HttpURLConnection = { uri ->
         uri.toURL().openConnection() as HttpURLConnection
-    }
+    },
 ) {
     companion object {
         private val logger = LoggerFactory.getLogger(ToolDownloader::class.java)
@@ -36,26 +43,32 @@ class ToolDownloader(
         private val manifests =
             mapOf(
                 "dovi_tool.exe" to
-                    ToolReleaseManifest(
-                        version = "2.3.1",
-                        downloadUrl =
-                            "https://github.com/quietvoid/dovi_tool/releases/download/2.3.1/dovi_tool-2.3.1-x86_64-pc-windows-msvc.zip",
-                        sha256 =
-                            "B8F4C53F92C97952F5F51CF59E9E609DE2642AE8266C9EF8F7B4FB1B404570D9",
-                        executableName = "dovi_tool.exe"
-                    ),
+                        ToolReleaseManifest(
+                            version = "2.3.1",
+                            downloadUrl =
+                                "https://github.com/quietvoid/dovi_tool/releases/download/2.3.1/dovi_tool-2.3.1-x86_64-pc-windows-msvc.zip",
+                            sha256 =
+                                "B8F4C53F92C97952F5F51CF59E9E609DE2642AE8266C9EF8F7B4FB1B404570D9",
+                            executableName = "dovi_tool.exe"
+                        ),
                 "hdr10plus_tool.exe" to
-                    ToolReleaseManifest(
-                        version = "1.7.2",
-                        downloadUrl =
-                            "https://github.com/quietvoid/hdr10plus_tool/releases/download/1.7.2/hdr10plus_tool-1.7.2-x86_64-pc-windows-msvc.zip",
-                        sha256 =
-                            "04E4478208949EF89DDD90B4E6A8B2616ADD79E2EBD0379448329613970FCA1A",
-                        executableName = "hdr10plus_tool.exe"
-                    )
+                        ToolReleaseManifest(
+                            version = "1.7.2",
+                            downloadUrl =
+                                "https://github.com/quietvoid/hdr10plus_tool/releases/download/1.7.2/hdr10plus_tool-1.7.2-x86_64-pc-windows-msvc.zip",
+                            sha256 =
+                                "04E4478208949EF89DDD90B4E6A8B2616ADD79E2EBD0379448329613970FCA1A",
+                            executableName = "hdr10plus_tool.exe"
+                        )
             )
     }
 
+    /**
+     * Ensures that the required external tools are downloaded, extracted, and verified.
+     *
+     * @return A pair of files containing the paths to the `dovi_tool` and `hdr10plus_tool` executables.
+     * @throws ToolDownloadException If any of the tools fail to download or verify.
+     */
     fun ensureToolsAreDownloaded(): Pair<File, File> {
         val externalToolsDir = getExternalToolsDir()
         if (!externalToolsDir.exists() && !externalToolsDir.mkdirs()) {
@@ -192,7 +205,8 @@ class ToolDownloader(
                 HttpURLConnection.HTTP_MOVED_PERM,
                 HttpURLConnection.HTTP_SEE_OTHER,
                 307,
-                308 -> {
+                308,
+                    -> {
                     val redirectUrl = connection.getHeaderField("Location")
                     if (redirectUrl.isNullOrBlank()) {
                         throw ToolDownloadException(

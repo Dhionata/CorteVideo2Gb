@@ -29,6 +29,14 @@ import javax.swing.border.EmptyBorder
 import org.slf4j.LoggerFactory
 import ui.OperationCancelledException
 
+/**
+ * Implementation of [UserNotifier] that uses Swing's [JOptionPane] and custom [JDialog]s.
+ *
+ * It provides various modal dialogs for error messages, warnings, confirmations, and
+ * complex input forms (like selecting audio streams or adjusting sync).
+ *
+ * @property messages Resource bundle for localized text.
+ */
 class JOptionPaneUserNotifier(private val messages: ResourceBundle = Message().messages) :
     UserNotifier {
 

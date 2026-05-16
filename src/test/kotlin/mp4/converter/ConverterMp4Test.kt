@@ -1,19 +1,16 @@
 package mp4.converter
 
 import audio.flac.AudioStreamToFlac
+import data.MediaAnalyser
 import data.MediaAnalysisResult
 import data.command.CommandRunner
 import data.fileUtilities.FileUtilitiesDefault
-import data.streams.audio.SimplifiedAudioStream
-import data.streams.file.SimplifiedMediaFile
-import data.streams.video.SimplifiedVideoStream
 import data.timeCalculator.DefaultTimeCalculator
 import java.io.File
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import support.StaticStreams
-import data.MediaAnalyser
 
 class ConverterMp4Test {
     @Test

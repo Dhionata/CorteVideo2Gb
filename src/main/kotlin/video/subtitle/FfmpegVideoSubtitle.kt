@@ -8,11 +8,25 @@ import data.streams.Streams
 import data.timeCalculator.TimeCalculator
 import java.io.File
 import java.text.MessageFormat
-import java.util.UUID
+import java.util.*
 import org.slf4j.LoggerFactory
 import ui.userNotifier.UserNotifier
 import video.codecs.CodecsProvider
 
+/**
+ * FFmpeg-based implementation of the [VideoSubtitle] interface for burning hardcoded subtitles.
+ *
+ * This class uses FFmpeg's subtitle filters (e.g., `-vf subtitles=...` or `-vf ass=...`) to permanently
+ * render a subtitle file onto the video frames. It manages temporary file creation for the subtitle to avoid
+ * path-related issues with FFmpeg filters and prompts the user for the preferred video codec for re-encoding.
+ *
+ * @property commandRunner The service responsible for executing external FFmpeg commands.
+ * @property fileUtilities Utility class for managing file operations.
+ * @property codecsProvider Provider to retrieve available video codecs for user selection.
+ * @property userNotifier The service used to interact with the user and display warnings/errors.
+ * @property streamsImplementations A set of stream utilities to verify format compatibility.
+ * @property timeCalculator Utility for calculating durations for progress tracking.
+ */
 class FfmpegVideoSubtitle(
     private val commandRunner: CommandRunner,
     private val fileUtilities: FileUtilities,
@@ -25,6 +39,17 @@ class FfmpegVideoSubtitle(
         private val logger = LoggerFactory.getLogger(FfmpegVideoSubtitle::class.java)
     }
 
+    /**
+     * Executes the process of hardcoding subtitles into the video stream.
+     *
+     * It validates the subtitle file format, creates a safe temporary copy to avoid FFmpeg path issues,
+     * constructs the complex FFmpeg command with the appropriate video filter (`-vf`), handles audio stream
+     * mapping (potentially compressing unsupported ones to FLAC if necessary), and executes the command.
+     *
+     * @param analysisResult The pre-analyzed result of the source video file.
+     * @param subtitleFile The subtitle file to be burned into the video.
+     * @throws IllegalArgumentException If the original media file is missing from the [analysisResult].
+     */
     override fun hardSubtitles(analysisResult: MediaAnalysisResult, subtitleFile: File) {
         val videoFile =
             analysisResult.mediaFile.originalFile
@@ -161,6 +186,16 @@ class FfmpegVideoSubtitle(
         }
     }
 
+    /**
+     * Prepares a temporary, sanitized copy of the subtitle file in the same directory as the video.
+     *
+     * FFmpeg's subtitle filter often struggles with complex absolute paths or special characters in filenames.
+     * This method mitigates those issues by creating a temporary copy with a simple UUID-based name.
+     *
+     * @param videoDirectory The directory where the original video file resides.
+     * @param subtitleFile The original subtitle file selected by the user.
+     * @return A [File] pointing to the newly created temporary subtitle copy.
+     */
     internal fun prepareSubtitleFilterInput(videoDirectory: File, subtitleFile: File): File {
         val sanitizedName = "subtitle_${UUID.randomUUID().toString().replace("-", "")}.${subtitleFile.extension.lowercase()}"
         val targetFile = File(videoDirectory, sanitizedName)
@@ -172,6 +207,15 @@ class FfmpegVideoSubtitle(
         return copiedFile
     }
 
+    /**
+     * Builds the appropriate FFmpeg video filter string based on the subtitle file extension.
+     *
+     * It properly escapes characters like colons, backslashes, and single quotes that have special
+     * meaning within FFmpeg filter graphs.
+     *
+     * @param subtitleFile The sanitized temporary subtitle file.
+     * @return A [String] representing the FFmpeg filter syntax (e.g., `ass='...'` or `subtitles='...'`).
+     */
     internal fun buildSubtitleFilter(subtitleFile: File): String {
         val escapedSubtitlePath =
             subtitleFile.name.replace("\\", "\\\\").replace(":", "\\:").replace("'", "\\'")

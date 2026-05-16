@@ -3,6 +3,12 @@ package data.streams.file
 import data.streams.StreamUtils
 import java.io.File
 
+/**
+ * A concrete implementation of [MediaFile] that simplifies and unifies container metadata from different providers.
+ *
+ * It maps raw property maps from analysis tools into standard [MediaFile] properties and provides
+ * a factory method to merge data from multiple providers.
+ */
 class SimplifiedMediaFile(
     override var originalFile: File? = null,
     override var formatName: String? = null,

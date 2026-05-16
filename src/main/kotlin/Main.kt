@@ -16,8 +16,8 @@ import dependencies.programChecker.ProgramChecker
 import java.io.File
 import java.util.*
 import org.slf4j.LoggerFactory
-import ui.OperationCancelledException
 import ui.MenuOption
+import ui.OperationCancelledException
 import ui.ThemeConfig
 import ui.fileSelector.JFileChooserVideoFileSelector
 import ui.fileSelector.VideoFileSelector
@@ -26,6 +26,14 @@ import ui.progress.ProgressDefault
 import ui.userNotifier.JOptionPaneUserNotifier
 import ui.userNotifier.UserNotifier
 
+/**
+ * The main entry point for the CorteVideo2Gb application.
+ *
+ * This function initializes the UI theme, sets up the core dependencies, verifies external
+ * tool availability (like FFmpeg and MediaInfo), and then enters the main application loop.
+ * Within the loop, it prompts the user to select an operation, gathers necessary inputs
+ * (like files), and delegates the execution to the appropriate service from [ApplicationDependencies].
+ */
 fun main() {
     ThemeConfig.setup()
     val messages: ResourceBundle = Message().messages
@@ -63,7 +71,7 @@ fun main() {
                 try {
                     userNotifier.option()
                 } catch (e: OperationCancelledException) {
-                    logger.info("Main menu closed by user.")
+                    logger.info("Main menu closed by user. ${e.message}")
                     break
                 }
             logger.info("User selected option: $option")

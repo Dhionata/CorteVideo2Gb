@@ -1,6 +1,7 @@
 package join
 
 import data.MediaAnalysisResult
+import data.fileUtilities.FileUtilitiesDefault
 import data.streams.audio.SimplifiedAudioStream
 import data.streams.file.SimplifiedMediaFile
 import data.streams.video.SimplifiedVideoStream
@@ -9,7 +10,6 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import support.FakeUserNotifier
 import support.RecordingCommandRunner
-import data.fileUtilities.FileUtilitiesDefault
 import video.codecs.CodecsProvider
 
 class FfmpegJoinTest {

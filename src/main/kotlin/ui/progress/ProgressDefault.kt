@@ -12,6 +12,17 @@ import javax.swing.JProgressBar
 import javax.swing.SwingUtilities
 import org.slf4j.LoggerFactory
 
+/**
+ * Default implementation of the [Progress] interface using Swing.
+ *
+ * It displays a [JFrame] with a [JProgressBar] and a status label. It parses output lines
+ * from a running process (specifically looking for FFmpeg-style `time=` and `speed=` output)
+ * to calculate and display the current progress percentage and estimated time remaining.
+ *
+ * @property timeCalculator Service used to parse time strings into seconds.
+ * @property messages Resource bundle for localized text.
+ * @property process The external process being monitored.
+ */
 class ProgressDefault(
     private val timeCalculator: TimeCalculator,
     private val messages: ResourceBundle,

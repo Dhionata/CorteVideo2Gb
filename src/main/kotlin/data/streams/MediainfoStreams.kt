@@ -4,6 +4,15 @@ import data.command.CommandRunner
 import java.io.File
 import org.slf4j.LoggerFactory
 
+/**
+ * Mediainfo-based implementation for extracting stream information.
+ *
+ * This class extends [StreamsDefault] and uses the `mediainfo` command-line tool with JSON output
+ * to gather detailed metadata. It also normalizes some mediainfo-specific output formats
+ * (like `StreamOrder`) to match the expected format used throughout the application.
+ *
+ * @property commandRunner Service used to execute the external mediainfo command.
+ */
 class MediainfoStreams(commandRunner: CommandRunner) : StreamsDefault(commandRunner) {
     companion object {
         private val logger = LoggerFactory.getLogger(MediainfoStreams::class.java)

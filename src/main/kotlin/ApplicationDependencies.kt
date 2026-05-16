@@ -41,8 +41,17 @@ import video.subtitle.FfmpegVideoSubtitle
 import video.subtitle.VideoSubtitle
 
 /**
- * A container for application dependencies, using lazy initialization to save memory. Objects are
- * created only when they are first accessed.
+ * A container for application dependencies, using lazy initialization to save memory and startup time.
+ *
+ * This class acts as a simple Dependency Injection (DI) container. Objects are created only when
+ * they are first accessed. It wires together the various services and strategies used throughout
+ * the application.
+ *
+ * @property userNotifier The service used for UI interactions.
+ * @property commandRunner The service used for executing external commands.
+ * @property fileUtilities The service used for file system operations.
+ * @property timeCalculator The service used for time parsing and calculations.
+ * @property messages The resource bundle containing localized strings.
  */
 class ApplicationDependencies(
     private val userNotifier: UserNotifier,
@@ -150,7 +159,7 @@ class ApplicationDependencies(
 
     val doviToHdr10Plus: DoviToHdr10Plus by lazy {
         logger.info("Initializing DoviToHdr10Plus.")
-        FfmpegDoviToHdr10Plus(commandRunner, toolDownloader)
+        FfmpegDoviToHdr10Plus(toolDownloader)
     }
     val hdrDetector: HdrDetector by lazy {
         logger.info("Initializing HdrDetector.")

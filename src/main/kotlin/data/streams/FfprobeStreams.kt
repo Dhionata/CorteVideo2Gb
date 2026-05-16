@@ -4,6 +4,14 @@ import data.command.CommandRunner
 import java.io.File
 import org.slf4j.LoggerFactory
 
+/**
+ * FFprobe-based implementation for extracting stream information.
+ *
+ * This class extends [StreamsDefault] and uses the `ffprobe` command-line tool with JSON output
+ * to gather detailed metadata about the media file and its streams.
+ *
+ * @property commandRunner Service used to execute the external ffprobe command.
+ */
 class FfprobeStreams(commandRunner: CommandRunner) : StreamsDefault(commandRunner) {
     companion object {
         private val logger = LoggerFactory.getLogger(FfprobeStreams::class.java)

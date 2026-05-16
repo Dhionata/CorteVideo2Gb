@@ -41,9 +41,13 @@ import video.quality.vmaf.VmafGpuStrategy
  *                              - Relies on the chosen `ComparisonStrategy` for parsing FFmpeg's output.
  */
 interface QualityCalculator {
+    /**
+     * A list of all quality comparison strategies supported by this calculator.
+     */
     val availableStrategies: List<ComparisonStrategy>
         get() = listOf(
-            VmafCpuStrategy(), VmafGpuStrategy(), SsimStrategy(), SsimGpuStrategy(), PsnrStrategy(), PsnrGpuStrategy()
+            VmafCpuStrategy(), VmafGpuStrategy(), SsimStrategy(), SsimGpuStrategy(), PsnrStrategy(), PsnrGpuStrategy(),
+            FastSampleStrategy(VmafCpuStrategy()), FastSampleStrategy(SsimStrategy()), FastSampleStrategy(PsnrStrategy())
         )
 
     /**

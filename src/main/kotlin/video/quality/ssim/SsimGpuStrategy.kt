@@ -3,6 +3,10 @@ package video.quality.ssim
 import java.io.File
 import video.quality.ComparisonStrategy
 
+/**
+ * Implementation of [ComparisonStrategy] for calculating the SSIM (Structural Similarity Index Measure)
+ * utilizing GPU hardware acceleration via FFmpeg.
+ */
 class SsimGpuStrategy : ComparisonStrategy {
     override val displayName: String = "SSIM (GPU)"
 

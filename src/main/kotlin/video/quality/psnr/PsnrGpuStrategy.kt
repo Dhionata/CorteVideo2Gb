@@ -3,6 +3,10 @@ package video.quality.psnr
 import java.io.File
 import video.quality.ComparisonStrategy
 
+/**
+ * Implementation of [ComparisonStrategy] for calculating the PSNR (Peak Signal-to-Noise Ratio)
+ * utilizing GPU hardware acceleration via FFmpeg.
+ */
 class PsnrGpuStrategy : ComparisonStrategy {
     override val displayName: String = "PSNR (GPU)"
 

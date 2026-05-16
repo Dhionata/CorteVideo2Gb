@@ -11,6 +11,20 @@ import org.slf4j.LoggerFactory
 import ui.userNotifier.UserNotifier
 import video.codecs.CodecsProvider
 
+/**
+ * FFmpeg-based implementation of the [FileRecoder] interface.
+ *
+ * This class handles the re-encoding of video files, allowing users to select a target codec
+ * and optionally compress the video to fit within a specific target file size (in GB).
+ * It preserves the original audio streams (converting PCM to FLAC if wrapping in an MP4 container)
+ * and attempts to preserve subtitles and metadata.
+ *
+ * @property codecsProvider Service used to discover available video codecs.
+ * @property userNotifier Service to interact with the user for codec and extension selection.
+ * @property commandRunner Service used to execute external FFmpeg commands.
+ * @property fileUtilities Utility class for managing output files and generating unique filenames.
+ * @property timeCalculator Utility used to calculate durations for progress tracking.
+ */
 class FfmpegFileRecoder(
     private val codecsProvider: CodecsProvider,
     private val userNotifier: UserNotifier,
@@ -22,6 +36,20 @@ class FfmpegFileRecoder(
         private val logger = LoggerFactory.getLogger(FfmpegFileRecoder::class.java)
     }
 
+    /**
+     * Executes the FFmpeg re-encoding process.
+     *
+     * It dynamically calculates the necessary video bitrate if [desiredSizeInGB] is provided,
+     * builds the complex FFmpeg command (mapping streams, applying presets), and runs the process.
+     *
+     * @param analysisResult Pre-computed metadata analysis of the source file.
+     * @param desiredSizeInGB Optional target size in Gigabytes. If provided, the video bitrate
+     *                        is constrained to hit this target. If `null`, it attempts to use
+     *                        the original bitrate or relies on the encoder's constant quality defaults.
+     * @return A [File] pointing to the newly re-encoded video.
+     * @throws IllegalArgumentException If the original file cannot be found in the analysis result.
+     * @throws IllegalStateException If the video duration is invalid (preventing bitrate calculation).
+     */
     override fun recodeFile(analysisResult: MediaAnalysisResult, desiredSizeInGB: Double?): File {
         val inputFile = analysisResult.mediaFile.originalFile ?: throw IllegalArgumentException("Original file not found in analysis result.")
         logger.info("Starting recode for ${inputFile.name} with pre-analyzed data.")
@@ -112,9 +140,11 @@ class FfmpegFileRecoder(
         }
 
         val codecPresetMap = mapOf(
-            "libsvtav1" to "0",
-            "av1_nvenc" to "p7",
-            "hevc_nvenc" to "p7",
+            "libsvtav1" to "8",
+            "av1_nvenc" to "p4", // Adjusted from p7 to p4 (medium) for speed
+            "hevc_nvenc" to "p4", // Adjusted from p7 to p4 (medium) for speed
+            "libx264" to "medium",
+            "libx265" to "medium"
         )
 
         ffmpegCommand.add("-preset")

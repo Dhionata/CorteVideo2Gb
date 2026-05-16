@@ -3,6 +3,12 @@ package data.fileUtilities
 import java.io.File
 import kotlin.math.ceil
 
+/**
+ * A utility object that estimates the amount of disk space required for various video processing operations.
+ *
+ * It uses heuristics (multipliers) based on the total size of the input files to guess the peak
+ * disk space needed during operations like cutting, merging, joining, and re-encoding.
+ */
 object RequiredSpaceEstimator {
     fun cut(files: Collection<File>): Long = scaledSize(files, 2.0)
 

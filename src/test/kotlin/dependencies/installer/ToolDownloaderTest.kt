@@ -3,8 +3,8 @@ package dependencies.installer
 import java.io.File
 import java.net.SocketTimeoutException
 import java.nio.file.Files
-import java.util.zip.ZipOutputStream
 import java.util.zip.ZipEntry
+import java.util.zip.ZipOutputStream
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Test

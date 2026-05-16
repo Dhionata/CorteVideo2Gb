@@ -3,6 +3,13 @@ package data.timeCalculator
 import kotlin.math.pow
 import org.slf4j.LoggerFactory
 
+/**
+ * Default implementation of the [TimeCalculator] interface.
+ *
+ * This class provides mathematical conversions for bitrate-to-duration calculations based on target sizes.
+ * It also includes robust string parsing logic to convert time formats (like "HH:MM:SS" or raw seconds)
+ * and regular expressions to extract duration substrings from complex metadata outputs.
+ */
 class DefaultTimeCalculator : TimeCalculator {
     companion object {
         private val logger = LoggerFactory.getLogger(DefaultTimeCalculator::class.java)

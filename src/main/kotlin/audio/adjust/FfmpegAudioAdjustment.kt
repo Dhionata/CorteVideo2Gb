@@ -10,6 +10,19 @@ import java.util.*
 import org.slf4j.LoggerFactory
 import ui.userNotifier.UserNotifier
 
+/**
+ * Implementation of the [AudioAdjustment] interface that utilizes FFmpeg for audio timing adjustments.
+ *
+ * This class orchestrates the entire process of adjusting audio synchronization. It prompts the user
+ * for input, calculates the necessary offsets, constructs the appropriate FFmpeg command with complex
+ * stream mapping, and executes it.
+ *
+ * @property userNotifier The service used to interact with the user, prompting for adjustments and showing warnings.
+ * @property commandRunner The service responsible for executing external FFmpeg commands.
+ * @property fileUtilities Utility class for managing file operations, such as generating unique output filenames.
+ * @property timeCalculator Utility for calculating and parsing time durations.
+ * @property messages The resource bundle used for localized messages and strings.
+ */
 class FfmpegAudioAdjustment(
     private val userNotifier: UserNotifier,
     private val commandRunner: CommandRunner,
@@ -21,6 +34,15 @@ class FfmpegAudioAdjustment(
         private val logger = LoggerFactory.getLogger(FfmpegAudioAdjustment::class.java)
     }
 
+    /**
+     * Executes the audio timing adjustment process for a given media file.
+     *
+     * It prompts the user to select streams and define an offset, then delegates the actual FFmpeg
+     * execution to `executeAdjustment`. If no streams are selected, the operation is aborted with a warning.
+     *
+     * @param analysisResult The pre-analyzed result containing details about the media file and its streams.
+     * @throws IllegalArgumentException If the original media file is missing from the [analysisResult].
+     */
     override fun adjustAudio(analysisResult: MediaAnalysisResult) {
         val file = analysisResult.mediaFile.originalFile ?: throw IllegalArgumentException("Original file not found in analysis result.")
         val audioStreams = analysisResult.audioStreams
@@ -42,6 +64,18 @@ class FfmpegAudioAdjustment(
         executeAdjustment(adjustmentData, file, audioStreams, durationInSeconds)
     }
 
+    /**
+     * Constructs and executes the FFmpeg command to perform the audio adjustment.
+     *
+     * This method handles the complex logic of mapping streams. Selected streams receive an `-itsoffset`
+     * argument to change their timing, while unselected audio streams, video streams, and subtitle streams
+     * are copied directly to the output without modification.
+     *
+     * @param adjustmentData The data containing the user's selected streams and adjustment value.
+     * @param file The original media file to be processed.
+     * @param allAudioStreams The complete list of audio streams present in the original file.
+     * @param durationInSeconds The total duration of the media file, used for tracking progress during command execution.
+     */
     private fun executeAdjustment(
         adjustmentData: AudioAdjustmentData,
         file: File,

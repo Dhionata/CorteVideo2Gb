@@ -10,6 +10,21 @@ import java.io.File
 import org.slf4j.LoggerFactory
 import video.combine.VideoFlacCombiner
 
+/**
+ * FFmpeg-based implementation of the [ConverterMp4] interface.
+ *
+ * This class ensures a media file is properly packaged into an MP4 container.
+ * It identifies unsupported video codecs (e.g., WMV, VC-1) and re-encodes them if necessary.
+ * It also identifies unsupported audio codecs and converts them to a compatible format (FLAC)
+ * before multiplexing the streams into the final MP4 file.
+ *
+ * @property commandRunner Service used to execute external FFmpeg commands.
+ * @property audioStreamToFlac Service used to convert unsupported audio tracks to FLAC.
+ * @property videoFlacCombiner Service used to re-encode unsupported video tracks alongside FLAC audio.
+ * @property fileUtilities Utility class for generating unique output filenames.
+ * @property mediaAnalyser Service used to re-analyze the final output file.
+ * @property timeCalculator Utility used to parse durations for progress tracking.
+ */
 class FfmpegConverterMp4(
     private val commandRunner: CommandRunner,
     private val audioStreamToFlac: AudioStreamToFlac,
@@ -28,6 +43,12 @@ class FfmpegConverterMp4(
         "pcm_s16le", "pcm_s24le", "amr_nb", "amr_wb", "flac", "dts"
     )
 
+    /**
+     * Converts the provided media file to an MP4 container, handling necessary re-encoding.
+     *
+     * @param file The original media file to convert.
+     * @return A [Pair] containing the resulting MP4 [File] and its updated [MediaAnalysisResult].
+     */
     override fun convertToMp4(
         file: File,
     ): Pair<File, MediaAnalysisResult> {

@@ -4,9 +4,19 @@ import java.io.File
 import java.io.IOException
 import java.util.*
 import org.slf4j.LoggerFactory
-import ui.progress.Progress
 import ui.OperationCancelledException
+import ui.progress.Progress
 
+/**
+ * Default implementation of the [CommandRunner] interface using [ProcessBuilder].
+ *
+ * This class manages the execution of external processes. It redirects the standard error
+ * stream to standard output, captures the output, and integrates with a [Progress] handler
+ * to provide real-time feedback. It also includes a shutdown hook to terminate any
+ * running processes if the JVM is stopped unexpectedly.
+ *
+ * @property progress The progress handler used to track and report process execution progress.
+ */
 class CommandRunnerDefault(private val progress: Progress) : CommandRunner {
     companion object {
         private val logger = LoggerFactory.getLogger(CommandRunnerDefault::class.java)
@@ -33,6 +43,17 @@ class CommandRunnerDefault(private val progress: Progress) : CommandRunner {
         }
     }
 
+    /**
+     * Executes the specified command array as an external process.
+     *
+     * @param command The command and its arguments.
+     * @param workingDirectory The directory where the process should run.
+     * @param totalDuration The expected total duration (in seconds) of the media being processed, used for progress calculation.
+     * @param totalFrames The expected total number of frames being processed, used for progress calculation.
+     * @return A [Pair] containing the exit code and the full output string.
+     * @throws RuntimeException If the process fails to start or exits with a non-zero code.
+     * @throws OperationCancelledException If the user cancels the process via the progress UI.
+     */
     override fun runCommand(
         command: Array<String>,
         workingDirectory: File?,

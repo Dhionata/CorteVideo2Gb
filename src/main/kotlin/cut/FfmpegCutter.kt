@@ -7,6 +7,19 @@ import java.io.File
 import mp4.converter.ConverterMp4
 import org.slf4j.LoggerFactory
 
+/**
+ * FFmpeg-based implementation of the [Cutter] interface.
+ *
+ * This class splits a video file into smaller segments if it exceeds a predefined maximum size
+ * ([MAX_FILE_SIZE_BYTES]). It dynamically calculates the necessary segment duration based on the
+ * total bitrate of the video and audio streams to target a safe segment size. It uses FFmpeg's
+ * `segment` muxer to perform the actual cutting.
+ *
+ * @property timeCalculator Utility for calculating segment durations and parsing time strings.
+ * @property converterMp4 Service to ensure the input file is in MP4 format before cutting.
+ * @property commandRunner Service used to execute external FFmpeg commands.
+ * @property fileUtilities Utility class for managing output directories.
+ */
 class FfmpegCutter(
     private val timeCalculator: TimeCalculator,
     private val converterMp4: ConverterMp4,
@@ -19,10 +32,22 @@ class FfmpegCutter(
         const val CUT_RETRY_SEGMENT_TIME_FACTOR: Double = 0.85
     }
 
+    /**
+     * Executes the cutting process.
+     *
+     * It first attempts to convert the file to MP4 if necessary. Then, it checks if the file size
+     * exceeds the limit. If so, it calculates the optimal segment time and initiates the FFmpeg
+     * segmentation process.
+     *
+     * @param selectedFile The original input video file to be cut.
+     * @throws IllegalStateException If the total bitrate cannot be calculated, making it impossible
+     *                               to determine segment duration.
+     */
     override fun cut(
         selectedFile: File,
     ) {
         logger.info("Starting cut process for file: ${selectedFile.name}")
+
         val (mp4File, analysisResult) = converterMp4.convertToMp4(selectedFile)
         logger.info("File to be cut (after potential conversion): ${mp4File.name}")
 

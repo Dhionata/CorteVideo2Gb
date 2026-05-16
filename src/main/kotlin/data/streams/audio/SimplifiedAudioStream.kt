@@ -4,6 +4,12 @@ import data.streams.StreamUtils.mergeProperty
 import java.io.File
 import org.slf4j.LoggerFactory
 
+/**
+ * A concrete implementation of [AudioStream] that simplifies and unifies metadata from different providers.
+ *
+ * This class can be instantiated directly from a raw property map extracted by tools like ffprobe or mediainfo.
+ * It also provides a factory method to merge multiple [AudioStream] instances (representing the same physical stream but analyzed by different tools) into a single, cohesive object.
+ */
 class SimplifiedAudioStream(
     override var index: String? = null,
     override var language: String? = null,

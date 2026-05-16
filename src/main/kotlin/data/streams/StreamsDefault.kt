@@ -14,6 +14,16 @@ import java.io.File
 import java.io.StringReader
 import org.slf4j.LoggerFactory
 
+/**
+ * An abstract base class providing common functionality for [Streams] implementations.
+ *
+ * This class handles the execution of external commands that return JSON output, parses
+ * that JSON into a flattened map structure, and provides standard implementations for
+ * extracting and categorizing specific stream types (video, audio, subtitle) based on
+ * the parsed data.
+ *
+ * @property commandRunner Service used to execute external commands.
+ */
 abstract class StreamsDefault(private val commandRunner: CommandRunner) : Streams {
     companion object {
         private val logger = LoggerFactory.getLogger(StreamsDefault::class.java)
