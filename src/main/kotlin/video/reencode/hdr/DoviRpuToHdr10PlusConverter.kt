@@ -233,9 +233,9 @@ class DoviRpuToHdr10PlusConverter {
             val obj = block.asJsonObject
             val l1 = obj.getAsJsonObject("Level1") ?: continue
             return Level1Data(
-                minPq = l1.get("min_pq").asInt,
-                maxPq = l1.get("max_pq").asInt,
-                avgPq = l1.get("avg_pq").asInt
+                l1.get("min_pq").asInt,
+                l1.get("max_pq").asInt,
+                l1.get("avg_pq").asInt
             )
         }
         return null
@@ -247,13 +247,13 @@ class DoviRpuToHdr10PlusConverter {
             val obj = block.asJsonObject
             val l2 = obj.getAsJsonObject("Level2") ?: continue
             return Level2Data(
-                targetMaxPq = l2.get("target_max_pq").asInt,
-                trimSlope = l2.get("trim_slope").asInt,
-                trimOffset = l2.get("trim_offset").asInt,
-                trimPower = l2.get("trim_power").asInt,
-                trimChromaWeight = l2.get("trim_chroma_weight").asInt,
-                trimSaturationGain = l2.get("trim_saturation_gain").asInt,
-                msWeight = l2.get("ms_weight").asInt
+                l2.get("target_max_pq").asInt,
+                l2.get("trim_slope").asInt,
+                l2.get("trim_offset").asInt,
+                l2.get("trim_power").asInt,
+                l2.get("trim_chroma_weight").asInt,
+                l2.get("trim_saturation_gain").asInt,
+                l2.get("ms_weight").asInt
             )
         }
         return null
@@ -265,10 +265,10 @@ class DoviRpuToHdr10PlusConverter {
             val obj = block.asJsonObject
             val l6 = obj.getAsJsonObject("Level6") ?: continue
             return Level6Data(
-                maxDisplayMasteringLuminance = l6.get("max_display_mastering_luminance").asInt,
-                minDisplayMasteringLuminance = l6.get("min_display_mastering_luminance").asInt,
-                maxContentLightLevel = l6.get("max_content_light_level").asInt,
-                maxFrameAverageLightLevel = l6.get("max_frame_average_light_level").asInt
+                l6.get("max_display_mastering_luminance").asInt,
+                l6.get("min_display_mastering_luminance").asInt,
+                l6.get("max_content_light_level").asInt,
+                l6.get("max_frame_average_light_level").asInt
             )
         }
         return null

@@ -150,7 +150,7 @@ class FfmpegVideoSubtitle(
                 command.add(audioCodec)
                 if (audioCodec == "flac") {
                     command.add("-compression_level")
-                    command.add("8")
+                    command.add("5")
                 }
             }
 

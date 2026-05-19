@@ -87,14 +87,18 @@ class FfmpegJoin(
         return true
     }
 
+
     private fun joinUsingDemuxer(analysisResults: List<MediaAnalysisResult>, outputFile: File) {
         val listFile = File(outputFile.parentFile, "files_to_join.txt")
 
         val listContent = buildString {
             analysisResults.forEach { result ->
                 // FFmpeg concat demuxer format: file '/path/to/file'
-                // Escape single quotes if any
-                val filePath = result.mediaFile.originalFile!!.absolutePath.replace("'", "'\\''")
+                // Replace backslashes with forward slashes for cross-platform compatibility
+                // and escape single quotes since single quotes wrap the path in the demuxer file.
+                val filePath = result.mediaFile.originalFile!!.absolutePath
+                    .replace("\\", "/")
+                    .replace("'", "\\'")
                 appendLine("file '$filePath'")
             }
         }
@@ -129,7 +133,7 @@ class FfmpegJoin(
     private fun joinUsingFilterComplex(analysisResults: List<MediaAnalysisResult>, outputFile: File) {
         val command = mutableListOf("ffmpeg", "-hide_banner")
 
-        analysisResults.forEach { command.addAll(listOf("-i", it.mediaFile.originalFile!!.path)) }
+        analysisResults.forEach { (mediaFile) -> command.addAll(listOf("-i", mediaFile.originalFile!!.path)) }
 
         val needsSilence = analysisResults.any { it.audioStreams.isEmpty() }
 

@@ -68,7 +68,7 @@ class FfmpegAudioStreamToFlac(
                     "-c:a",
                     "flac",
                     "-compression_level",
-                    "8",
+                    "5",
                     flacFile.path
                 )
 
@@ -101,7 +101,19 @@ class FfmpegAudioStreamToFlac(
         }
 
         val command = arrayOf(
-            "ffmpeg", "-hide_banner", "-i", inputFile.path, "-map", "0:$streamIndexToConvert", "-map_metadata", "0", "-c:a", "flac", "-compression_level", "8", flacFile.path
+            "ffmpeg",
+            "-hide_banner",
+            "-i",
+            inputFile.path,
+            "-map",
+            "0:$streamIndexToConvert",
+            "-map_metadata",
+            "0",
+            "-c:a",
+            "flac",
+            "-compression_level",
+            "5",
+            flacFile.path
         )
 
         return try {

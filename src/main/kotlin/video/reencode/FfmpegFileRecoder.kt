@@ -165,7 +165,7 @@ class FfmpegFileRecoder(
 
             if (audioCodec == "flac") {
                 ffmpegCommand.add("-compression_level")
-                ffmpegCommand.add("8")
+                ffmpegCommand.add("5")
             }
         }
 

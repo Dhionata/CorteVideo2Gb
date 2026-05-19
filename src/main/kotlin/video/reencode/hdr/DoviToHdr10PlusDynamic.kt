@@ -17,13 +17,13 @@ import ui.userNotifier.UserNotifier
  * Defines a contract for converting Dolby Vision dynamic metadata (RPU) into
  * HDR10+ dynamic metadata, preserving scene-by-scene tone mapping instructions.
  */
-interface DoviToHdr10PlusDynamic {
+interface DoviToHdr10PlusDynamic : DolbyVisionConverter {
     /**
      * Verifies and downloads necessary external tools (like `dovi_tool` and `hdr10plus_tool`).
      *
      * @param userNotifier The service to report errors or progress.
      */
-    fun verifyDependencies(userNotifier: UserNotifier)
+    override fun verifyDependencies(userNotifier: UserNotifier)
 
     /**
      * Executes the full dynamic metadata conversion pipeline.
@@ -32,5 +32,5 @@ interface DoviToHdr10PlusDynamic {
      * @param userNotifier Service to update the user on progress.
      * @param messages Resource bundle for localized user messages.
      */
-    fun convert(videoFile: File, userNotifier: UserNotifier, messages: ResourceBundle)
+    override fun convert(videoFile: File, userNotifier: UserNotifier, messages: ResourceBundle)
 }

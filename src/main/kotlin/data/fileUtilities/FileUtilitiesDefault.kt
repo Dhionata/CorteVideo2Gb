@@ -137,4 +137,17 @@ class FileUtilitiesDefault : FileUtilities {
         openOnExit(outputDir)
         return outputDir
     }
+
+    /**
+     * Checks if there is enough usable disk space in the destination directories of the given files
+     * to write a specified amount of data.
+     *
+     * @param requiredSpaceBytes The required space in bytes.
+     * @param files A collection of files whose destination directories will be checked.
+     * @return `true` if there is enough space, `false` otherwise.
+     */
+    override fun hasEnoughSpace(requiredSpaceBytes: Long, files: Collection<File>): Boolean {
+        return requiredSpaceBytes <= OutputPathResolver.minimumUsableSpace(files)
+    }
 }
+

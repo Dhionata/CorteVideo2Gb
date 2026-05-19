@@ -90,4 +90,19 @@ interface FileUtilities {
      * @see FileUtilitiesDefault.prepareOutputDirectory
      */
     fun prepareOutputDirectory(inputFile: File): File
+
+    /**
+     * Checks if there is enough usable disk space in the destination directories of the given files
+     * to write a specified amount of data.
+     *
+     * This evaluates whether the required space in bytes is less than or equal to the minimum
+     * usable space available among the parent directories of the provided files.
+     *
+     * @param requiredSpaceBytes The required space in bytes.
+     * @param files A collection of files whose destination directories will be checked.
+     * @return `true` if there is enough space, `false` otherwise.
+     * @see FileUtilitiesDefault.hasEnoughSpace
+     */
+    fun hasEnoughSpace(requiredSpaceBytes: Long, files: Collection<File>): Boolean
 }
+

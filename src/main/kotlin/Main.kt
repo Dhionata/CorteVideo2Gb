@@ -3,7 +3,6 @@ import data.command.CommandRunner
 import data.command.CommandRunnerDefault
 import data.fileUtilities.FileUtilities
 import data.fileUtilities.FileUtilitiesDefault
-import data.fileUtilities.OutputPathResolver
 import data.fileUtilities.RequiredSpaceEstimator
 import data.timeCalculator.DefaultTimeCalculator
 import data.timeCalculator.TimeCalculator
@@ -86,7 +85,7 @@ fun main() {
 
                         val requiredSpace = RequiredSpaceEstimator.cut(selectedFiles)
 
-                        if (hasEnoughSpace(requiredSpace, selectedFiles)) {
+                        if (fileUtilities.hasEnoughSpace(requiredSpace, selectedFiles)) {
                             selectedFiles.forEach { file ->
                                 try {
                                     dependencies.cutter.cut(file)
@@ -115,7 +114,7 @@ fun main() {
                         val requiredSpace =
                             RequiredSpaceEstimator.merge(selectedFile1, selectedFile2)
 
-                        if (hasEnoughSpace(requiredSpace, selectedFile1 + selectedFile2)) {
+                        if (fileUtilities.hasEnoughSpace(requiredSpace, selectedFile1 + selectedFile2)) {
                             selectedFile1.forEach { file1 ->
                                 selectedFile2.forEach { file2 ->
                                     try {
@@ -161,7 +160,7 @@ fun main() {
 
                             val requiredSpace = RequiredSpaceEstimator.join(selectedFiles)
 
-                            if (hasEnoughSpace(requiredSpace, selectedFiles)) {
+                            if (fileUtilities.hasEnoughSpace(requiredSpace, selectedFiles)) {
                                 logger.info("Analyzing ${selectedFiles.size} files before joining.")
                                 val analysisResults =
                                     selectedFiles.map { dependencies.mediaAnalyser.analyse(it) }
@@ -207,7 +206,7 @@ fun main() {
 
                         val requiredSpace = RequiredSpaceEstimator.subtitle(videoFile, subtitleFile)
 
-                        if (hasEnoughSpace(requiredSpace, listOf(videoFile, subtitleFile))) {
+                        if (fileUtilities.hasEnoughSpace(requiredSpace, listOf(videoFile, subtitleFile))) {
                             try {
                                 logger.info("Analyzing file for subtitle burn-in: ${videoFile.name}")
                                 val analysisResult = dependencies.mediaAnalyser.analyse(videoFile)
@@ -235,7 +234,7 @@ fun main() {
                         )
                         val requiredSpace = RequiredSpaceEstimator.audioAdjustment(selectedFiles)
 
-                        if (hasEnoughSpace(requiredSpace, selectedFiles)) {
+                        if (fileUtilities.hasEnoughSpace(requiredSpace, selectedFiles)) {
                             try {
                                 selectedFiles.forEach { file ->
                                     logger.info("Analyzing file for audio adjustment: ${file.name}")
@@ -262,7 +261,7 @@ fun main() {
                             "Recode option selected for files: ${selectedFiles.joinToString { it.name }}"
                         )
 
-                        if (hasEnoughSpace(RequiredSpaceEstimator.recode(selectedFiles), selectedFiles)) {
+                        if (fileUtilities.hasEnoughSpace(RequiredSpaceEstimator.recode(selectedFiles), selectedFiles)) {
                             try {
                                 val expectedSize = userNotifier.expectedSize()
 
@@ -341,7 +340,7 @@ fun main() {
                                 "Convert to MP4 option selected for files: ${videoFiles.joinToString { it.name }}"
                             )
 
-                            if (!hasEnoughSpace(RequiredSpaceEstimator.convertToMp4(videoFiles), videoFiles)) {
+                            if (!fileUtilities.hasEnoughSpace(RequiredSpaceEstimator.convertToMp4(videoFiles), videoFiles)) {
                                 userNotifier.noFreeSpace()
                                 continue
                             }
@@ -360,115 +359,25 @@ fun main() {
                     }
 
                     MenuOption.DOVI_TO_HDR10PLUS -> {
-                        try {
-                            dependencies.doviToHdr10Plus.verifyDependencies(userNotifier)
-
-                            val videoFiles: List<File> =
-                                fileSelector.selectVideoFiles(many = true, ignoreSize = true)
-                            logger.info(
-                                "DoVi to HDR10+ option selected for files: ${videoFiles.joinToString { it.name }}"
-                            )
-
-                            if (!hasEnoughSpace(RequiredSpaceEstimator.hdrConversion(videoFiles), videoFiles)) {
-                                userNotifier.noFreeSpace()
-                                continue
-                            }
-
-                            videoFiles.forEach { file ->
-                                logger.info("Analyzing file for DoVi to HDR10+: ${file.name}")
-                                val hdrType = dependencies.hdrDetector.detectHdrType(file)
-
-                                if (hdrType != video.reencode.hdr.HdrType.DOLBY_VISION) {
-                                    logger.warn(
-                                        "File ${file.name} is not Dolby Vision. Found: ${hdrType}. Skipping."
-                                    )
-                                    userNotifier.showError(
-                                        "O arquivo ${file.name} não contém metadados Dolby Vision. Ignorando."
-                                    )
-                                } else {
-                                    try {
-                                        dependencies.doviToHdr10Plus.convert(
-                                            file,
-                                            userNotifier,
-                                            messages
-                                        )
-                                    } catch (e: OperationCancelledException) {
-                                        throw e
-                                    } catch (e: Exception) {
-                                        logger.error(
-                                            "Error converting DoVi to HDR10+ for ${file.name}",
-                                            e
-                                        )
-                                        userNotifier.showError(
-                                            "${messages.getString("erro_converter_dovi")}\n${e.message}"
-                                        )
-                                    }
-                                }
-                            }
-                        } catch (e: OperationCancelledException) {
-                            throw e
-                        } catch (e: Exception) {
-                            logger.error("Error in DoVi to HDR10+ processing.", e)
-                            userNotifier.showError(
-                                "${messages.getString("erro_converter_dovi")}\n${e.message}"
-                            )
-                        }
+                        val videoFiles = fileSelector.selectVideoFiles(many = true, ignoreSize = true)
+                        dependencies.doviConversionRunner.runConversion(
+                            videoFiles,
+                            dependencies.doviToHdr10Plus,
+                            "DoVi to HDR10+",
+                            userNotifier,
+                            messages
+                        )
                     }
 
                     MenuOption.DOVI_TO_HDR10PLUS_DYNAMIC -> {
-                        try {
-                            dependencies.doviToHdr10PlusDynamic.verifyDependencies(userNotifier)
-
-                            val videoFiles: List<File> =
-                                fileSelector.selectVideoFiles(many = true, ignoreSize = true)
-                            logger.info(
-                                "DoVi to HDR10+ Dynamic option selected for files: ${videoFiles.joinToString { it.name }}"
-                            )
-
-                            if (!hasEnoughSpace(RequiredSpaceEstimator.hdrConversion(videoFiles), videoFiles)) {
-                                userNotifier.noFreeSpace()
-                                continue
-                            }
-
-                            videoFiles.forEach { file ->
-                                logger.info("Analyzing file for DoVi to HDR10+ Dynamic: ${file.name}")
-                                val hdrType = dependencies.hdrDetector.detectHdrType(file)
-
-                                if (hdrType != video.reencode.hdr.HdrType.DOLBY_VISION) {
-                                    logger.warn(
-                                        "File ${file.name} is not Dolby Vision. Found: ${hdrType}. Skipping."
-                                    )
-                                    userNotifier.showError(
-                                        "O arquivo ${file.name} não contém metadados Dolby Vision. Ignorando."
-                                    )
-                                } else {
-                                    try {
-                                        dependencies.doviToHdr10PlusDynamic.convert(
-                                            file,
-                                            userNotifier,
-                                            messages
-                                        )
-                                    } catch (e: OperationCancelledException) {
-                                        throw e
-                                    } catch (e: Exception) {
-                                        logger.error(
-                                            "Error converting DoVi to HDR10+ Dynamic for ${file.name}",
-                                            e
-                                        )
-                                        userNotifier.showError(
-                                            "${messages.getString("erro_converter_dovi")}\n${e.message}"
-                                        )
-                                    }
-                                }
-                            }
-                        } catch (e: OperationCancelledException) {
-                            throw e
-                        } catch (e: Exception) {
-                            logger.error("Error in DoVi to HDR10+ Dynamic processing.", e)
-                            userNotifier.showError(
-                                "${messages.getString("erro_converter_dovi")}\n${e.message}"
-                            )
-                        }
+                        val videoFiles = fileSelector.selectVideoFiles(many = true, ignoreSize = true)
+                        dependencies.doviConversionRunner.runConversion(
+                            videoFiles,
+                            dependencies.doviToHdr10PlusDynamic,
+                            "DoVi to HDR10+ Dynamic",
+                            userNotifier,
+                            messages
+                        )
                     }
 
                     else -> {
@@ -487,6 +396,3 @@ fun main() {
     }
 }
 
-private fun hasEnoughSpace(requiredSpaceBytes: Long, files: Collection<File>): Boolean {
-    return requiredSpaceBytes <= OutputPathResolver.minimumUsableSpace(files)
-}

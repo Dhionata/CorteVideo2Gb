@@ -66,7 +66,7 @@ class FfmpegDoviToHdr10Plus(
                 "-c", "copy", finalOutputFile.absolutePath
             )
 
-            runPipeline(listOf(baseExtractCmd, doviToolConvertCmd, ffmpegRemuxCmd), logger)
+            runPipeline(listOf(baseExtractCmd, doviToolConvertCmd, ffmpegRemuxCmd))
 
             logger.info("Successfully converted Dolby Vision to HDR10 using pipes: ${finalOutputFile.name}")
             userNotifier.showInfo(messages.getString("dovi_convertido_sucesso"))

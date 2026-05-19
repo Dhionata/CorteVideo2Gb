@@ -1,5 +1,6 @@
 package cut
 
+import cut.FfmpegCutter.Companion.MAX_FILE_SIZE_BYTES
 import data.command.CommandRunner
 import data.fileUtilities.FileUtilities
 import data.timeCalculator.TimeCalculator
@@ -139,8 +140,10 @@ class FfmpegCutter(
             logger.info(
                 "Segmentation attempt #$attempt with segment time: $currentSegmentTime seconds."
             )
+            val escapedOutputDirPath = outputDir.path.replace("%", "%%")
+            val escapedBaseName = mp4File.nameWithoutExtension.replace("%", "%%")
             val outputFilePattern =
-                "${outputDir.path}/${mp4File.nameWithoutExtension} part %0d.mp4"
+                "$escapedOutputDirPath/$escapedBaseName part %0d.mp4"
             logger.info("Using output file pattern: $outputFilePattern")
 
             val ffmpegCommand =

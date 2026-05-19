@@ -103,7 +103,7 @@ class FfmpegDoviToHdr10PlusDynamic(
                 doviToolPath, "extract-rpu", "-", "-o", extractedRpuFile.absolutePath
             )
 
-            runPipeline(listOf(baseExtractCmd, doviExtractCmd), logger)
+            runPipeline(listOf(baseExtractCmd, doviExtractCmd))
 
             // ── Step 3: Export RPU to JSON ───────────────────────────────
             val exportCommand =
@@ -151,7 +151,7 @@ class FfmpegDoviToHdr10PlusDynamic(
                 finalOutputFile.absolutePath
             )
 
-            runPipeline(listOf(baseExtractCmd, pipeRemoveCmd, pipeInjectCmd, pipeRemuxCmd), logger)
+            runPipeline(listOf(baseExtractCmd, pipeRemoveCmd, pipeInjectCmd, pipeRemuxCmd))
 
             userNotifier.showInfo(
                 messages.getString("dovi_convertido_dinamico_sucesso")

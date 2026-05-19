@@ -32,6 +32,7 @@ import video.quality.QualityCalculatorDefault
 import video.reencode.FfmpegFileRecoder
 import video.reencode.FileRecoder
 import video.reencode.hdr.DefaultHdrDetector
+import video.reencode.hdr.DolbyVisionConversionRunner
 import video.reencode.hdr.DoviToHdr10Plus
 import video.reencode.hdr.DoviToHdr10PlusDynamic
 import video.reencode.hdr.FfmpegDoviToHdr10Plus
@@ -172,5 +173,9 @@ class ApplicationDependencies(
             toolDownloader,
             mediaAnalyser
         )
+    }
+    val doviConversionRunner: DolbyVisionConversionRunner by lazy {
+        logger.info("Initializing DolbyVisionConversionRunner.")
+        DolbyVisionConversionRunner(hdrDetector, fileUtilities)
     }
 }

@@ -1,0 +1,85 @@
+package video.reencode.hdr
+
+import data.fileUtilities.FileUtilities
+import data.fileUtilities.RequiredSpaceEstimator
+import ui.OperationCancelledException
+import ui.userNotifier.UserNotifier
+import java.io.File
+import java.util.ResourceBundle
+import org.slf4j.LoggerFactory
+
+/**
+ * Runner responsible for executing Dolby Vision to HDR10+ conversion pipelines.
+ * Decouples the UI flow and disk space validation from Main.kt.
+ */
+class DolbyVisionConversionRunner(
+    private val hdrDetector: HdrDetector,
+    private val fileUtilities: FileUtilities
+) {
+    private val logger = LoggerFactory.getLogger(DolbyVisionConversionRunner::class.java)
+
+    /**
+     * Executes the Dolby Vision to HDR10+ conversion on the provided files.
+     *
+     * @param videoFiles The list of files to process.
+     * @param converter The concrete converter instance (e.g., standard or dynamic).
+     * @param displayName The name of the process for logging and display purposes.
+     * @param userNotifier The service to notify the user.
+     * @param messages The resource bundle containing localized strings.
+     */
+    fun runConversion(
+        videoFiles: List<File>,
+        converter: DolbyVisionConverter,
+        displayName: String,
+        userNotifier: UserNotifier,
+        messages: ResourceBundle
+    ) {
+        try {
+            converter.verifyDependencies(userNotifier)
+
+            if (!fileUtilities.hasEnoughSpace(RequiredSpaceEstimator.hdrConversion(videoFiles), videoFiles)) {
+                userNotifier.noFreeSpace()
+                return
+            }
+
+            videoFiles.forEach { file ->
+                logger.info("Analyzing file for $displayName: ${file.name}")
+                val hdrType = hdrDetector.detectHdrType(file)
+
+                if (hdrType != HdrType.DOLBY_VISION) {
+                    logger.warn(
+                        "File ${file.name} is not Dolby Vision. Found: ${hdrType}. Skipping."
+                    )
+                    userNotifier.showError(
+                        "O arquivo ${file.name} não contém metadados Dolby Vision. Ignorando."
+                    )
+                } else {
+                    try {
+                        converter.convert(
+                            file,
+                            userNotifier,
+                            messages
+                        )
+                    } catch (e: OperationCancelledException) {
+                        throw e
+                    } catch (e: Exception) {
+                        logger.error(
+                            "Error converting $displayName for ${file.name}",
+                            e
+                        )
+                        userNotifier.showError(
+                            "${messages.getString("erro_converter_dovi")}\n${e.message}"
+                        )
+                    }
+                }
+            }
+        } catch (e: OperationCancelledException) {
+            throw e
+        } catch (e: Exception) {
+            logger.error("Error in $displayName processing.", e)
+            userNotifier.showError(
+                "${messages.getString("erro_converter_dovi")}\n${e.message}"
+            )
+        }
+    }
+}

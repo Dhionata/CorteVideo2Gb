@@ -8,13 +8,13 @@ import ui.userNotifier.UserNotifier
  * Defines a contract for components responsible for converting a Dolby Vision video
  * into a standard HDR10+ format by stripping proprietary DoVi metadata.
  */
-interface DoviToHdr10Plus {
+interface DoviToHdr10Plus : DolbyVisionConverter {
     /**
      * Verifies and downloads any necessary external tools (like `dovi_tool`) required for the conversion.
      *
      * @param userNotifier The service to report errors or progress during tool verification.
      */
-    fun verifyDependencies(userNotifier: UserNotifier)
+    override fun verifyDependencies(userNotifier: UserNotifier)
 
     /**
      * Executes the conversion from Dolby Vision to HDR10+.
@@ -23,5 +23,5 @@ interface DoviToHdr10Plus {
      * @param userNotifier Service to update the user on the progress.
      * @param messages Resource bundle for localized user messages.
      */
-    fun convert(videoFile: File, userNotifier: UserNotifier, messages: ResourceBundle)
+    override fun convert(videoFile: File, userNotifier: UserNotifier, messages: ResourceBundle)
 }

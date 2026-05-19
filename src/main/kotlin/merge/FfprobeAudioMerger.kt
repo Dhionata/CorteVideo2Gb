@@ -176,23 +176,23 @@ class FfprobeAudioMerger(
         command.addAll(listOf("-c:v", "copy"))
         logger.info("Mapping video: -map ${videoInputIndex}:v:0? -c:v copy")
 
-        processedStreamsInfo.forEachIndexed { outputAudioIndex, info ->
-            val ffmpegInputIndex = fileToIndexMap[info.inputFile.path]
+        processedStreamsInfo.forEachIndexed { outputAudioIndex, (inputFile, streamIndexInFile) ->
+            val ffmpegInputIndex = fileToIndexMap[inputFile.path]
 
             if (ffmpegInputIndex == null) {
-                logger.error("FATAL: Could not find input index for ${info.inputFile.path}. Aborting command build.")
-                throw IllegalStateException("Input index not found for ${info.inputFile.path}")
+                logger.error("FATAL: Could not find input index for ${inputFile.path}. Aborting command build.")
+                throw IllegalStateException("Input index not found for ${inputFile.path}")
             }
 
-            val mapSpecifier = "$ffmpegInputIndex:${info.streamIndexInFile}"
+            val mapSpecifier = "$ffmpegInputIndex:${streamIndexInFile}"
             command.addAll(listOf("-map", mapSpecifier))
             command.addAll(listOf("-c:a:$outputAudioIndex", "copy"))
-            logger.info("Mapping audio track $outputAudioIndex: -map $mapSpecifier from ${info.inputFile.name}")
+            logger.info("Mapping audio track $outputAudioIndex: -map $mapSpecifier from ${inputFile.name}")
         }
 
         command.addAll(listOf("-map_metadata", "$videoInputIndex"))
 
-        fileToIndexMap.entries.filter { it.value != videoInputIndex }.sortedBy { it.value }.forEach { (_, index) ->
+        fileToIndexMap.entries.filter { (_, value) -> value != videoInputIndex }.sortedBy { (_, value) -> value }.forEach { (_, index) ->
             command.addAll(listOf("-map_metadata", "$index"))
         }
 
