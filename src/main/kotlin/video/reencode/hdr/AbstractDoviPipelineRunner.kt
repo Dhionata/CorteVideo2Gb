@@ -20,13 +20,10 @@ abstract class AbstractDoviPipelineRunner {
         }
 
         val processes = ProcessBuilder.startPipeline(builders)
-        val exitCode = processes.last().waitFor()
-        for (process in processes) {
-            process.waitFor()
-        }
+        val exitCodes = processes.map { it.waitFor() }
 
-        if (exitCode != 0) {
-            throw RuntimeException("Pipeline execution failed with exit code $exitCode")
+        if (exitCodes.any { it != 0 }) {
+            throw RuntimeException("Pipeline execution failed. Exit codes: $exitCodes")
         }
     }
 

@@ -196,7 +196,7 @@ class FfmpegCutter(
         outputDir: File,
         sizeLimit: Long = MAX_FILE_SIZE_BYTES,
     ): Boolean {
-        val segmentFiles = outputDir.listFiles()?.filter { it.isFile } ?: emptyList()
+        val segmentFiles = outputDir.listFiles { it.isFile }.orEmpty()
         if (segmentFiles.isEmpty()) {
             logger.warn(
                 "No segment files found in output directory after segmentation command."

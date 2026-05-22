@@ -1,11 +1,16 @@
 package video.reencode.hdr
 
-import com.google.gson.Gson
 import com.google.gson.GsonBuilder
 import com.google.gson.JsonArray
 import com.google.gson.JsonObject
 import com.google.gson.JsonParser
+import com.google.gson.stream.JsonReader
+import com.google.gson.stream.JsonWriter
+import java.io.BufferedReader
+import java.io.BufferedWriter
 import java.io.File
+import java.io.FileReader
+import java.io.FileWriter
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.pow
@@ -47,57 +52,71 @@ class DoviRpuToHdr10PlusConverter {
      * @return Number of frames processed
      */
     fun convert(rpuJsonFile: File, hdr10PlusOutputFile: File): Int {
-        logger.info("Reading DoVi RPU JSON from: ${rpuJsonFile.absolutePath}")
-        val rpuJsonContent = rpuJsonFile.readText()
-        val rpuArray = JsonParser.parseString(rpuJsonContent).asJsonArray
+        logger.info("Reading DoVi RPU JSON (Streaming) from: ${rpuJsonFile.absolutePath}")
 
-        logger.info("Found ${rpuArray.size()} RPU frames to convert.")
+        var frameIndex = 0
+        var convertedCount = 0
+        val gson = GsonBuilder().setPrettyPrinting().create()
 
-        val sceneInfoArray = JsonArray()
+        JsonReader(BufferedReader(FileReader(rpuJsonFile))).use { reader ->
+            JsonWriter(BufferedWriter(FileWriter(hdr10PlusOutputFile))).use { writer ->
+                writer.setIndent("  ")
 
-        for (i in 0 until rpuArray.size()) {
-            val rpuFrame = rpuArray[i].asJsonObject
-            val hdr10PlusFrame = convertFrame(rpuFrame, i)
-            if (hdr10PlusFrame != null) {
-                sceneInfoArray.add(hdr10PlusFrame)
+                writer.beginObject() // Root object
+
+                // 1. JSONInfo
+                writer.name("JSONInfo")
+                writer.beginObject()
+                writer.name("HDR10plusProfile").value("B")
+                writer.name("Version").value("1.0")
+                writer.endObject()
+
+                // 2. SceneInfo array
+                writer.name("SceneInfo")
+                writer.beginArray()
+
+                reader.beginArray()
+                while (reader.hasNext()) {
+                    val rpuFrame = JsonParser.parseReader(reader).asJsonObject
+                    val hdr10PlusFrame = convertFrame(rpuFrame, frameIndex)
+                    if (hdr10PlusFrame != null) {
+                        gson.toJson(hdr10PlusFrame, writer)
+                        convertedCount++
+                    }
+                    frameIndex++
+                }
+                reader.endArray()
+
+                writer.endArray() // End SceneInfo
+
+                // 3. SceneInfoSummary
+                writer.name("SceneInfoSummary")
+                writer.beginObject()
+                writer.name("SceneFirstFrameIndex")
+                writer.beginArray()
+                writer.value(0)
+                writer.endArray()
+                writer.name("SceneFrameNumbers")
+                writer.beginArray()
+                writer.value(convertedCount)
+                writer.endArray()
+                writer.endObject()
+
+                // 4. ToolInfo
+                writer.name("ToolInfo")
+                writer.beginObject()
+                writer.name("Tool").value("CorteVideo2Gb-DoviConverter")
+                writer.name("Version").value("1.0.0")
+                writer.endObject()
+
+                writer.endObject() // End root object
             }
         }
 
-        // Build the HDR10+ JSON output matching hdr10plus_tool format
-        val hdr10PlusRoot = JsonObject()
-
-        // JSONInfo header
-        val jsonInfo = JsonObject()
-        jsonInfo.addProperty("HDR10plusProfile", "B")
-        jsonInfo.addProperty("Version", "1.0")
-        hdr10PlusRoot.add("JSONInfo", jsonInfo)
-
-        // Scene info array
-        hdr10PlusRoot.add("SceneInfo", sceneInfoArray)
-
-        // Scene info summary
-        val sceneInfoSummary = JsonObject()
-        val sceneFirstFrameIndex = JsonArray()
-        sceneFirstFrameIndex.add(0)
-        sceneInfoSummary.add("SceneFirstFrameIndex", sceneFirstFrameIndex)
-        val sceneFrameNumbers = JsonArray()
-        sceneFrameNumbers.add(sceneInfoArray.size())
-        sceneInfoSummary.add("SceneFrameNumbers", sceneFrameNumbers)
-        hdr10PlusRoot.add("SceneInfoSummary", sceneInfoSummary)
-
-        // Tool info
-        val toolInfo = JsonObject()
-        toolInfo.addProperty("Tool", "CorteVideo2Gb-DoviConverter")
-        toolInfo.addProperty("Version", "1.0.0")
-        hdr10PlusRoot.add("ToolInfo", toolInfo)
-
-        val gson: Gson = GsonBuilder().setPrettyPrinting().create()
-        hdr10PlusOutputFile.writeText(gson.toJson(hdr10PlusRoot))
-
         logger.info(
-            "Successfully converted ${sceneInfoArray.size()} frames to HDR10+ JSON: ${hdr10PlusOutputFile.absolutePath}"
+            "Successfully converted $convertedCount frames to HDR10+ JSON: ${hdr10PlusOutputFile.absolutePath}"
         )
-        return sceneInfoArray.size()
+        return convertedCount
     }
 
     /**

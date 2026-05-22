@@ -1,5 +1,6 @@
 package analysis
 
+import org.slf4j.LoggerFactory
 import ui.MenuOption
 import java.io.File
 
@@ -8,10 +9,13 @@ import java.io.File
  * Este arquivo documenta a lógica extraída de cada implementação para identificar gargalos.
  */
 class MenuOptionAnalysis {
+    companion object {
+        private val logger = LoggerFactory.getLogger(MenuOptionAnalysis::class.java)
+    }
 
     fun analyzeFlows() {
         MenuOption.entries.forEach { option ->
-            println("Analysing flow for: ${option.name}")
+            logger.info("Analysing flow for: ${option.name}")
             when (option) {
                 MenuOption.CUT -> analyzeCutFlow()
                 MenuOption.MERGE -> analyzeMergeFlow()
