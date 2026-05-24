@@ -1,12 +1,14 @@
-package ui.commands
+package mp4.converter
 
 import ApplicationDependencies
 import data.fileUtilities.FileUtilities
 import data.fileUtilities.RequiredSpaceEstimator
+import java.util.*
+import org.slf4j.LoggerFactory
+import ui.commands.MenuCommand
+import ui.commands.SafeRunner
 import ui.fileSelector.VideoFileSelector
 import ui.userNotifier.UserNotifier
-import java.util.ResourceBundle
-import org.slf4j.LoggerFactory
 
 class ConvertToMp4Command : MenuCommand {
     private val logger = LoggerFactory.getLogger(ConvertToMp4Command::class.java)
@@ -16,9 +18,9 @@ class ConvertToMp4Command : MenuCommand {
         fileSelector: VideoFileSelector,
         fileUtilities: FileUtilities,
         userNotifier: UserNotifier,
-        messages: ResourceBundle
+        messages: ResourceBundle,
     ) {
-        runSafe(logger, userNotifier, messages.getString("erro_converter")) {
+        SafeRunner.runSafe(logger, userNotifier, messages.getString("erro_converter")) {
             val videoFiles = fileSelector.selectVideoFiles(many = true, ignoreSize = true)
             logger.info("Convert to MP4 option selected for files: ${videoFiles.joinToString { it.name }}")
 

@@ -1,4 +1,4 @@
-package video.reencode.hdr
+package video.reencode.hdr.tenplus
 
 import com.google.gson.GsonBuilder
 import com.google.gson.JsonArray

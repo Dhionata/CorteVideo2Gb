@@ -1,10 +1,11 @@
-package ui.commands
+package video.reencode.hdr.tenplus
 
 import ApplicationDependencies
 import data.fileUtilities.FileUtilities
+import java.util.*
+import ui.commands.MenuCommand
 import ui.fileSelector.VideoFileSelector
 import ui.userNotifier.UserNotifier
-import java.util.ResourceBundle
 
 class DoviToHdr10PlusCommand : MenuCommand {
     override fun execute(
@@ -12,7 +13,7 @@ class DoviToHdr10PlusCommand : MenuCommand {
         fileSelector: VideoFileSelector,
         fileUtilities: FileUtilities,
         userNotifier: UserNotifier,
-        messages: ResourceBundle
+        messages: ResourceBundle,
     ) {
         val videoFiles = fileSelector.selectVideoFiles(many = true, ignoreSize = true)
         dependencies.doviConversionRunner.runConversion(

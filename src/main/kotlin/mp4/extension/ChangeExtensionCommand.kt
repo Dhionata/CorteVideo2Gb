@@ -1,11 +1,13 @@
-package ui.commands
+package mp4.extension
 
 import ApplicationDependencies
 import data.fileUtilities.FileUtilities
+import java.util.*
+import org.slf4j.LoggerFactory
+import ui.commands.MenuCommand
+import ui.commands.SafeRunner
 import ui.fileSelector.VideoFileSelector
 import ui.userNotifier.UserNotifier
-import java.util.ResourceBundle
-import org.slf4j.LoggerFactory
 
 class ChangeExtensionCommand : MenuCommand {
     private val logger = LoggerFactory.getLogger(ChangeExtensionCommand::class.java)
@@ -15,9 +17,9 @@ class ChangeExtensionCommand : MenuCommand {
         fileSelector: VideoFileSelector,
         fileUtilities: FileUtilities,
         userNotifier: UserNotifier,
-        messages: ResourceBundle
+        messages: ResourceBundle,
     ) {
-        runSafe(logger, userNotifier, messages.getString("erro_extension")) {
+        SafeRunner.runSafe(logger, userNotifier, messages.getString("erro_extension")) {
             fileSelector.selectVideoFiles(true).forEach { file ->
                 logger.info("Change extension option selected for file: ${file.name}")
                 if (!dependencies.changeExtension.changeExtension(file)) {

@@ -1,12 +1,14 @@
-package ui.commands
+package audio.adjust
 
 import ApplicationDependencies
 import data.fileUtilities.FileUtilities
 import data.fileUtilities.RequiredSpaceEstimator
+import java.util.*
+import org.slf4j.LoggerFactory
+import ui.commands.MenuCommand
+import ui.commands.SafeRunner
 import ui.fileSelector.VideoFileSelector
 import ui.userNotifier.UserNotifier
-import java.util.ResourceBundle
-import org.slf4j.LoggerFactory
 
 class AudioAdjustmentCommand : MenuCommand {
     private val logger = LoggerFactory.getLogger(AudioAdjustmentCommand::class.java)
@@ -16,14 +18,14 @@ class AudioAdjustmentCommand : MenuCommand {
         fileSelector: VideoFileSelector,
         fileUtilities: FileUtilities,
         userNotifier: UserNotifier,
-        messages: ResourceBundle
+        messages: ResourceBundle,
     ) {
         val selectedFiles = fileSelector.selectVideoFiles(ignoreSize = true)
         logger.info("Audio adjustment option selected for files: ${selectedFiles.joinToString { it.name }}")
         val requiredSpace = RequiredSpaceEstimator.audioAdjustment(selectedFiles)
 
         if (fileUtilities.hasEnoughSpace(requiredSpace, selectedFiles)) {
-            runSafe(logger, userNotifier, messages.getString("erro_ajustar_audio")) {
+            SafeRunner.runSafe(logger, userNotifier, messages.getString("erro_ajustar_audio")) {
                 selectedFiles.forEach { file ->
                     logger.info("Analyzing file for audio adjustment: ${file.name}")
                     val analysisResult = dependencies.mediaAnalyser.analyse(file)

@@ -14,27 +14,3 @@ data class ToolReleaseManifest(
     val sha256: String,
     val executableName: String,
 )
-
-/**
- * Enumeration of reasons why a tool download or verification might fail.
- */
-enum class ToolDownloadFailureReason {
-    NETWORK,
-    INTEGRITY,
-    PERMISSION,
-    INVALID_SOURCE,
-    MISSING_EXECUTABLE,
-}
-
-/**
- * Exception thrown when downloading or verifying a tool fails.
- *
- * @property reason The specific reason for the failure.
- * @param message The detailed error message.
- * @param cause The underlying exception, if any.
- */
-class ToolDownloadException(
-    val reason: ToolDownloadFailureReason,
-    message: String,
-    cause: Throwable? = null,
-) : RuntimeException(message, cause)

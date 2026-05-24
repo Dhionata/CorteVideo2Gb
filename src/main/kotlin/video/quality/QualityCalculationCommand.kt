@@ -1,12 +1,14 @@
-package ui.commands
+package video.quality
 
 import ApplicationDependencies
 import data.fileUtilities.FileUtilities
+import java.io.File
+import java.util.*
+import org.slf4j.LoggerFactory
+import ui.commands.MenuCommand
+import ui.commands.SafeRunner
 import ui.fileSelector.VideoFileSelector
 import ui.userNotifier.UserNotifier
-import java.io.File
-import java.util.ResourceBundle
-import org.slf4j.LoggerFactory
 
 class QualityCalculationCommand : MenuCommand {
     private val logger = LoggerFactory.getLogger(QualityCalculationCommand::class.java)
@@ -16,9 +18,9 @@ class QualityCalculationCommand : MenuCommand {
         fileSelector: VideoFileSelector,
         fileUtilities: FileUtilities,
         userNotifier: UserNotifier,
-        messages: ResourceBundle
+        messages: ResourceBundle,
     ) {
-        runSafe(logger, userNotifier, messages.getString("erro_quality_calculator")) {
+        SafeRunner.runSafe(logger, userNotifier, messages.getString("erro_quality_calculator")) {
             var originalVideo: File
             var distortedVideo: File
             do {

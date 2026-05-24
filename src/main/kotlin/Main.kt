@@ -1,9 +1,10 @@
+import audio.adjust.AudioAdjustmentCommand
+import cut.CutCommand
 import data.Message
 import data.command.CommandRunner
 import data.command.CommandRunnerDefault
 import data.fileUtilities.FileUtilities
 import data.fileUtilities.FileUtilitiesDefault
-import data.fileUtilities.RequiredSpaceEstimator
 import data.timeCalculator.DefaultTimeCalculator
 import data.timeCalculator.TimeCalculator
 import dependencies.installer.ProgramInstaller
@@ -12,19 +13,27 @@ import dependencies.manager.DefaultDependencyManager
 import dependencies.manager.DependencyManager
 import dependencies.programChecker.DefaultProgramChecker
 import dependencies.programChecker.ProgramChecker
-import java.io.File
 import java.util.*
+import join.JoinCommand
+import merge.MergeCommand
+import mp4.converter.ConvertToMp4Command
+import mp4.extension.ChangeExtensionCommand
 import org.slf4j.LoggerFactory
 import ui.MenuOption
 import ui.OperationCancelledException
 import ui.ThemeConfig
+import ui.commands.MenuCommand
 import ui.fileSelector.JFileChooserVideoFileSelector
 import ui.fileSelector.VideoFileSelector
 import ui.progress.Progress
 import ui.progress.ProgressDefault
 import ui.userNotifier.JOptionPaneUserNotifier
 import ui.userNotifier.UserNotifier
-import ui.commands.*
+import video.quality.QualityCalculationCommand
+import video.reencode.RecodeCommand
+import video.reencode.hdr.tenplus.DoviToHdr10PlusCommand
+import video.reencode.hdr.tenplus.dynamic.DoviToHdr10PlusDynamicCommand
+import video.subtitle.SubtitleCommand
 
 /**
  * The main entry point for the CorteVideo2Gb application.
@@ -115,4 +124,3 @@ fun main() {
         userNotifier.showError("${messages.getString("desfecho")}\n${e.message}")
     }
 }
-

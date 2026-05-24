@@ -31,13 +31,13 @@ import video.quality.QualityCalculator
 import video.quality.QualityCalculatorDefault
 import video.reencode.FfmpegFileRecoder
 import video.reencode.FileRecoder
-import video.reencode.hdr.DefaultHdrDetector
-import video.reencode.hdr.DolbyVisionConversionRunner
-import video.reencode.hdr.DoviToHdr10Plus
-import video.reencode.hdr.DoviToHdr10PlusDynamic
-import video.reencode.hdr.FfmpegDoviToHdr10Plus
-import video.reencode.hdr.FfmpegDoviToHdr10PlusDynamic
-import video.reencode.hdr.HdrDetector
+import video.reencode.hdr.converter.DolbyVisionConversionRunner
+import video.reencode.hdr.detector.DefaultHdrDetector
+import video.reencode.hdr.detector.HdrDetector
+import video.reencode.hdr.tenplus.DoviToHdr10Plus
+import video.reencode.hdr.tenplus.FfmpegDoviToHdr10Plus
+import video.reencode.hdr.tenplus.dynamic.DoviToHdr10PlusDynamic
+import video.reencode.hdr.tenplus.dynamic.FfmpegDoviToHdr10PlusDynamic
 import video.subtitle.FfmpegVideoSubtitle
 import video.subtitle.VideoSubtitle
 

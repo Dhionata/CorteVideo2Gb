@@ -1,6 +1,7 @@
-package video.reencode.hdr
+package video.reencode.hdr.detector
 
 import java.io.File
+import video.reencode.hdr.HdrType
 
 /**
  * Defines a contract for components responsible for analyzing a video file
@@ -11,7 +12,7 @@ interface HdrDetector {
      * Analyzes the given file and determines its specific HDR format.
      *
      * @param file The video [File] to be analyzed.
-     * @return The determined [HdrType] (e.g., SDR, HDR10, DOLBY_VISION).
+     * @return The determined [video.reencode.hdr.HdrType] (e.g., SDR, HDR10, DOLBY_VISION).
      */
     fun detectHdrType(file: File): HdrType
 }

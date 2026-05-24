@@ -1,8 +1,9 @@
-package video.reencode.hdr
+package video.reencode.hdr.detector
 
 import data.streams.Streams
 import java.io.File
 import org.slf4j.LoggerFactory
+import video.reencode.hdr.HdrType
 
 /**
  * Default implementation of the [HdrDetector] interface.
@@ -28,7 +29,7 @@ class DefaultHdrDetector(private val streamsImplementations: Set<Streams>) : Hdr
      * Merges properties from different stream parsers and applies heuristics to classify the video.
      *
      * @param file The video file to analyze.
-     * @return The specific [HdrType] detected, falling back to [HdrType.SDR] if no HDR indicators are found.
+     * @return The specific [video.reencode.hdr.HdrType] detected, falling back to [video.reencode.hdr.HdrType.SDR] if no HDR indicators are found.
      * @throws IllegalStateException If video stream information cannot be extracted.
      */
     override fun detectHdrType(file: File): HdrType {

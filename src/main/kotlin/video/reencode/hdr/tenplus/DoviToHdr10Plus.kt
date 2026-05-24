@@ -1,8 +1,9 @@
-package video.reencode.hdr
+package video.reencode.hdr.tenplus
 
 import java.io.File
 import java.util.*
 import ui.userNotifier.UserNotifier
+import video.reencode.hdr.converter.DolbyVisionConverter
 
 /**
  * Defines a contract for components responsible for converting a Dolby Vision video

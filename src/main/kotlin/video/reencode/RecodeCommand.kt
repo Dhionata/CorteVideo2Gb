@@ -1,12 +1,14 @@
-package ui.commands
+package video.reencode
 
 import ApplicationDependencies
 import data.fileUtilities.FileUtilities
 import data.fileUtilities.RequiredSpaceEstimator
+import java.util.*
+import org.slf4j.LoggerFactory
+import ui.commands.MenuCommand
+import ui.commands.SafeRunner
 import ui.fileSelector.VideoFileSelector
 import ui.userNotifier.UserNotifier
-import java.util.ResourceBundle
-import org.slf4j.LoggerFactory
 
 class RecodeCommand : MenuCommand {
     private val logger = LoggerFactory.getLogger(RecodeCommand::class.java)
@@ -16,13 +18,13 @@ class RecodeCommand : MenuCommand {
         fileSelector: VideoFileSelector,
         fileUtilities: FileUtilities,
         userNotifier: UserNotifier,
-        messages: ResourceBundle
+        messages: ResourceBundle,
     ) {
         val selectedFiles = fileSelector.selectVideoFiles(ignoreSize = true)
         logger.info("Recode option selected for files: ${selectedFiles.joinToString { it.name }}")
 
         if (fileUtilities.hasEnoughSpace(RequiredSpaceEstimator.recode(selectedFiles), selectedFiles)) {
-            runSafe(logger, userNotifier, messages.getString("erro_reencodar")) {
+            SafeRunner.runSafe(logger, userNotifier, messages.getString("erro_reencodar")) {
                 val expectedSize = userNotifier.expectedSize()
                 selectedFiles.forEach { selectedFile ->
                     logger.info("Analyzing file for recode: ${selectedFile.name}")

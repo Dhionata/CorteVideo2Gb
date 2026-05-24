@@ -68,7 +68,7 @@ abstract class StreamsDefault(private val commandRunner: CommandRunner) : Stream
         file: File,
         streamTypeName: String,
         isOfType: (Map<String, String>) -> Boolean,
-        crossinline mapToStream: (Map<String, String>) -> T
+        crossinline mapToStream: (Map<String, String>) -> T,
     ): List<T> {
         logger.info("Getting all $streamTypeName streams for ${file.name}.")
         val streamsInfo = getStreamsInfo(file)

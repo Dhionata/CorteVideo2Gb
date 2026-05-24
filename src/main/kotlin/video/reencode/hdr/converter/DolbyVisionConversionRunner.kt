@@ -1,12 +1,14 @@
-package video.reencode.hdr
+package video.reencode.hdr.converter
 
 import data.fileUtilities.FileUtilities
 import data.fileUtilities.RequiredSpaceEstimator
+import java.io.File
+import java.util.*
+import org.slf4j.LoggerFactory
 import ui.OperationCancelledException
 import ui.userNotifier.UserNotifier
-import java.io.File
-import java.util.ResourceBundle
-import org.slf4j.LoggerFactory
+import video.reencode.hdr.HdrType
+import video.reencode.hdr.detector.HdrDetector
 
 /**
  * Runner responsible for executing Dolby Vision to HDR10+ conversion pipelines.
@@ -14,7 +16,7 @@ import org.slf4j.LoggerFactory
  */
 class DolbyVisionConversionRunner(
     private val hdrDetector: HdrDetector,
-    private val fileUtilities: FileUtilities
+    private val fileUtilities: FileUtilities,
 ) {
     private val logger = LoggerFactory.getLogger(DolbyVisionConversionRunner::class.java)
 
@@ -32,7 +34,7 @@ class DolbyVisionConversionRunner(
         converter: DolbyVisionConverter,
         displayName: String,
         userNotifier: UserNotifier,
-        messages: ResourceBundle
+        messages: ResourceBundle,
     ) {
         try {
             converter.verifyDependencies(userNotifier)

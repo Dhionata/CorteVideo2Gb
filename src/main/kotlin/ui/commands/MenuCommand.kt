@@ -2,9 +2,9 @@ package ui.commands
 
 import ApplicationDependencies
 import data.fileUtilities.FileUtilities
+import java.util.*
 import ui.fileSelector.VideoFileSelector
 import ui.userNotifier.UserNotifier
-import java.util.ResourceBundle
 
 /**
  * Interface que define um comando do menu da aplicação.
@@ -16,6 +16,6 @@ interface MenuCommand {
         fileSelector: VideoFileSelector,
         fileUtilities: FileUtilities,
         userNotifier: UserNotifier,
-        messages: ResourceBundle
+        messages: ResourceBundle,
     )
 }

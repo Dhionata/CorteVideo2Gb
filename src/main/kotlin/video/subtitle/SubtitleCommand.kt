@@ -1,12 +1,14 @@
-package ui.commands
+package video.subtitle
 
 import ApplicationDependencies
 import data.fileUtilities.FileUtilities
 import data.fileUtilities.RequiredSpaceEstimator
+import java.util.*
+import org.slf4j.LoggerFactory
+import ui.commands.MenuCommand
+import ui.commands.SafeRunner
 import ui.fileSelector.VideoFileSelector
 import ui.userNotifier.UserNotifier
-import java.util.ResourceBundle
-import org.slf4j.LoggerFactory
 
 class SubtitleCommand : MenuCommand {
     private val logger = LoggerFactory.getLogger(SubtitleCommand::class.java)
@@ -16,7 +18,7 @@ class SubtitleCommand : MenuCommand {
         fileSelector: VideoFileSelector,
         fileUtilities: FileUtilities,
         userNotifier: UserNotifier,
-        messages: ResourceBundle
+        messages: ResourceBundle,
     ) {
         val selectedFiles = fileSelector.selectVideoFiles(many = true, ignoreSize = true)
         val file2 = if (selectedFiles.size < 2) {
@@ -40,7 +42,7 @@ class SubtitleCommand : MenuCommand {
 
         val requiredSpace = RequiredSpaceEstimator.subtitle(videoFile, subtitleFile)
         if (fileUtilities.hasEnoughSpace(requiredSpace, listOf(videoFile, subtitleFile))) {
-            runSafe(logger, userNotifier, messages.getString("erro_adicionar_legendas")) {
+            SafeRunner.runSafe(logger, userNotifier, messages.getString("erro_adicionar_legendas")) {
                 logger.info("Analyzing file for subtitle burn-in: ${videoFile.name}")
                 val analysisResult = dependencies.mediaAnalyser.analyse(videoFile)
                 dependencies.videoSubtitle.hardSubtitles(analysisResult, subtitleFile)

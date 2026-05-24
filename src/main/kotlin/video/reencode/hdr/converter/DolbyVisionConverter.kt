@@ -1,4 +1,4 @@
-package video.reencode.hdr
+package video.reencode.hdr.converter
 
 import java.io.File
 import java.util.*

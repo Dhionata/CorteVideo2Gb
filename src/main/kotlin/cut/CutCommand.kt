@@ -1,12 +1,14 @@
-package ui.commands
+package cut
 
 import ApplicationDependencies
 import data.fileUtilities.FileUtilities
 import data.fileUtilities.RequiredSpaceEstimator
+import java.util.*
+import org.slf4j.LoggerFactory
+import ui.commands.MenuCommand
+import ui.commands.SafeRunner
 import ui.fileSelector.VideoFileSelector
 import ui.userNotifier.UserNotifier
-import java.util.ResourceBundle
-import org.slf4j.LoggerFactory
 
 class CutCommand : MenuCommand {
     private val logger = LoggerFactory.getLogger(CutCommand::class.java)
@@ -16,7 +18,7 @@ class CutCommand : MenuCommand {
         fileSelector: VideoFileSelector,
         fileUtilities: FileUtilities,
         userNotifier: UserNotifier,
-        messages: ResourceBundle
+        messages: ResourceBundle,
     ) {
         val selectedFiles = fileSelector.selectVideoFiles(true)
         logger.info("Cut option selected for files: ${selectedFiles.joinToString { it.name }}")
@@ -24,7 +26,7 @@ class CutCommand : MenuCommand {
 
         if (fileUtilities.hasEnoughSpace(requiredSpace, selectedFiles)) {
             selectedFiles.forEach { file ->
-                runSafe(logger, userNotifier, messages.getString("erro_processar_arquivo")) {
+                SafeRunner.runSafe(logger, userNotifier, messages.getString("erro_processar_arquivo")) {
                     dependencies.cutter.cut(file)
                 }
             }

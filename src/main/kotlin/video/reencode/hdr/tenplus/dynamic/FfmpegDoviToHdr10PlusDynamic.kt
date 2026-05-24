@@ -1,4 +1,4 @@
-package video.reencode.hdr
+package video.reencode.hdr.tenplus.dynamic
 
 import data.MediaAnalyser
 import data.command.CommandRunner
@@ -7,6 +7,8 @@ import java.io.File
 import java.util.*
 import org.slf4j.LoggerFactory
 import ui.userNotifier.UserNotifier
+import video.reencode.hdr.AbstractDoviPipelineRunner
+import video.reencode.hdr.tenplus.DoviRpuToHdr10PlusConverter
 
 /**
  * FFmpeg and external tool-based implementation of [DoviToHdr10PlusDynamic].
