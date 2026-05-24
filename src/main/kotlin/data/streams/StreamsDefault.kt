@@ -33,8 +33,8 @@ abstract class StreamsDefault(private val commandRunner: CommandRunner) : Stream
 
     protected fun executeCommand(command: Array<String>): String {
         logger.info("Executing command: ${command.joinToString(" ")}")
-        val result = commandRunner.runCommand(command)
-        return result.second
+        val (_, second) = commandRunner.runCommand(command)
+        return second
     }
 
     protected fun parseStreams(jsonOutput: String): List<Map<String, String>> {
@@ -64,32 +64,43 @@ abstract class StreamsDefault(private val commandRunner: CommandRunner) : Stream
         return streams
     }
 
-    override fun getVideoStreams(file: File): List<VideoStream> {
-        logger.info("Getting all video streams for ${file.name}.")
+    private inline fun <T> getFilteredStreams(
+        file: File,
+        streamTypeName: String,
+        isOfType: (Map<String, String>) -> Boolean,
+        crossinline mapToStream: (Map<String, String>) -> T
+    ): List<T> {
+        logger.info("Getting all $streamTypeName streams for ${file.name}.")
         val streamsInfo = getStreamsInfo(file)
-        val videoStreamMaps = streamsInfo.filter { it["codec_type"] == "video" || it["@type"] == "Video" }
-        return videoStreamMaps.map { SimplifiedVideoStream(it, file) }.also {
-            logger.info("Found ${it.size} video streams in ${file.name}.")
+        val filteredStreamMaps = streamsInfo.filter(isOfType)
+        return filteredStreamMaps.map(mapToStream).also {
+            logger.info("Found ${it.size} $streamTypeName streams in ${file.name}.")
         }
     }
 
-    override fun getSubtitleStreams(file: File): List<SubtitleStream> {
-        logger.info("Getting all subtitle streams for ${file.name}.")
-        val streamsInfo = getStreamsInfo(file)
-        val subtitleStreamMaps = streamsInfo.filter { it["codec_type"] == "subtitle" || it["@type"] == "Text" }
-        return subtitleStreamMaps.map { SimplifiedSubtitleStream(it, file) }.also {
-            logger.info("Found ${it.size} subtitle streams in ${file.name}.")
-        }
-    }
+    override fun getVideoStreams(file: File): List<VideoStream> =
+        getFilteredStreams(
+            file = file,
+            streamTypeName = "video",
+            isOfType = { it["codec_type"] == "video" || it["@type"] == "Video" },
+            mapToStream = { SimplifiedVideoStream(it, file) }
+        )
 
-    override fun getAudioStreams(file: File): List<AudioStream> {
-        logger.info("Getting all audio streams for ${file.name}.")
-        val streamsInfo = getStreamsInfo(file)
-        val audioStreamMaps = streamsInfo.filter { it["codec_type"] == "audio" || it["@type"] == "Audio" }
-        return audioStreamMaps.map { SimplifiedAudioStream(it, file) }.also {
-            logger.info("Found ${it.size} audio streams in ${file.name}.")
-        }
-    }
+    override fun getSubtitleStreams(file: File): List<SubtitleStream> =
+        getFilteredStreams(
+            file = file,
+            streamTypeName = "subtitle",
+            isOfType = { it["codec_type"] == "subtitle" || it["@type"] == "Text" },
+            mapToStream = { SimplifiedSubtitleStream(it, file) }
+        )
+
+    override fun getAudioStreams(file: File): List<AudioStream> =
+        getFilteredStreams(
+            file = file,
+            streamTypeName = "audio",
+            isOfType = { it["codec_type"] == "audio" || it["@type"] == "Audio" },
+            mapToStream = { SimplifiedAudioStream(it, file) }
+        )
 
     override fun getUnsupportedAudioStreams(file: File): List<AudioStream> {
         logger.info("Checking for unsupported audio streams in ${file.name}.")
