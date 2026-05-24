@@ -5,7 +5,7 @@ plugins {
 }
 
 group = "br.com.dhionata"
-version = "1.8.0.0"
+version = "1.8.0.1"
 
 application {
     mainClass.set("MainKt")
