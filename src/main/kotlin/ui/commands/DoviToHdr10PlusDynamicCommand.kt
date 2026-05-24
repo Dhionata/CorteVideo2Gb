@@ -1,0 +1,26 @@
+package ui.commands
+
+import ApplicationDependencies
+import data.fileUtilities.FileUtilities
+import ui.fileSelector.VideoFileSelector
+import ui.userNotifier.UserNotifier
+import java.util.ResourceBundle
+
+class DoviToHdr10PlusDynamicCommand : MenuCommand {
+    override fun execute(
+        dependencies: ApplicationDependencies,
+        fileSelector: VideoFileSelector,
+        fileUtilities: FileUtilities,
+        userNotifier: UserNotifier,
+        messages: ResourceBundle
+    ) {
+        val videoFiles = fileSelector.selectVideoFiles(many = true, ignoreSize = true)
+        dependencies.doviConversionRunner.runConversion(
+            videoFiles,
+            dependencies.doviToHdr10PlusDynamic,
+            "DoVi to HDR10+ Dynamic",
+            userNotifier,
+            messages
+        )
+    }
+}
