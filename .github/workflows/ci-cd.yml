@@ -42,7 +42,7 @@ jobs:
         run: chmod +x gradlew
 
       - name: Run Tests
-        run: ./gradlew test
+        run: xvfb-run ./gradlew test
 
   release:
     name: Auto Version and Release
