@@ -1,3 +1,12 @@
+buildscript {
+    repositories {
+        mavenCentral()
+    }
+    dependencies {
+        classpath("com.fasterxml.jackson.core:jackson-core:+")
+    }
+}
+
 plugins {
     kotlin("jvm") version "+"
     application
