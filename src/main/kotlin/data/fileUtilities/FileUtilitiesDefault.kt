@@ -146,8 +146,21 @@ class FileUtilitiesDefault : FileUtilities {
      * @param files A collection of files whose destination directories will be checked.
      * @return `true` if there is enough space, `false` otherwise.
      */
-    override fun hasEnoughSpace(requiredSpaceBytes: Long, files: Collection<File>): Boolean {
-        return requiredSpaceBytes <= OutputPathResolver.minimumUsableSpace(files)
+    override fun hasEnoughSpace(
+        requiredSpaceBytes: Long,
+        files: Collection<File>,
+        requiredTempSpaceBytes: Long,
+    ): Boolean {
+        val enoughOutputSpace = requiredSpaceBytes <= OutputPathResolver.minimumUsableSpace(files)
+        if (!enoughOutputSpace) return false
+
+        if (requiredTempSpaceBytes > 0L) {
+            val tempDir = File(System.getProperty("java.io.tmpdir"))
+            val usableTempSpace = tempDir.usableSpace
+            logger.info("Checking temp space: required {} bytes, usable {} bytes on {}", requiredTempSpaceBytes, usableTempSpace, tempDir.absolutePath)
+            return requiredTempSpaceBytes <= usableTempSpace
+        }
+
+        return true
     }
 }
-

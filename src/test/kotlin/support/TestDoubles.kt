@@ -1,9 +1,12 @@
 package support
 
 import audio.adjust.AudioAdjustmentData
+import audio.flac.AudioStreamToFlac
 import data.command.CommandRunner
 import data.streams.Streams
 import data.streams.audio.AudioStream
+import data.streams.subtitle.SubtitleStream
+import data.streams.video.VideoStream
 import java.io.File
 import ui.userNotifier.UserNotifier
 
@@ -11,7 +14,7 @@ class RecordingCommandRunner(
     private val exitCode: Int = 0,
     private val output: String = "",
 ) : CommandRunner {
-    val commands = mutableListOf<List<String>>()
+    val commands: MutableList<List<String>> = mutableListOf<List<String>>()
 
     override fun runCommand(
         command: Array<String>,
@@ -49,18 +52,18 @@ class StaticStreams(
 
     override fun getUnsupportedAudioStreams(file: File): List<AudioStream> = emptyList()
 
-    override fun getVideoStreams(file: File) = emptyList<data.streams.video.VideoStream>()
+    override fun getVideoStreams(file: File): List<VideoStream> = emptyList<VideoStream>()
 
-    override fun getSubtitleStreams(file: File) = emptyList<data.streams.subtitle.SubtitleStream>()
+    override fun getSubtitleStreams(file: File): List<SubtitleStream> = emptyList<SubtitleStream>()
 }
 
 open class FakeUserNotifier : UserNotifier {
     var selectedCodec: String = "libx264"
-    var selectedComparisonMethod: String = "Fake"
+    private var selectedComparisonMethod: String = "Fake"
     var selectedVideoFile: File? = null
     var selectedAudioStreams: List<Pair<File, AudioStream>> = emptyList()
-    var confirmationResponse: Boolean = true
-    var expectedSizeResponse: Double? = null
+    private var confirmationResponse: Boolean = true
+    private var expectedSizeResponse: Double? = null
     var desiredExtensionResponse: String = "mp4"
     val infoMessages = mutableListOf<String>()
     val warningMessages = mutableListOf<String>()
@@ -113,7 +116,7 @@ open class FakeUserNotifier : UserNotifier {
     override fun selectVideoStream(file1: File, file2: File): File = selectedVideoFile ?: file1
 }
 
-class FakeAudioStreamToFlac : audio.flac.AudioStreamToFlac {
+class FakeAudioStreamToFlac : AudioStreamToFlac {
     override fun convertToFlac(
         streamsToConvert: List<AudioStream>,
         originalFile: File,
@@ -128,5 +131,5 @@ class FakeAudioStreamToFlac : audio.flac.AudioStreamToFlac {
         allAudioStreams: List<AudioStream>,
         flacFiles: Map<String, File>,
         commandList: MutableList<String>,
-    ) = Unit
+    ): Unit = Unit
 }

@@ -1,5 +1,6 @@
 package video.reencode.hdr.tenplus
 
+import data.command.CommandRunner
 import dependencies.installer.ToolDownloader
 import java.io.File
 import java.util.*
@@ -14,11 +15,16 @@ import video.reencode.hdr.AbstractDoviPipelineRunner
  * strip the Dolby Vision metadata using `dovi_tool convert --discard`, and remux
  * the resulting HDR10-compatible stream back into an output container.
  *
+ * @property commandRunner Service used for executing standalone commands.
  * @property toolDownloader Service used to ensure required external binaries are present.
  */
 class FfmpegDoviToHdr10Plus(
+    private val commandRunner: CommandRunner,
     private val toolDownloader: ToolDownloader,
 ) : AbstractDoviPipelineRunner(), DoviToHdr10Plus {
+
+    override val outputSpaceMultiplier: Double = 1.1
+    override val tempSpaceMultiplier: Double = 1.0
 
     companion object {
         private val logger = LoggerFactory.getLogger(FfmpegDoviToHdr10Plus::class.java)
@@ -51,30 +57,53 @@ class FfmpegDoviToHdr10Plus(
 
         val doviToolPath = (doviToolExe ?: return).absolutePath
 
+        val uniqueProcessId = UUID.randomUUID().toString()
+        val tempDir = File(System.getProperty("java.io.tmpdir"), "temp_dovi_to_hdr10_$uniqueProcessId")
+
+        if (!tempDir.exists() && !tempDir.mkdirs()) {
+            throw IllegalStateException("Failed to create temporary directory for processing.")
+        }
+
         try {
             logger.info("Starting piped DoVi to HDR10 conversion for: ${videoFile.name}")
 
+            val tempBLFile = File(tempDir, "temp_bl.hevc")
             val baseExtractCmd = buildBaseExtractCmd(videoFile)
 
             val doviToolConvertCmd = listOf(
-                doviToolPath, "-m", "2", "convert", "--discard", "-", "-o", "-" // Read from stdin, write to stdout
+                doviToolPath, "-m", "2", "convert", "--discard", "-", "-o", tempBLFile.absolutePath
             )
 
-            val ffmpegRemuxCmd = listOf(
-                "ffmpeg", "-y", "-i", videoFile.absolutePath,
-                "-f", "hevc", "-i", "-", // Read second input (converted video) from stdin
+            logger.info("Extracting and converting Dolby Vision RPU to Base Layer...")
+            runPipeline(listOf(baseExtractCmd, doviToolConvertCmd))
+
+            if (!tempBLFile.exists() || tempBLFile.length() == 0L) {
+                throw RuntimeException("Failed to generate the converted HEVC stream.")
+            }
+
+            logger.info("Remuxing into final video using FFmpeg...")
+            val ffmpegRemuxCmd = arrayOf(
+                "ffmpeg", "-y",
+                "-i", videoFile.absolutePath,
+                "-f", "hevc", "-i", tempBLFile.absolutePath,
                 "-map", "1:v", "-map", "0:a?", "-map", "0:s?", "-map", "0:t?",
                 "-c", "copy", finalOutputFile.absolutePath
             )
 
-            runPipeline(listOf(baseExtractCmd, doviToolConvertCmd, ffmpegRemuxCmd))
+            val (exitCode, output) = commandRunner.runCommand(ffmpegRemuxCmd)
+            if (exitCode != 0) {
+                throw RuntimeException("ffmpeg remux failed with exit code $exitCode. Output: $output")
+            }
 
-            logger.info("Successfully converted Dolby Vision to HDR10 using pipes: ${finalOutputFile.name}")
+            logger.info("Successfully converted Dolby Vision to HDR10: ${finalOutputFile.name}")
             userNotifier.showInfo(messages.getString("dovi_convertido_sucesso"))
 
         } catch (e: Exception) {
             logger.error("Error during DoVi to HDR10 conversion pipeline", e)
             throw RuntimeException("Failed to process Dolby Vision. ${e.message}")
+        } finally {
+            logger.info("Cleaning up temporary directory...")
+            tempDir.deleteRecursively()
         }
     }
 }

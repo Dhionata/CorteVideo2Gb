@@ -9,6 +9,16 @@ import ui.userNotifier.UserNotifier
  */
 interface DolbyVisionConverter {
     /**
+     * The multiplier for the output directory space requirements based on the input file size.
+     */
+    val outputSpaceMultiplier: Double
+
+    /**
+     * The multiplier for the system temporary directory space requirements based on the input file size.
+     */
+    val tempSpaceMultiplier: Double
+
+    /**
      * Verifies and downloads necessary external tools.
      *
      * @param userNotifier The service to report errors or progress.

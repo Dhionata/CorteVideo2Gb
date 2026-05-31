@@ -34,6 +34,8 @@ import video.reencode.FileRecoder
 import video.reencode.hdr.converter.DolbyVisionConversionRunner
 import video.reencode.hdr.detector.DefaultHdrDetector
 import video.reencode.hdr.detector.HdrDetector
+import video.reencode.hdr.strip.FfmpegRemoveDoviKeepHdr10Plus
+import video.reencode.hdr.strip.RemoveDoviKeepHdr10Plus
 import video.reencode.hdr.tenplus.DoviToHdr10Plus
 import video.reencode.hdr.tenplus.FfmpegDoviToHdr10Plus
 import video.reencode.hdr.tenplus.dynamic.DoviToHdr10PlusDynamic
@@ -160,9 +162,9 @@ class ApplicationDependencies(
 
     val doviToHdr10Plus: DoviToHdr10Plus by lazy {
         logger.info("Initializing DoviToHdr10Plus.")
-        FfmpegDoviToHdr10Plus(toolDownloader)
+        FfmpegDoviToHdr10Plus(commandRunner, toolDownloader)
     }
-    val hdrDetector: HdrDetector by lazy {
+    private val hdrDetector: HdrDetector by lazy {
         logger.info("Initializing HdrDetector.")
         DefaultHdrDetector(streamsImplementations)
     }
@@ -172,6 +174,13 @@ class ApplicationDependencies(
             commandRunner,
             toolDownloader,
             mediaAnalyser
+        )
+    }
+    val removeDoviKeepHdr10Plus: RemoveDoviKeepHdr10Plus by lazy {
+        logger.info("Initializing RemoveDoviKeepHdr10Plus.")
+        FfmpegRemoveDoviKeepHdr10Plus(
+            commandRunner,
+            toolDownloader
         )
     }
     val doviConversionRunner: DolbyVisionConversionRunner by lazy {

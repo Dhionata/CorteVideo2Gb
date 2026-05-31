@@ -44,10 +44,6 @@ class JOptionPaneUserNotifier(private val messages: ResourceBundle = Message().m
         private val logger = LoggerFactory.getLogger(JOptionPaneUserNotifier::class.java)
     }
 
-    init {
-        // Look and Feel is now handled by ThemeConfig
-    }
-
     override fun showError(message: String) {
         logger.error("Showing error dialog: {}", message)
         JOptionPane.showMessageDialog(
@@ -200,6 +196,7 @@ class JOptionPaneUserNotifier(private val messages: ResourceBundle = Message().m
                 messages.getString("converter_para_mp4"),
                 messages.getString("dovi_to_hdr10plus"),
                 messages.getString("dovi_to_hdr10plus_dynamic"),
+                messages.getString("remove_dovi_keep_hdr10plus"),
             )
 
         val tooltips =
@@ -215,6 +212,7 @@ class JOptionPaneUserNotifier(private val messages: ResourceBundle = Message().m
                 messages.getString("converter_para_mp4_hint"),
                 messages.getString("dovi_to_hdr10plus_hint"),
                 messages.getString("dovi_to_hdr10plus_dynamic_hint"),
+                messages.getString("remove_dovi_keep_hdr10plus_hint"),
             )
 
         return showOptionDialog(options = options, tooltips = tooltips)

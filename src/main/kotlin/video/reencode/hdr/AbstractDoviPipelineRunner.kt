@@ -1,6 +1,7 @@
 package video.reencode.hdr
 
 import java.io.File
+import org.slf4j.LoggerFactory
 
 /**
  * Base class for Dolby Vision pipeline conversions.
@@ -8,6 +9,10 @@ import java.io.File
  * following SOLID principles to avoid scattered internal functions.
  */
 abstract class AbstractDoviPipelineRunner {
+
+    companion object {
+        private val logger = LoggerFactory.getLogger(AbstractDoviPipelineRunner::class.java)
+    }
 
     /**
      * Executes a sequence of external commands connected via standard input/output pipes.
@@ -20,6 +25,16 @@ abstract class AbstractDoviPipelineRunner {
         }
 
         val processes = ProcessBuilder.startPipeline(builders)
+
+        // Read standard output of the last process in the pipeline to prevent deadlocks
+        processes.lastOrNull()?.let { lastProcess ->
+            lastProcess.inputStream.bufferedReader().use { reader ->
+                reader.forEachLine { line ->
+                    logger.info("[Pipeline Output] $line")
+                }
+            }
+        }
+
         val exitCodes = processes.map { it.waitFor() }
 
         if (exitCodes.any { it != 0 }) {

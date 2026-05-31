@@ -15,7 +15,7 @@ import java.io.File
  *   cancellation signal to the caller.
  * - Return a list of the successfully selected and validated files.
  *
- * @see JFileChooserVideoFileSelector An example implementation using Swing's JFileChooser.
+ * @see AwtFileDialogVideoFileSelector An example implementation using native AWT FileDialog.
  */
 interface VideoFileSelector {
 

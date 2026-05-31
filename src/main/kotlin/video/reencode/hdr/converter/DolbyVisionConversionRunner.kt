@@ -1,7 +1,6 @@
 package video.reencode.hdr.converter
 
 import data.fileUtilities.FileUtilities
-import data.fileUtilities.RequiredSpaceEstimator
 import java.io.File
 import java.util.*
 import org.slf4j.LoggerFactory
@@ -39,7 +38,11 @@ class DolbyVisionConversionRunner(
         try {
             converter.verifyDependencies(userNotifier)
 
-            if (!fileUtilities.hasEnoughSpace(RequiredSpaceEstimator.hdrConversion(videoFiles), videoFiles)) {
+            val totalBytes = videoFiles.sumOf(File::length)
+            val requiredOutputSpace = kotlin.math.ceil(totalBytes * converter.outputSpaceMultiplier).toLong()
+            val requiredTempSpace = kotlin.math.ceil(totalBytes * converter.tempSpaceMultiplier).toLong()
+
+            if (!fileUtilities.hasEnoughSpace(requiredOutputSpace, videoFiles, requiredTempSpace)) {
                 userNotifier.noFreeSpace()
                 return
             }

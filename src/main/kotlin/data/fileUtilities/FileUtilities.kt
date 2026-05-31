@@ -100,9 +100,10 @@ interface FileUtilities {
      *
      * @param requiredSpaceBytes The required space in bytes.
      * @param files A collection of files whose destination directories will be checked.
+     * @param requiredTempSpaceBytes The optional required space on the temporary disk in bytes. Defaults to 0.
      * @return `true` if there is enough space, `false` otherwise.
      * @see FileUtilitiesDefault.hasEnoughSpace
      */
-    fun hasEnoughSpace(requiredSpaceBytes: Long, files: Collection<File>): Boolean
+    fun hasEnoughSpace(requiredSpaceBytes: Long, files: Collection<File>, requiredTempSpaceBytes: Long = 0L): Boolean
 }
 

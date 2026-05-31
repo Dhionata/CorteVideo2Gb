@@ -14,6 +14,7 @@ import dependencies.manager.DependencyManager
 import dependencies.programChecker.DefaultProgramChecker
 import dependencies.programChecker.ProgramChecker
 import java.util.*
+import javax.swing.JOptionPane
 import join.JoinCommand
 import merge.MergeCommand
 import mp4.converter.ConvertToMp4Command
@@ -22,15 +23,18 @@ import org.slf4j.LoggerFactory
 import ui.MenuOption
 import ui.OperationCancelledException
 import ui.ThemeConfig
-import ui.commands.MenuCommand
-import ui.fileSelector.JFileChooserVideoFileSelector
+import ui.fileSelector.AwtFileDialogVideoFileSelector
 import ui.fileSelector.VideoFileSelector
 import ui.progress.Progress
 import ui.progress.ProgressDefault
+import ui.progress.WebProgress
 import ui.userNotifier.JOptionPaneUserNotifier
 import ui.userNotifier.UserNotifier
+import ui.userNotifier.WebFileUtilitiesWrapper
+import ui.userNotifier.WebUserNotifier
 import video.quality.QualityCalculationCommand
 import video.reencode.RecodeCommand
+import video.reencode.hdr.strip.RemoveDoviKeepHdr10PlusCommand
 import video.reencode.hdr.tenplus.DoviToHdr10PlusCommand
 import video.reencode.hdr.tenplus.dynamic.DoviToHdr10PlusDynamicCommand
 import video.subtitle.SubtitleCommand
@@ -46,7 +50,22 @@ import video.subtitle.SubtitleCommand
 fun main() {
     ThemeConfig.setup()
     val messages: ResourceBundle = Message().messages
-    val userNotifier: UserNotifier = JOptionPaneUserNotifier(messages)
+    val selectionOptions = arrayOf("Interface Clássica", "Interface Web")
+    val userSelection = JOptionPane.showOptionDialog(
+        null,
+        "Escolha o estilo de interface:",
+        "CorteVideo2Gb - Interface",
+        JOptionPane.DEFAULT_OPTION,
+        JOptionPane.PLAIN_MESSAGE,
+        null,
+        selectionOptions,
+        selectionOptions[1]
+    )
+    val userNotifier: UserNotifier = if (userSelection == 0) {
+        JOptionPaneUserNotifier(messages)
+    } else {
+        WebUserNotifier(messages)
+    }
     val logger = LoggerFactory.getLogger("Main")
 
     try {
@@ -57,14 +76,22 @@ fun main() {
             DefaultDependencyManager(programChecker, programInstaller, userNotifier, messages)
 
         val timeCalculator: TimeCalculator = DefaultTimeCalculator()
-        val progress: Progress = ProgressDefault(timeCalculator, messages)
+        val progress: Progress = if (userSelection == 0) {
+            ProgressDefault(timeCalculator, messages)
+        } else {
+            WebProgress(timeCalculator, messages)
+        }
         val commandRunner: CommandRunner = CommandRunnerDefault(progress)
 
         dependencyManager.checkAndInstallDependencies(commandRunner)
 
-        val fileUtilities: FileUtilities = FileUtilitiesDefault()
+        val fileUtilities: FileUtilities = if (userSelection == 0) {
+            FileUtilitiesDefault()
+        } else {
+            WebFileUtilitiesWrapper(FileUtilitiesDefault())
+        }
         val fileSelector: VideoFileSelector =
-            JFileChooserVideoFileSelector(userNotifier, fileUtilities, messages)
+            AwtFileDialogVideoFileSelector(userNotifier, fileUtilities, messages)
 
         val dependencies =
             ApplicationDependencies(
@@ -75,7 +102,7 @@ fun main() {
                 messages
             )
 
-        val commands = mapOf<MenuOption, MenuCommand>(
+        val commands = mapOf(
             MenuOption.CUT to CutCommand(),
             MenuOption.MERGE to MergeCommand(),
             MenuOption.JOIN to JoinCommand(),
@@ -86,7 +113,8 @@ fun main() {
             MenuOption.QUALITY_CALCULATION to QualityCalculationCommand(),
             MenuOption.CONVERT_TO_MP4 to ConvertToMp4Command(),
             MenuOption.DOVI_TO_HDR10PLUS to DoviToHdr10PlusCommand(),
-            MenuOption.DOVI_TO_HDR10PLUS_DYNAMIC to DoviToHdr10PlusDynamicCommand()
+            MenuOption.DOVI_TO_HDR10PLUS_DYNAMIC to DoviToHdr10PlusDynamicCommand(),
+            MenuOption.REMOVE_DOVI_KEEP_HDR10PLUS to RemoveDoviKeepHdr10PlusCommand()
         )
 
         while (true) {

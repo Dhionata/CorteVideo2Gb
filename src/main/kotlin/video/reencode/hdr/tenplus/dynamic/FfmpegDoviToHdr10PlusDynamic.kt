@@ -32,6 +32,9 @@ class FfmpegDoviToHdr10PlusDynamic(
     private val converter: DoviRpuToHdr10PlusConverter = DoviRpuToHdr10PlusConverter(),
 ) : AbstractDoviPipelineRunner(), DoviToHdr10PlusDynamic {
 
+    override val outputSpaceMultiplier: Double = 1.1
+    override val tempSpaceMultiplier: Double = 1.0
+
     companion object {
         private val logger =
             LoggerFactory.getLogger(FfmpegDoviToHdr10PlusDynamic::class.java)
@@ -133,15 +136,21 @@ class FfmpegDoviToHdr10PlusDynamic(
             }
 
             // ── Step 5b: Optimização Pipeline Inject ─────────
-            // ffmpeg (read original) -> dovi_tool (remove) -> hdr10plus_tool (inject) -> ffmpeg (remux)
-            // Note: CommandRunner doesn't support complex pipes easily, so we build it manually
+            val tempBLFile = File(tempDir, "temp_bl.hevc")
 
-            val pipeRemoveCmd = listOf(
-                doviToolPath, "remove", "-i", "-", "-o", "-"
+            logger.info("Stripping Dolby Vision layers to temporary HEVC stream...")
+            val doviRemoveCmd = listOf(
+                doviToolPath, "remove", "-i", "-", "-o", tempBLFile.absolutePath
             )
+            runPipeline(listOf(baseExtractCmd, doviRemoveCmd))
 
+            if (!tempBLFile.exists() || tempBLFile.length() == 0L) {
+                throw RuntimeException("Failed to generate the stripped HEVC stream.")
+            }
+
+            logger.info("Injecting HDR10+ metadata and remuxing...")
             val pipeInjectCmd = listOf(
-                hdr10PlusToolPath, "inject", "-i", "-", "-j", hdr10PlusJsonFile.absolutePath, "-o", "-"
+                hdr10PlusToolPath, "inject", "-i", tempBLFile.absolutePath, "-j", hdr10PlusJsonFile.absolutePath, "-o", "-"
             )
 
             val pipeRemuxCmd = listOf(
@@ -153,7 +162,7 @@ class FfmpegDoviToHdr10PlusDynamic(
                 finalOutputFile.absolutePath
             )
 
-            runPipeline(listOf(baseExtractCmd, pipeRemoveCmd, pipeInjectCmd, pipeRemuxCmd))
+            runPipeline(listOf(pipeInjectCmd, pipeRemuxCmd))
 
             userNotifier.showInfo(
                 messages.getString("dovi_convertido_dinamico_sucesso")
