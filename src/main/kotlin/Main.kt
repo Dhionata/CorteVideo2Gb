@@ -14,6 +14,7 @@ import dependencies.manager.DependencyManager
 import dependencies.programChecker.DefaultProgramChecker
 import dependencies.programChecker.ProgramChecker
 import java.util.*
+import javax.swing.JFrame
 import javax.swing.JOptionPane
 import join.JoinCommand
 import merge.MergeCommand
@@ -51,8 +52,15 @@ fun main() {
     ThemeConfig.setup()
     val messages: ResourceBundle = Message().messages
     val selectionOptions = arrayOf("Interface Clássica", "Interface Web")
+    val ownerFrame = JFrame().apply {
+        defaultCloseOperation = JFrame.DISPOSE_ON_CLOSE
+        setSize(0, 0)
+        isUndecorated = true
+        setLocationRelativeTo(null)
+        isVisible = true
+    }
     val userSelection = JOptionPane.showOptionDialog(
-        null,
+        ownerFrame,
         "Escolha o estilo de interface:",
         "CorteVideo2Gb - Interface",
         JOptionPane.DEFAULT_OPTION,
@@ -61,6 +69,7 @@ fun main() {
         selectionOptions,
         selectionOptions[1]
     )
+    ownerFrame.dispose()
     val userNotifier: UserNotifier = if (userSelection == 0) {
         JOptionPaneUserNotifier(messages)
     } else {

@@ -135,9 +135,17 @@ class JOptionPaneUserNotifier(private val messages: ResourceBundle = Message().m
                     if (tooltips != null && index < tooltips.size) {
                         toolTipText = tooltips[index]
                     }
-                    addActionListener {
-                        selectedOptionIndex = index
-                        dialog.dispose()
+                    if (optionText == messages.getString("dovi_to_hdr10plus") ||
+                        optionText == messages.getString("dovi_to_hdr10plus_dynamic") ||
+                        optionText == messages.getString("remove_dovi_keep_hdr10plus")
+                    ) {
+                        isEnabled = false
+                        toolTipText = "Desativado (futura implementação)"
+                    } else {
+                        addActionListener {
+                            selectedOptionIndex = index
+                            dialog.dispose()
+                        }
                     }
                 }
             }

@@ -89,12 +89,30 @@ class WebUserNotifier(private val messages: ResourceBundle = Message().messages)
     private var selectedOption: Int = -1
     private var browserOpened = false
 
+    @Volatile
+    private var isShuttingDown: Boolean = false
+    private val shutdownTimer = Timer("ShutdownTimer", true)
+
     init {
         logger.info("Initializing long-running WebUserNotifier server on port $port...")
         setupServerContexts()
         server.executor = Executors.newSingleThreadExecutor()
         server.start()
         logger.info("WebUserNotifier server successfully running on http://localhost:$port")
+    }
+
+    private fun shutdownBackend() {
+        logger.info("Executando encerramento limpo do backend...")
+        try {
+            WebProgressState.currentProcess?.destroy()
+        } catch (e: Exception) {
+            logger.error("Erro ao destruir processo em execucao: {}", e.message)
+        }
+        System.exit(0)
+    }
+
+    private fun cancelShutdown() {
+        isShuttingDown = false
     }
 
     override fun showError(message: String) {
@@ -588,6 +606,7 @@ Original: $original""", messages.getString("extensao_desejada"), JOptionPane.PLA
     private fun setupServerContexts() {
         // Main HTML dashboard context
         server.createContext("/") { exchange ->
+            cancelShutdown()
             if (exchange.requestURI.path != "/") {
                 exchange.sendResponseHeaders(404, -1)
                 return@createContext
@@ -632,6 +651,7 @@ Original: $original""", messages.getString("extensao_desejada"), JOptionPane.PLA
 
         // Selection API context
         server.createContext("/api/select-option") { exchange ->
+            cancelShutdown()
             val query = exchange.requestURI.query
             val id = query?.split("=")?.getOrNull(1)?.toIntOrNull()
             if (id != null) {
@@ -648,6 +668,7 @@ Original: $original""", messages.getString("extensao_desejada"), JOptionPane.PLA
 
         // Progress API context
         server.createContext("/api/progress") { exchange ->
+            cancelShutdown()
             val responseJson = """
                 {
                     "active": ${WebProgressState.active},
@@ -667,6 +688,7 @@ Original: $original""", messages.getString("extensao_desejada"), JOptionPane.PLA
 
         // Cancel Progress API context
         server.createContext("/api/cancel-progress") { exchange ->
+            cancelShutdown()
             WebProgressState.wasCancelled = true
             WebProgressState.currentProcess?.destroy()
             logger.info("Process cancelled by user from Web UI.")
@@ -677,6 +699,7 @@ Original: $original""", messages.getString("extensao_desejada"), JOptionPane.PLA
 
         // Open Generated Folder API context
         server.createContext("/api/open-folder") { exchange ->
+            cancelShutdown()
             val file = WebProgressState.generatedFile
             if (file != null && file.exists()) {
                 try {
@@ -706,6 +729,7 @@ Original: $original""", messages.getString("extensao_desejada"), JOptionPane.PLA
 
         // Dismiss Completion view context
         server.createContext("/api/dismiss-completion") { exchange ->
+            cancelShutdown()
             WebProgressState.completed = false
             WebProgressState.completionMessage = ""
             WebProgressState.generatedFile = null
@@ -720,6 +744,7 @@ Original: $original""", messages.getString("extensao_desejada"), JOptionPane.PLA
 
         // Logs API context
         server.createContext("/api/logs") { exchange ->
+            cancelShutdown()
             val logFile = File("logs/application.log")
             val content = if (logFile.exists()) {
                 logFile.readLines().takeLast(300).joinToString("\n")
@@ -730,6 +755,24 @@ Original: $original""", messages.getString("extensao_desejada"), JOptionPane.PLA
             exchange.responseHeaders.set("Content-Type", "text/plain; charset=UTF-8")
             exchange.sendResponseHeaders(200, responseBytes.size.toLong())
             exchange.responseBody.use { it.write(responseBytes) }
+        }
+
+        // Shutdown API context
+        server.createContext("/api/shutdown") { exchange ->
+            logger.info("Chamada para fechar o backend recebida da aba do navegador.")
+            isShuttingDown = true
+            shutdownTimer.schedule(object : TimerTask() {
+                override fun run() {
+                    if (isShuttingDown) {
+                        logger.info("Encerrando backend apos o fechamento da aba.")
+                        shutdownBackend()
+                    }
+                }
+            }, 1500)
+
+            val response = "OK"
+            exchange.sendResponseHeaders(200, response.length.toLong())
+            exchange.responseBody.use { it.write(response.toByteArray()) }
         }
     }
 
@@ -954,6 +997,22 @@ Original: $original""", messages.getString("extensao_desejada"), JOptionPane.PLA
                         border-color: #ff3333;
                         color: #ff3333;
                     }
+                    .card.disabled {
+                        opacity: 0.4;
+                        cursor: not-allowed;
+                    }
+                    .card.disabled:hover {
+                        background-color: #0a0a0a !important;
+                        border-color: #161616 !important;
+                        transform: none !important;
+                    }
+                    .card.disabled:hover .icon {
+                        color: #888888 !important;
+                        transform: none !important;
+                    }
+                    .card.disabled:hover .title {
+                        color: #dddddd !important;
+                    }
 
                     /* State Views */
                     .state-container {
@@ -1177,35 +1236,35 @@ Original: $original""", messages.getString("extensao_desejada"), JOptionPane.PLA
                             </div>
 
                             <!-- DoVi to HDR10+ -->
-                            <div class="card" onclick="selectOption(9)">
+                            <div class="card disabled" onclick="selectOption(9)">
                                 <div class="icon">
                                     <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line></svg>
                                 </div>
                                 <div class="title">{{dovi_to_hdr10plus}}</div>
                                 <div class="hint-overlay">
-                                    <div class="hint-content">{{dovi_to_hdr10plus_hint}}</div>
+                                    <div class="hint-content"><strong style="color: #ff3333;">[Desativado (futura implementação)]</strong><br><br>{{dovi_to_hdr10plus_hint}}</div>
                                 </div>
                             </div>
 
                             <!-- DoVi to HDR10+ Dynamic -->
-                            <div class="card" onclick="selectOption(10)">
+                            <div class="card disabled" onclick="selectOption(10)">
                                 <div class="icon">
                                     <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2 10s3-3 3-3 3 3 3 3 3-3 3-3 3 3 3 3M2 17s3-3 3-3 3 3 3 3 3-3 3-3 3 3 3 3"/></svg>
                                 </div>
                                 <div class="title">{{dovi_to_hdr10plus_dynamic}}</div>
                                 <div class="hint-overlay">
-                                    <div class="hint-content">{{dovi_to_hdr10plus_dynamic_hint}}</div>
+                                    <div class="hint-content"><strong style="color: #ff3333;">[Desativado (futura implementação)]</strong><br><br>{{dovi_to_hdr10plus_dynamic_hint}}</div>
                                 </div>
                             </div>
 
                             <!-- Remove DoVi Keep HDR10+ -->
-                            <div class="card" onclick="selectOption(11)">
+                            <div class="card disabled" onclick="selectOption(11)">
                                 <div class="icon">
                                     <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
                                 </div>
                                 <div class="title">{{remove_dovi_keep_hdr10plus}}</div>
                                 <div class="hint-overlay">
-                                    <div class="hint-content">{{remove_dovi_keep_hdr10plus_hint}}</div>
+                                    <div class="hint-content"><strong style="color: #ff3333;">[Desativado (futura implementação)]</strong><br><br>{{remove_dovi_keep_hdr10plus_hint}}</div>
                                 </div>
                             </div>
                         </div>
@@ -1273,6 +1332,7 @@ Original: $original""", messages.getString("extensao_desejada"), JOptionPane.PLA
 
                     function selectOption(id) {
                         if (currentUIState !== 'DASHBOARD') return;
+                        if (id === 9 || id === 10 || id === 11) return;
                         if (id !== -1) {
                             setUIState('PROCESSING');
                         }
@@ -1385,6 +1445,13 @@ Original: $original""", messages.getString("extensao_desejada"), JOptionPane.PLA
 
                     setInterval(updateLogs, 1500);
                     setInterval(checkProgress, 800);
+
+                    window.addEventListener('pagehide', () => {
+                        navigator.sendBeacon('/api/shutdown');
+                    });
+                    window.addEventListener('beforeunload', () => {
+                        navigator.sendBeacon('/api/shutdown');
+                    });
                 </script>
             </body>
             </html>
