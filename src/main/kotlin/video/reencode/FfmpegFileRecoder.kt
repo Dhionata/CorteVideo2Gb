@@ -75,9 +75,20 @@ class FfmpegFileRecoder(
             logger.info("Desired size not specified. Using original bitrate: $originalBitrate bps")
             originalBitrate ?: 0.0
         } else {
-            val calculatedBitrate = desiredSizeInGB * 8 * 1024.0.pow(3) / durationInSeconds
-            logger.info("Calculated video bitrate for target size ${desiredSizeInGB}GB: $calculatedBitrate bps")
-            calculatedBitrate
+            val totalTargetBitrate = desiredSizeInGB * 8 * 1024.0.pow(3) / durationInSeconds
+            val audioBitrate = audioStreams.sumOf { stream ->
+                val br = stream.bitrate?.replace("k", "000")?.replace("kb/s", "000")?.replace(" ", "")?.toDoubleOrNull()
+                br ?: 192000.0 // Default to 192kbps per audio stream if missing
+            }
+            // Allocate remaining space for video, with a 7% safety margin for container formatting and subtitle/metadata overhead
+            val rawVideoBitrate = (totalTargetBitrate - audioBitrate) * 0.93
+            val videoBitrate = rawVideoBitrate.coerceAtLeast(150000.0) // Clamp to a minimum of 150kbps
+            logger.info("Total target bitrate: $totalTargetBitrate bps, accumulated audio bitrate: $audioBitrate bps")
+            logger.info("Calculated raw video bitrate: $rawVideoBitrate bps. Coerced to: $videoBitrate bps")
+            if (rawVideoBitrate < 150000.0) {
+                logger.warn("Calculated raw video bitrate was too low ($rawVideoBitrate bps). Coerced to 150kbps to ensure encoding does not fail. Note: output file might slightly exceed desiredSizeInGB.")
+            }
+            videoBitrate
         }
 
         if (videoBitrate <= 0.0) {

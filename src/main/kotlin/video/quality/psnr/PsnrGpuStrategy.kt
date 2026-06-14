@@ -13,8 +13,8 @@ class PsnrGpuStrategy : ComparisonStrategy {
     override fun buildFfmpegFilterArgs(originalVideo: File, distortedVideo: File): List<String> {
         val filterComplex = "[0:v][1:v]scale2ref=flags=bicubic[distorted][ref];[distorted][ref]psnr"
         return listOf(
-            "-hwaccel", "auto", "-i", distortedVideo.path,
-            "-hwaccel", "auto", "-i", originalVideo.path,
+            "-hwaccel", "auto", "-hwaccel_output_format", "yuv420p", "-i", distortedVideo.path,
+            "-hwaccel", "auto", "-hwaccel_output_format", "yuv420p", "-i", originalVideo.path,
             "-filter_complex", filterComplex
         )
     }
