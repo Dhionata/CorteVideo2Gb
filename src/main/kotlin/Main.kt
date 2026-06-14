@@ -3,8 +3,6 @@ import cut.CutCommand
 import data.Message
 import data.command.CommandRunner
 import data.command.CommandRunnerDefault
-import data.fileUtilities.FileUtilities
-import data.fileUtilities.FileUtilitiesDefault
 import data.timeCalculator.DefaultTimeCalculator
 import data.timeCalculator.TimeCalculator
 import dependencies.installer.ProgramInstaller
@@ -21,18 +19,13 @@ import merge.MergeCommand
 import mp4.converter.ConvertToMp4Command
 import mp4.extension.ChangeExtensionCommand
 import org.slf4j.LoggerFactory
+import ui.ClassicUiFactory
 import ui.MenuOption
 import ui.OperationCancelledException
 import ui.ThemeConfig
+import ui.WebUiFactory
 import ui.fileSelector.AwtFileDialogVideoFileSelector
 import ui.fileSelector.VideoFileSelector
-import ui.progress.Progress
-import ui.progress.ProgressDefault
-import ui.progress.WebProgress
-import ui.userNotifier.JOptionPaneUserNotifier
-import ui.userNotifier.UserNotifier
-import ui.userNotifier.WebFileUtilitiesWrapper
-import ui.userNotifier.WebUserNotifier
 import video.quality.QualityCalculationCommand
 import video.reencode.RecodeCommand
 import video.reencode.hdr.strip.RemoveDoviKeepHdr10PlusCommand
@@ -70,11 +63,8 @@ fun main() {
         selectionOptions[1]
     )
     ownerFrame.dispose()
-    val userNotifier: UserNotifier = if (userSelection == 0) {
-        JOptionPaneUserNotifier(messages)
-    } else {
-        WebUserNotifier(messages)
-    }
+    val uiFactory: ui.UiFactory = if (userSelection == 0) ClassicUiFactory() else WebUiFactory()
+    val userNotifier = uiFactory.createUserNotifier(messages)
     val logger = LoggerFactory.getLogger("Main")
 
     try {
@@ -85,20 +75,12 @@ fun main() {
             DefaultDependencyManager(programChecker, programInstaller, userNotifier, messages)
 
         val timeCalculator: TimeCalculator = DefaultTimeCalculator()
-        val progress: Progress = if (userSelection == 0) {
-            ProgressDefault(timeCalculator, messages)
-        } else {
-            WebProgress(timeCalculator, messages)
-        }
+        val progress = uiFactory.createProgress(timeCalculator, messages)
         val commandRunner: CommandRunner = CommandRunnerDefault(progress)
 
         dependencyManager.checkAndInstallDependencies(commandRunner)
 
-        val fileUtilities: FileUtilities = if (userSelection == 0) {
-            FileUtilitiesDefault()
-        } else {
-            WebFileUtilitiesWrapper(FileUtilitiesDefault())
-        }
+        val fileUtilities = uiFactory.createFileUtilities()
         val fileSelector: VideoFileSelector =
             AwtFileDialogVideoFileSelector(userNotifier, fileUtilities, messages)
 
