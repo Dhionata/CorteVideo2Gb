@@ -53,7 +53,6 @@ def determine_bump(commit_messages):
     has_breaking = False
     has_feat = False
     has_fix = False
-    has_conventional = False
 
     # Regex para conventional commits, ex: feat(core)!: ou fix: ou chore!:
     header_re = re.compile(r'^([a-zA-Z0-9_-]+)(?:\([^)]+\))?(!?):')
@@ -67,12 +66,10 @@ def determine_bump(commit_messages):
         # Verifica breaking change no rodapé ou corpo do commit
         if "BREAKING CHANGE" in msg or "BREAKING-CHANGE" in msg:
             has_breaking = True
-            has_conventional = True
             continue
 
         m = header_re.match(header)
         if m:
-            has_conventional = True
             type_str = m.group(1).lower()
             excl = m.group(2)
 

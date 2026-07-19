@@ -1,7 +1,6 @@
 package ui.progress
 
 import data.timeCalculator.TimeCalculator
-import java.util.*
 import org.slf4j.LoggerFactory
 import ui.userNotifier.WebProgressState
 
@@ -13,7 +12,6 @@ import ui.userNotifier.WebProgressState
  */
 class WebProgress(
     private val timeCalculator: TimeCalculator,
-    private val messages: ResourceBundle,
 ) : Progress {
     companion object {
         private val logger = LoggerFactory.getLogger(WebProgress::class.java)

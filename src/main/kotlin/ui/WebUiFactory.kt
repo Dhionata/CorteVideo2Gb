@@ -18,7 +18,7 @@ class WebUiFactory : UiFactory {
         WebUserNotifier(messages)
 
     override fun createProgress(timeCalculator: TimeCalculator, messages: ResourceBundle): Progress =
-        WebProgress(timeCalculator, messages)
+        WebProgress(timeCalculator)
 
     override fun createFileUtilities(): FileUtilities =
         WebFileUtilitiesWrapper(FileUtilitiesDefault())

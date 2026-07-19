@@ -77,7 +77,7 @@ class FfmpegRemoveDoviKeepHdr10Plus(
                 "--exact", "--source", "winget", "--accept-source-agreements",
                 "--disable-interactivity", "--silent", "--accept-package-agreements", "--force"
             )
-            val (exitCode, output) = commandRunner.runCommand(installCommand)
+            val (exitCode, _) = commandRunner.runCommand(installCommand)
             if (exitCode != 0) {
                 val manualInstallText = java.text.MessageFormat.format(
                     messages.getString("instale_manualmente"),
@@ -121,7 +121,7 @@ class FfmpegRemoveDoviKeepHdr10Plus(
         return try {
             val (exitCode) = commandRunner.runCommand(arrayOf(path, "--version"))
             exitCode == 0
-        } catch (e: Exception) {
+        } catch (_: Exception) {
             false
         }
     }
