@@ -1,11 +1,14 @@
 package dependencies.installer
 
 import java.io.File
-import java.io.FileOutputStream
+import java.io.InputStream
+import java.io.OutputStream
 import java.net.HttpURLConnection
 import java.net.URI
+import java.nio.file.AtomicMoveNotSupportedException
 import java.nio.file.Files
 import java.nio.file.Paths
+import java.nio.file.StandardCopyOption
 import java.security.MessageDigest
 import java.util.*
 import java.util.zip.ZipEntry
@@ -31,6 +34,8 @@ class ToolDownloader(
         private const val CONNECT_TIMEOUT_MS = 15_000
         private const val READ_TIMEOUT_MS = 30_000
         private const val MAX_REDIRECTS = 5
+        private const val MAX_ARCHIVE_BYTES = 256L * 1024L * 1024L
+        private const val MAX_EXECUTABLE_BYTES = 128L * 1024L * 1024L
 
         private val allowedHosts =
             setOf(
@@ -105,15 +110,28 @@ class ToolDownloader(
             }
         }
 
-        val tempArchive = File(targetDir, "${manifest.executableName}.${manifest.version}.zip")
+        val tempArchive = Files.createTempFile(
+            targetDir.toPath(),
+            "${manifest.executableName}.${manifest.version}.",
+            ".zip"
+        ).toFile()
+        val tempExecutable = Files.createTempFile(
+            targetDir.toPath(),
+            "${manifest.executableName}.${manifest.version}.",
+            ".part"
+        ).toFile()
         try {
             downloadArchive(manifest.downloadUrl, tempArchive)
-            extractExecutableFromZip(tempArchive, executable, manifest)
-            validateChecksum(executable, manifest)
+            extractExecutableFromZip(tempArchive, tempExecutable, manifest)
+            validateChecksum(tempExecutable, manifest)
+            moveWithoutPartialFile(tempExecutable, executable)
             return executable
         } finally {
             if (tempArchive.exists() && !tempArchive.delete()) {
                 logger.warn("Failed to delete temporary archive {}", tempArchive.absolutePath)
+            }
+            if (tempExecutable.exists() && !tempExecutable.delete()) {
+                logger.warn("Failed to delete temporary executable {}", tempExecutable.absolutePath)
             }
         }
     }
@@ -163,6 +181,22 @@ class ToolDownloader(
     internal fun downloadArchive(url: String, destination: File) {
         val finalUri = followRedirects(URI(url), 0)
         val connection = openConnection(finalUri)
+        val destinationParent = destination.absoluteFile.parentFile
+            ?: throw ToolDownloadException(
+                ToolDownloadFailureReason.PERMISSION,
+                "Could not determine a parent directory for ${destination.absolutePath}."
+            )
+        if (!destinationParent.exists() && !destinationParent.mkdirs()) {
+            throw ToolDownloadException(
+                ToolDownloadFailureReason.PERMISSION,
+                "Could not create download directory ${destinationParent.absolutePath}."
+            )
+        }
+        val temporaryDestination = Files.createTempFile(
+            destinationParent.toPath(),
+            "${destination.name}.",
+            ".part"
+        ).toFile()
 
         try {
             if (connection.responseCode !in 200..299) {
@@ -173,9 +207,20 @@ class ToolDownloader(
                 )
             }
 
-            connection.inputStream.use { input ->
-                FileOutputStream(destination).use { output -> input.copyTo(output) }
+            val contentLength = connection.contentLengthLong
+            if (contentLength > MAX_ARCHIVE_BYTES) {
+                throw ToolDownloadException(
+                    ToolDownloadFailureReason.INTEGRITY,
+                    "Download for ${destination.name} exceeds the maximum allowed size."
+                )
             }
+
+            connection.inputStream.use { input ->
+                temporaryDestination.outputStream().use { output ->
+                    copyWithLimit(input, output, MAX_ARCHIVE_BYTES, destination.name)
+                }
+            }
+            moveWithoutPartialFile(temporaryDestination, destination)
         } catch (exception: ToolDownloadException) {
             throw exception
         } catch (exception: Exception) {
@@ -186,6 +231,9 @@ class ToolDownloader(
             )
         } finally {
             connection.disconnect()
+            if (temporaryDestination.exists() && !temporaryDestination.delete()) {
+                logger.warn("Failed to delete temporary archive part {}", temporaryDestination.absolutePath)
+            }
         }
     }
 
@@ -268,8 +316,21 @@ class ToolDownloader(
                 while (entry != null) {
                     val entryName = entry.name.substringAfterLast("/")
                     if (!entry.isDirectory && entryName.equals(manifest.executableName, ignoreCase = true)) {
-                        FileOutputStream(destinationExecutable).use { output ->
-                            zipInputStream.copyTo(output)
+                        destinationExecutable.parentFile?.let { parent ->
+                            if (!parent.exists() && !parent.mkdirs()) {
+                                throw ToolDownloadException(
+                                    ToolDownloadFailureReason.PERMISSION,
+                                    "Could not create extraction directory ${parent.absolutePath}."
+                                )
+                            }
+                        }
+                        destinationExecutable.outputStream().use { output ->
+                            copyWithLimit(
+                                zipInputStream,
+                                output,
+                                MAX_EXECUTABLE_BYTES,
+                                manifest.executableName
+                            )
                         }
                         extracted = true
                         break
@@ -293,6 +354,41 @@ class ToolDownloader(
                 "Failed to extract ${manifest.executableName}: ${exception.message}",
                 exception
             )
+        }
+    }
+
+    private fun copyWithLimit(
+        input: InputStream,
+        output: OutputStream,
+        maximumBytes: Long,
+        description: String,
+    ) {
+        val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
+        var copiedBytes = 0L
+        while (true) {
+            val read = input.read(buffer)
+            if (read < 0) break
+            copiedBytes += read
+            if (copiedBytes > maximumBytes) {
+                throw ToolDownloadException(
+                    ToolDownloadFailureReason.INTEGRITY,
+                    "$description exceeds the maximum allowed size of $maximumBytes bytes."
+                )
+            }
+            output.write(buffer, 0, read)
+        }
+    }
+
+    private fun moveWithoutPartialFile(source: File, destination: File) {
+        try {
+            Files.move(
+                source.toPath(),
+                destination.toPath(),
+                StandardCopyOption.ATOMIC_MOVE,
+                StandardCopyOption.REPLACE_EXISTING
+            )
+        } catch (_: AtomicMoveNotSupportedException) {
+            Files.move(source.toPath(), destination.toPath(), StandardCopyOption.REPLACE_EXISTING)
         }
     }
 }

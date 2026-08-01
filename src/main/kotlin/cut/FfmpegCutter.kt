@@ -1,6 +1,5 @@
 package cut
 
-import cut.FfmpegCutter.Companion.MAX_FILE_SIZE_BYTES
 import data.command.CommandRunner
 import data.fileUtilities.FileUtilities
 import data.timeCalculator.TimeCalculator
@@ -31,6 +30,8 @@ class FfmpegCutter(
         private val logger = LoggerFactory.getLogger(FfmpegCutter::class.java)
         const val MAX_FILE_SIZE_BYTES: Long = 2_000_000_000L
         const val CUT_RETRY_SEGMENT_TIME_FACTOR: Double = 0.85
+        private const val MAX_SEGMENT_ATTEMPTS = 20
+        private const val MIN_SEGMENT_TIME_SECONDS = 0.1
     }
 
     /**
@@ -114,11 +115,15 @@ class FfmpegCutter(
         segmentTimeSeconds: Double,
         totalDuration: Double?,
     ) {
+        require(segmentTimeSeconds.isFinite() && segmentTimeSeconds > 0.0) {
+            "Calculated segment duration must be a positive finite number."
+        }
+
         val outputDir = File(mp4File.parent, mp4File.nameWithoutExtension)
         logger.info("Segments will be placed in directory: ${outputDir.absolutePath}")
 
         if (!outputDir.exists()) {
-            val created = outputDir.mkdir()
+            val created = outputDir.mkdirs()
             if (created) {
                 logger.info("Output directory created successfully.")
             } else {
@@ -129,14 +134,24 @@ class FfmpegCutter(
                     "Could not create directory for segments: ${outputDir.absolutePath}"
                 )
             }
+        } else if (!outputDir.isDirectory) {
+            throw IllegalStateException(
+                "The segment output path is not a directory: ${outputDir.absolutePath}"
+            )
         }
 
         fileUtilities.openOnExit(outputDir)
 
+        val segmentFileRegex = Regex(
+            "^${Regex.escape(mp4File.nameWithoutExtension)} part \\d+\\.mp4$",
+            RegexOption.IGNORE_CASE
+        )
+        clearGeneratedSegments(outputDir, segmentFileRegex)
+
         var currentSegmentTime = segmentTimeSeconds
         var attempt = 1
 
-        while (true) {
+        while (attempt <= MAX_SEGMENT_ATTEMPTS) {
             logger.info(
                 "Segmentation attempt #$attempt with segment time: $currentSegmentTime seconds."
             )
@@ -150,6 +165,7 @@ class FfmpegCutter(
                 arrayOf(
                     "ffmpeg",
                     "-hide_banner",
+                    "-n",
                     "-i",
                     mp4File.path,
                     "-c",
@@ -157,7 +173,7 @@ class FfmpegCutter(
                     "-map",
                     "0:v",
                     "-map",
-                    "0:a",
+                    "0:a?",
                     "-map",
                     "0:s?",
                     "-map_metadata",
@@ -171,32 +187,47 @@ class FfmpegCutter(
                     outputFilePattern
                 )
 
-            commandRunner.runCommand(ffmpegCommand, totalDuration = totalDuration)
+            try {
+                commandRunner.runCommand(ffmpegCommand, totalDuration = totalDuration)
+            } catch (exception: Exception) {
+                clearGeneratedSegments(outputDir, segmentFileRegex)
+                throw exception
+            }
 
-            if (areAllSegmentsBelowLimit(outputDir)) {
+            if (areAllSegmentsBelowLimit(outputDir, segmentFileRegex)) {
                 logger.info(
                     "All segments are below the size limit. Segmentation successful."
                 )
-                break
+                return
             } else {
                 logger.warn(
                     "One or more segments exceeded the size limit. Retrying with a smaller segment time."
                 )
                 currentSegmentTime *= CUT_RETRY_SEGMENT_TIME_FACTOR
-                fileUtilities.clearDirectory(outputDir)
+                clearGeneratedSegments(outputDir, segmentFileRegex)
+                if (!currentSegmentTime.isFinite() || currentSegmentTime < MIN_SEGMENT_TIME_SECONDS) {
+                    throw IllegalStateException(
+                        "Unable to produce segments below the size limit without an unsafe segment duration."
+                    )
+                }
                 logger.info(
                     "Decreased segment time to $currentSegmentTime seconds for next attempt."
                 )
                 attempt++
             }
         }
+
+        throw IllegalStateException(
+            "Unable to create segments below the size limit after $MAX_SEGMENT_ATTEMPTS attempts."
+        )
     }
 
     private fun areAllSegmentsBelowLimit(
         outputDir: File,
+        segmentFileRegex: Regex,
         sizeLimit: Long = MAX_FILE_SIZE_BYTES,
     ): Boolean {
-        val segmentFiles = outputDir.listFiles { it.isFile }.orEmpty()
+        val segmentFiles = outputDir.listFiles { it.isFile && segmentFileRegex.matches(it.name) }.orEmpty()
         if (segmentFiles.isEmpty()) {
             logger.warn(
                 "No segment files found in output directory after segmentation command."
@@ -215,5 +246,18 @@ class FfmpegCutter(
             }
             isBelow
         }
+    }
+
+    private fun clearGeneratedSegments(outputDir: File, segmentFileRegex: Regex) {
+        outputDir.listFiles { it.isFile && segmentFileRegex.matches(it.name) }
+            .orEmpty()
+            .forEach { segment ->
+                if (!segment.delete() && segment.exists()) {
+                    throw IllegalStateException(
+                        "Could not remove previous generated segment: ${segment.absolutePath}"
+                    )
+                }
+                logger.info("Removed generated segment ${segment.name}")
+            }
     }
 }

@@ -27,9 +27,11 @@ class WebProgress(
         get() = WebProgressState.wasCancelled
 
     override fun updateProgress(progress: Double, estimatedTimeRemaining: Double) {
-        logger.info("WebProgress - Progress: $progress%, Remaining: ${estimatedTimeRemaining}s")
-        WebProgressState.progress = progress
-        WebProgressState.estimatedTimeRemaining = estimatedTimeRemaining
+        val safeProgress = progress.takeIf { it.isFinite() }?.coerceIn(0.0, 100.0) ?: 0.0
+        val safeRemaining = estimatedTimeRemaining.takeIf { it.isFinite() }?.coerceAtLeast(0.0) ?: 0.0
+        logger.info("WebProgress - Progress: $safeProgress%, Remaining: ${safeRemaining}s")
+        WebProgressState.progress = safeProgress
+        WebProgressState.estimatedTimeRemaining = safeRemaining
         WebProgressState.active = true
     }
 
@@ -39,7 +41,11 @@ class WebProgress(
             val (currentTime, speed) = result
             if (totalDuration > 0) {
                 val progressValue = (currentTime / totalDuration * 100).coerceIn(0.0, 100.0)
-                val estimatedTimeRemaining = ((totalDuration - currentTime) / speed).coerceAtLeast(0.0)
+                val estimatedTimeRemaining =
+                    ((totalDuration - currentTime).coerceAtLeast(0.0) / speed)
+                        .takeIf { it.isFinite() }
+                        ?.coerceAtLeast(0.0)
+                        ?: 0.0
                 updateProgress(progressValue, estimatedTimeRemaining)
             }
         } else if (totalFrames != null && totalFrames > 0) {
@@ -61,8 +67,13 @@ class WebProgress(
         val speedMatch = speedRegex.find(line)?.groupValues?.getOrNull(1)
 
         if (timeMatch != null) {
-            val currentTime = timeCalculator.parseTimeToSeconds(timeMatch)
-            val speed = speedMatch?.toDoubleOrNull() ?: 1.0
+            val currentTime = runCatching { timeCalculator.parseTimeToSeconds(timeMatch) }
+                .getOrNull()
+                ?.takeIf { it.isFinite() && it >= 0.0 }
+                ?: return null
+            val speed = speedMatch?.toDoubleOrNull()
+                ?.takeIf { it.isFinite() && it > 0.0 }
+                ?: 1.0
             return Pair(currentTime, speed)
         }
         return null

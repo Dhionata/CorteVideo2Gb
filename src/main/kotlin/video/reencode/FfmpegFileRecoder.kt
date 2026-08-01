@@ -6,6 +6,7 @@ import data.fileUtilities.FileUtilities
 import data.streams.audio.AudioStream
 import data.timeCalculator.TimeCalculator
 import java.io.File
+import java.util.*
 import kotlin.math.pow
 import org.slf4j.LoggerFactory
 import ui.userNotifier.UserNotifier
@@ -34,6 +35,7 @@ class FfmpegFileRecoder(
 ) : FileRecoder {
     companion object {
         private val logger = LoggerFactory.getLogger(FfmpegFileRecoder::class.java)
+        private val SAFE_EXTENSION = Regex("^[a-z0-9]{1,10}$")
     }
 
     /**
@@ -95,10 +97,13 @@ class FfmpegFileRecoder(
             logger.warn("Could not determine a valid video bitrate. Using Constant Quality mode if applicable.")
         }
 
-        val requestedExtension = userNotifier.whichExtension(inputFile.extension)
+        val requestedExtension = normalizeExtension(
+            inputFile.extension,
+            userNotifier.whichExtension(inputFile.extension)
+        )
 
         val outputFile = fileUtilities.generateUniqueFileName(
-            File(inputFile.parentFile, "${inputFile.nameWithoutExtension}_recoded.${requestedExtension.ifBlank { inputFile.extension }}"),
+            File(inputFile.parentFile, "${inputFile.nameWithoutExtension}_recoded.$requestedExtension"),
         )
 
         val ffmpegCommand = buildFfmpegCommand(
@@ -121,7 +126,7 @@ class FfmpegFileRecoder(
         val ffmpegCommand = mutableListOf<String>()
         ffmpegCommand.add("ffmpeg")
         ffmpegCommand.add("-hide_banner")
-        ffmpegCommand.add("-y")
+        ffmpegCommand.add("-n")
         ffmpegCommand.add("-i")
         ffmpegCommand.add(inputFile.path)
 
@@ -144,7 +149,7 @@ class FfmpegFileRecoder(
 
         ffmpegCommand.add("-c:s")
 
-        if (outputFile.extension == "mp4") {
+        if (outputFile.extension.equals("mp4", ignoreCase = true)) {
             ffmpegCommand.add("mov_text")
         } else {
             ffmpegCommand.add("copy")
@@ -187,5 +192,15 @@ class FfmpegFileRecoder(
 
         ffmpegCommand.add(outputFile.path)
         return ffmpegCommand
+    }
+
+    private fun normalizeExtension(originalExtension: String, requestedExtension: String): String {
+        val normalized = requestedExtension.trim().removePrefix(".").lowercase(Locale.ROOT)
+        val fallback = originalExtension.trim().removePrefix(".").lowercase(Locale.ROOT)
+        val extension = normalized.ifBlank { fallback }
+        require(extension.matches(SAFE_EXTENSION)) {
+            "Invalid output extension. Use only 1 to 10 letters or numbers, without a path."
+        }
+        return extension
     }
 }

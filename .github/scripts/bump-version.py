@@ -1,17 +1,18 @@
 import re
 import subprocess
 import sys
+from typing import Sequence
 
 
-def run_cmd(cmd):
-    result = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, shell=True)
+def run_cmd(cmd: Sequence[str]):
+    result = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, shell=False)
     return result.stdout.strip(), result.stderr.strip(), result.returncode
 
 
 def get_latest_tag():
     # Busca a tag mais recente que comece com 'v' e contenha números separados por pontos
-    stdout, _, code = run_cmd('git describe --tags --match "v[0-9]*" --abbrev=0')
-    if code == 0 and stdout:
+    stdout, _, code = run_cmd(['git', 'describe', '--tags', '--match', 'v[0-9]*', '--abbrev=0'])
+    if code == 0 and stdout and re.fullmatch(r'v[0-9]+(?:\.[0-9]+)*', stdout):
         return stdout
     return None
 
@@ -19,10 +20,10 @@ def get_latest_tag():
 def get_commits_since(tag):
     if tag:
         # Pega as mensagens de commits entre a tag e o HEAD com delimitador especial
-        cmd = f'git log {tag}..HEAD --format="===COMMIT_START===%n%B"'
+        cmd = ['git', 'log', f'{tag}..HEAD', '--format====COMMIT_START===%n%B']
     else:
         # Se não há tag, pega os últimos 50 commits
-        cmd = 'git log -n 50 --format="===COMMIT_START===%n%B"'
+        cmd = ['git', 'log', '-n', '50', '--format====COMMIT_START===%n%B']
     stdout, _, _ = run_cmd(cmd)
     if not stdout:
         return []

@@ -1,7 +1,11 @@
 package data.fileUtilities
 
 import java.io.File
+import java.nio.file.AtomicMoveNotSupportedException
+import java.nio.file.FileAlreadyExistsException
+import java.nio.file.Files
 import java.nio.file.Paths
+import java.nio.file.StandardCopyOption
 import org.slf4j.LoggerFactory
 
 /**
@@ -57,6 +61,56 @@ object OutputPathResolver {
         }
 
         return files.minOf { usableSpaceFor(it) }
+    }
+
+    /**
+     * Returns a non-existing sibling path without changing the requested parent directory.
+     *
+     * This is used by pipelines whose output is not created through [FileUtilitiesDefault].
+     * Keeping the original directory avoids silently redirecting media output while still
+     * preventing an existing user file from being overwritten during normal execution.
+     */
+    fun uniqueSiblingFile(desiredFile: File): File {
+        val absoluteDesired = desiredFile.absoluteFile
+        val parent = absoluteDesired.parentFile
+            ?: throw IllegalArgumentException("Output file must have a parent directory.")
+        val extension = absoluteDesired.extension
+        val baseName = absoluteDesired.nameWithoutExtension
+        var candidate = absoluteDesired
+        var counter = 1L
+
+        while (candidate.exists()) {
+            val suffix = if (extension.isBlank()) "" else ".${extension}"
+            candidate = File(parent, "${baseName}_$counter$suffix")
+            counter++
+        }
+        return candidate
+    }
+
+    /**
+     * Publishes a completed temporary output without replacing an existing user file.
+     *
+     * A collision that happens after the initial name check is handled by selecting the next
+     * sibling name and retrying the move.
+     */
+    fun moveAtomicallyWithoutOverwrite(sourceFile: File, desiredFile: File): File {
+        var destination = uniqueSiblingFile(desiredFile)
+        while (true) {
+            try {
+                try {
+                    Files.move(
+                        sourceFile.toPath(),
+                        destination.toPath(),
+                        StandardCopyOption.ATOMIC_MOVE
+                    )
+                } catch (_: AtomicMoveNotSupportedException) {
+                    Files.move(sourceFile.toPath(), destination.toPath())
+                }
+                return destination
+            } catch (_: FileAlreadyExistsException) {
+                destination = uniqueSiblingFile(destination)
+            }
+        }
     }
 
     private fun ensureDirectory(directory: File): Boolean {

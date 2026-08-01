@@ -2,6 +2,7 @@ package video.reencode.hdr.tenplus.dynamic
 
 import data.MediaAnalyser
 import data.command.CommandRunner
+import data.fileUtilities.OutputPathResolver
 import dependencies.installer.ToolDownloader
 import java.io.File
 import java.util.*
@@ -75,9 +76,11 @@ class FfmpegDoviToHdr10PlusDynamic(
             val rpuJsonFile = File(tempDir, "RPU_export.json")
             val hdr10PlusJsonFile = File(tempDir, "hdr10plus_metadata.json")
             val finalOutputFile =
-                File(
-                    videoFile.parentFile,
-                    "${baseName}_HDR10Plus_Dynamic.${videoFile.extension}"
+                OutputPathResolver.uniqueSiblingFile(
+                    File(
+                        videoFile.parentFile,
+                        "${baseName}_HDR10Plus_Dynamic.${videoFile.extension}"
+                    )
                 )
 
             if (doviToolExe == null || hdr10PlusToolExe == null) {
@@ -88,8 +91,8 @@ class FfmpegDoviToHdr10PlusDynamic(
                 return
             }
 
-            val doviToolPath = doviToolExe!!.absolutePath
-            val hdr10PlusToolPath = hdr10PlusToolExe!!.absolutePath
+            val doviToolPath = (doviToolExe ?: return).absolutePath
+            val hdr10PlusToolPath = (hdr10PlusToolExe ?: return).absolutePath
 
             // ── Step 0: Analyze original file for framerate ─────────────
             logger.info("Analyzing original file for metadata...")
@@ -154,7 +157,7 @@ class FfmpegDoviToHdr10PlusDynamic(
             )
 
             val pipeRemuxCmd = listOf(
-                "ffmpeg", "-y",
+                "ffmpeg", "-n",
                 "-f", "hevc", "-r", fps, "-i", "-", // Read injected HEVC from stdin
                 "-i", videoFile.absolutePath, // Read original file for audio/subs
                 "-map", "0:v", "-map", "1:a?", "-map", "1:s?", "-map", "1:t?",

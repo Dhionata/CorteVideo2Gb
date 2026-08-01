@@ -1,6 +1,8 @@
 package ui.userNotifier
 
 import audio.adjust.AudioAdjustmentData
+import com.google.gson.Gson
+import com.sun.net.httpserver.HttpExchange
 import com.sun.net.httpserver.HttpServer
 import data.Message
 import data.streams.audio.AudioStream
@@ -12,8 +14,10 @@ import java.awt.FlowLayout
 import java.awt.event.WindowAdapter
 import java.awt.event.WindowEvent
 import java.io.File
+import java.net.InetAddress
 import java.net.InetSocketAddress
 import java.net.URI
+import java.security.SecureRandom
 import java.text.MessageFormat
 import java.util.*
 import java.util.concurrent.CountDownLatch
@@ -79,9 +83,19 @@ class WebUserNotifier(private val messages: ResourceBundle = Message().messages)
 
     companion object {
         private val logger = LoggerFactory.getLogger(WebUserNotifier::class.java)
+        private const val API_TOKEN_BYTES = 32
+
+        private fun createApiToken(): String {
+            val bytes = ByteArray(API_TOKEN_BYTES)
+            SecureRandom().nextBytes(bytes)
+            return Base64.getUrlEncoder().withoutPadding().encodeToString(bytes)
+        }
     }
 
-    private val server: HttpServer = HttpServer.create(InetSocketAddress(0), 0)
+    private val apiToken: String = createApiToken()
+    private val gson = Gson()
+    private val server: HttpServer =
+        HttpServer.create(InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0)
     private val port: Int = server.address.port
     private var currentLatch: CountDownLatch? = null
     private var completionLatch: CountDownLatch? = null
@@ -602,16 +616,70 @@ Original: $original""", messages.getString("extensao_desejada"), JOptionPane.PLA
         return value ?: throw OperationCancelledException(cancellationMessage)
     }
 
+    private fun applySecurityHeaders(exchange: HttpExchange) {
+        exchange.responseHeaders.set("Cache-Control", "no-store, no-cache, must-revalidate")
+        exchange.responseHeaders.set("Pragma", "no-cache")
+        exchange.responseHeaders.set("X-Content-Type-Options", "nosniff")
+        exchange.responseHeaders.set("X-Frame-Options", "DENY")
+        exchange.responseHeaders.set("Referrer-Policy", "no-referrer")
+    }
+
+    private fun rejectRequest(exchange: HttpExchange, status: Int, allow: String? = null) {
+        applySecurityHeaders(exchange)
+        if (allow != null) {
+            exchange.responseHeaders.set("Allow", allow)
+        }
+        exchange.sendResponseHeaders(status, -1)
+        exchange.close()
+    }
+
+    private fun requireApiRequest(exchange: HttpExchange, expectedMethod: String): Boolean {
+        val suppliedToken = exchange.requestHeaders.getFirst("X-CorteVideo-Token")
+        if (suppliedToken == null || !java.security.MessageDigest.isEqual(
+                suppliedToken.toByteArray(Charsets.UTF_8),
+                apiToken.toByteArray(Charsets.UTF_8)
+            )
+        ) {
+            logger.warn("Rejected unauthenticated Web API request to ${exchange.requestURI.path}")
+            rejectRequest(exchange, 403)
+            return false
+        }
+
+        if (exchange.requestMethod != expectedMethod) {
+            rejectRequest(exchange, 405, expectedMethod)
+            return false
+        }
+        return true
+    }
+
+    private fun sendTextResponse(
+        exchange: HttpExchange,
+        status: Int,
+        contentType: String,
+        body: String,
+    ) {
+        val responseBytes = body.toByteArray(Charsets.UTF_8)
+        applySecurityHeaders(exchange)
+        exchange.responseHeaders.set("Content-Type", contentType)
+        exchange.sendResponseHeaders(status, responseBytes.size.toLong())
+        exchange.responseBody.use { it.write(responseBytes) }
+    }
+
     private fun setupServerContexts() {
         // Main HTML dashboard context
         server.createContext("/") { exchange ->
-            cancelShutdown()
             if (exchange.requestURI.path != "/") {
-                exchange.sendResponseHeaders(404, -1)
+                rejectRequest(exchange, 404)
                 return@createContext
             }
+            if (exchange.requestMethod != "GET") {
+                rejectRequest(exchange, 405, "GET")
+                return@createContext
+            }
+            cancelShutdown()
 
             var html = getHtmlTemplate()
+            html = html.replace("{{api_token}}", apiToken)
             html = html.replace("{{opcoes}}", messages.getString("opcoes"))
             html = html.replace("{{cancelar}}", messages.getString("cancelar"))
 
@@ -642,14 +710,12 @@ Original: $original""", messages.getString("extensao_desejada"), JOptionPane.PLA
             html = html.replace("{{dovi_to_hdr10plus_dynamic_hint}}", messages.getString("dovi_to_hdr10plus_dynamic_hint").replace("\n", "<br>"))
             html = html.replace("{{remove_dovi_keep_hdr10plus_hint}}", messages.getString("remove_dovi_keep_hdr10plus_hint").replace("\n", "<br>"))
 
-            val responseBytes = html.toByteArray(Charsets.UTF_8)
-            exchange.responseHeaders.set("Content-Type", "text/html; charset=UTF-8")
-            exchange.sendResponseHeaders(200, responseBytes.size.toLong())
-            exchange.responseBody.use { it.write(responseBytes) }
+            sendTextResponse(exchange, 200, "text/html; charset=UTF-8", html)
         }
 
         // Selection API context
         server.createContext("/api/select-option") { exchange ->
+            if (!requireApiRequest(exchange, "POST")) return@createContext
             cancelShutdown()
             val query = exchange.requestURI.query
             val id = query?.split("=")?.getOrNull(1)?.toIntOrNull()
@@ -660,44 +726,40 @@ Original: $original""", messages.getString("extensao_desejada"), JOptionPane.PLA
                 }
                 currentLatch?.countDown()
             }
-            val response = "OK"
-            exchange.sendResponseHeaders(200, response.length.toLong())
-            exchange.responseBody.use { it.write(response.toByteArray()) }
+            sendTextResponse(exchange, 200, "text/plain; charset=UTF-8", "OK")
         }
 
         // Progress API context
         server.createContext("/api/progress") { exchange ->
+            if (!requireApiRequest(exchange, "GET")) return@createContext
             cancelShutdown()
-            val responseJson = """
-                {
-                    "active": ${WebProgressState.active},
-                    "progress": ${WebProgressState.progress},
-                    "estimatedTimeRemaining": ${WebProgressState.estimatedTimeRemaining},
-                    "completed": ${WebProgressState.completed},
-                    "completionMessage": "${WebProgressState.completionMessage.replace("\n", "\\n")}",
-                    "hasGeneratedFile": ${WebProgressState.generatedFile != null},
-                    "gatheringInputs": ${WebProgressState.gatheringInputs}
-                }
-            """.trimIndent()
-            val responseBytes = responseJson.toByteArray(Charsets.UTF_8)
-            exchange.responseHeaders.set("Content-Type", "application/json; charset=UTF-8")
-            exchange.sendResponseHeaders(200, responseBytes.size.toLong())
-            exchange.responseBody.use { it.write(responseBytes) }
+            val responseJson = gson.toJson(
+                mapOf(
+                    "active" to WebProgressState.active,
+                    "progress" to WebProgressState.progress,
+                    "estimatedTimeRemaining" to WebProgressState.estimatedTimeRemaining,
+                    "completed" to WebProgressState.completed,
+                    "completionMessage" to WebProgressState.completionMessage,
+                    "hasGeneratedFile" to (WebProgressState.generatedFile != null),
+                    "gatheringInputs" to WebProgressState.gatheringInputs
+                )
+            )
+            sendTextResponse(exchange, 200, "application/json; charset=UTF-8", responseJson)
         }
 
         // Cancel Progress API context
         server.createContext("/api/cancel-progress") { exchange ->
+            if (!requireApiRequest(exchange, "POST")) return@createContext
             cancelShutdown()
             WebProgressState.wasCancelled = true
             WebProgressState.currentProcess?.destroy()
             logger.info("Process cancelled by user from Web UI.")
-            val response = "OK"
-            exchange.sendResponseHeaders(200, response.length.toLong())
-            exchange.responseBody.use { it.write(response.toByteArray()) }
+            sendTextResponse(exchange, 200, "text/plain; charset=UTF-8", "OK")
         }
 
         // Open Generated Folder API context
         server.createContext("/api/open-folder") { exchange ->
+            if (!requireApiRequest(exchange, "POST")) return@createContext
             cancelShutdown()
             val file = WebProgressState.generatedFile
             if (file != null && file.exists()) {
@@ -721,13 +783,12 @@ Original: $original""", messages.getString("extensao_desejada"), JOptionPane.PLA
                     logger.error("Failed to open folder/file path", e)
                 }
             }
-            val response = "OK"
-            exchange.sendResponseHeaders(200, response.length.toLong())
-            exchange.responseBody.use { it.write(response.toByteArray()) }
+            sendTextResponse(exchange, 200, "text/plain; charset=UTF-8", "OK")
         }
 
         // Dismiss Completion view context
         server.createContext("/api/dismiss-completion") { exchange ->
+            if (!requireApiRequest(exchange, "POST")) return@createContext
             cancelShutdown()
             WebProgressState.completed = false
             WebProgressState.completionMessage = ""
@@ -736,13 +797,12 @@ Original: $original""", messages.getString("extensao_desejada"), JOptionPane.PLA
             // Unblock the main execution thread waiting for showInfo acknowledgment
             completionLatch?.countDown()
 
-            val response = "OK"
-            exchange.sendResponseHeaders(200, response.length.toLong())
-            exchange.responseBody.use { it.write(response.toByteArray()) }
+            sendTextResponse(exchange, 200, "text/plain; charset=UTF-8", "OK")
         }
 
         // Logs API context
         server.createContext("/api/logs") { exchange ->
+            if (!requireApiRequest(exchange, "GET")) return@createContext
             cancelShutdown()
             val logFile = File("logs/application.log")
             val content = if (logFile.exists()) {
@@ -750,14 +810,13 @@ Original: $original""", messages.getString("extensao_desejada"), JOptionPane.PLA
             } else {
                 "Logs do aplicativo indisponíveis ou arquivo logs/application.log não encontrado."
             }
-            val responseBytes = content.toByteArray(Charsets.UTF_8)
-            exchange.responseHeaders.set("Content-Type", "text/plain; charset=UTF-8")
-            exchange.sendResponseHeaders(200, responseBytes.size.toLong())
-            exchange.responseBody.use { it.write(responseBytes) }
+            sendTextResponse(exchange, 200, "text/plain; charset=UTF-8", content)
         }
 
         // Shutdown API context
         server.createContext("/api/shutdown") { exchange ->
+            if (!requireApiRequest(exchange, "POST")) return@createContext
+            cancelShutdown()
             logger.info("Chamada para fechar o backend recebida da aba do navegador.")
             isShuttingDown = true
             shutdownTimer.schedule(object : TimerTask() {
@@ -769,9 +828,7 @@ Original: $original""", messages.getString("extensao_desejada"), JOptionPane.PLA
                 }
             }, 1500)
 
-            val response = "OK"
-            exchange.sendResponseHeaders(200, response.length.toLong())
-            exchange.responseBody.use { it.write(response.toByteArray()) }
+            sendTextResponse(exchange, 200, "text/plain; charset=UTF-8", "OK")
         }
     }
 
@@ -1319,6 +1376,14 @@ Original: $original""", messages.getString("extensao_desejada"), JOptionPane.PLA
                 </div>
 
                 <script>
+                    const API_TOKEN = '{{api_token}}';
+                    function apiFetch(url, options = {}) {
+                        const headers = Object.assign({}, options.headers || {}, {
+                            'X-CorteVideo-Token': API_TOKEN
+                        });
+                        return fetch(url, Object.assign({}, options, { headers: headers }));
+                    }
+
                     let currentUIState = 'DASHBOARD';
 
                     function setUIState(state) {
@@ -1335,7 +1400,7 @@ Original: $original""", messages.getString("extensao_desejada"), JOptionPane.PLA
                         if (id !== -1) {
                             setUIState('PROCESSING');
                         }
-                        fetch('/api/select-option?id=' + id)
+                        apiFetch('/api/select-option?id=' + encodeURIComponent(id), { method: 'POST' })
                             .then(() => {
                                 if (id === -1) {
                                     document.body.innerHTML = '<div style="display:flex;justify-content:center;align-items:center;height:100vh;flex-direction:column;background:#000;">' +
@@ -1347,18 +1412,18 @@ Original: $original""", messages.getString("extensao_desejada"), JOptionPane.PLA
                     }
 
                     function cancelProgress() {
-                        fetch('/api/cancel-progress')
+                        apiFetch('/api/cancel-progress', { method: 'POST' })
                             .then(() => {
                                 setUIState('DASHBOARD');
                             });
                     }
 
                     function openFolder() {
-                        fetch('/api/open-folder');
+                        apiFetch('/api/open-folder', { method: 'POST' });
                     }
 
                     function dismissCompletion() {
-                        fetch('/api/dismiss-completion')
+                        apiFetch('/api/dismiss-completion', { method: 'POST' })
                             .then(() => {
                                 setUIState('DASHBOARD');
                             });
@@ -1375,7 +1440,7 @@ Original: $original""", messages.getString("extensao_desejada"), JOptionPane.PLA
                     function updateLogs() {
                         if (!drawer.classList.contains('open')) return;
                         
-                        fetch('/api/logs')
+                        apiFetch('/api/logs')
                             .then(res => res.text())
                             .then(text => {
                                 const terminal = document.getElementById('terminal');
@@ -1401,7 +1466,7 @@ Original: $original""", messages.getString("extensao_desejada"), JOptionPane.PLA
                     }
 
                     function checkProgress() {
-                        fetch('/api/progress')
+                        apiFetch('/api/progress')
                             .then(res => res.json())
                             .then(data => {
                                 if (data.completed) {
@@ -1445,11 +1510,18 @@ Original: $original""", messages.getString("extensao_desejada"), JOptionPane.PLA
                     setInterval(updateLogs, 1500);
                     setInterval(checkProgress, 800);
 
+                    let shutdownNotified = false;
+                    function notifyShutdown() {
+                        if (shutdownNotified) return;
+                        shutdownNotified = true;
+                        apiFetch('/api/shutdown', { method: 'POST', keepalive: true }).catch(() => {});
+                    }
+
                     window.addEventListener('pagehide', () => {
-                        navigator.sendBeacon('/api/shutdown');
+                        notifyShutdown();
                     });
                     window.addEventListener('beforeunload', () => {
-                        navigator.sendBeacon('/api/shutdown');
+                        notifyShutdown();
                     });
                 </script>
             </body>

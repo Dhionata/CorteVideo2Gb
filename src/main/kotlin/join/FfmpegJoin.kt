@@ -68,28 +68,30 @@ class FfmpegJoin(
     private fun canUseConcatDemuxer(analysisResults: List<MediaAnalysisResult>): Boolean {
         if (analysisResults.size <= 1) return true
 
-        val firstAnalysis = analysisResults.first()
-        val firstVideoCodec = firstAnalysis.videoStreams.firstOrNull()?.codec
-        val firstAudioCodec = firstAnalysis.audioStreams.firstOrNull()?.codec
-        val firstWidth = firstAnalysis.videoStreams.firstOrNull()?.width
-        val firstHeight = firstAnalysis.videoStreams.firstOrNull()?.height
-        val firstFrameRate = firstAnalysis.videoStreams.firstOrNull()?.frameRate
+        val firstLayout = streamLayout(analysisResults.first())
+        return analysisResults.drop(1).all { streamLayout(it) == firstLayout }
+    }
 
-        for (i in 1 until analysisResults.size) {
-            val analysis = analysisResults[i]
-            if (analysis.videoStreams.firstOrNull()?.codec != firstVideoCodec) return false
-            if (analysis.audioStreams.firstOrNull()?.codec != firstAudioCodec) return false
-            if (analysis.videoStreams.firstOrNull()?.width != firstWidth) return false
-            if (analysis.videoStreams.firstOrNull()?.height != firstHeight) return false
-            if (analysis.videoStreams.firstOrNull()?.frameRate != firstFrameRate) return false
-            // For a robust concat demuxer, we ensure at least resolution, framerate and codecs match.
+    /**
+     * The concat demuxer copies packets without normalizing them. Every stream layout and the
+     * properties that affect decoding therefore need to match, not only the first stream.
+     */
+    private fun streamLayout(analysis: MediaAnalysisResult): List<List<List<String?>>> {
+        val video = analysis.videoStreams.map {
+            listOf(it.codec, it.width, it.height, it.frameRate, it.pixelFormat)
         }
-        return true
+        val audio = analysis.audioStreams.map {
+            listOf(it.codec, it.sampleRate, it.channels)
+        }
+        val subtitles = analysis.subtitleStreams.map {
+            listOf(it.codec, it.isTextBased.toString())
+        }
+        return listOf(video, audio, subtitles)
     }
 
 
     private fun joinUsingDemuxer(analysisResults: List<MediaAnalysisResult>, outputFile: File) {
-        val listFile = File(outputFile.parentFile, "files_to_join.txt")
+        val listFile = File.createTempFile(".cortevideo-join-", ".txt", outputFile.parentFile)
 
         val listContent = buildString {
             analysisResults.forEach { result ->

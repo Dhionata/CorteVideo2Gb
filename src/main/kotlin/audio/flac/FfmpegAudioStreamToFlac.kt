@@ -4,17 +4,14 @@ import data.command.CommandRunner
 import data.fileUtilities.FileUtilities
 import data.streams.audio.AudioStream
 import java.io.File
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.async
-import kotlinx.coroutines.awaitAll
-import kotlinx.coroutines.runBlocking
 import org.slf4j.LoggerFactory
 
 /**
  * FFmpeg-based implementation of the [AudioStreamToFlac] interface.
  *
  * This class handles the extraction and conversion of specific audio streams into the FLAC format
- * using the FFmpeg command-line tool. It supports parallel conversion of multiple streams using coroutines.
+ * using the FFmpeg command-line tool. Conversions are serialized because the injected command
+ * runner owns one progress/cancellation channel shared by the application.
  *
  * @property fileUtilities Service used to generate temporary file names and paths.
  * @property commandRunner Service responsible for executing the FFmpeg commands.
@@ -28,10 +25,10 @@ class FfmpegAudioStreamToFlac(
     }
 
     /**
-     * Asynchronously converts multiple audio streams to FLAC format in parallel.
+     * Converts multiple audio streams to FLAC format sequentially.
      *
-     * This method utilizes Kotlin coroutines to spawn parallel tasks for each stream conversion,
-     * significantly speeding up the process when dealing with multiple unsupported audio tracks.
+     * Serial execution keeps progress reporting, cancellation, and process ownership consistent
+     * when a single CommandRunner instance is shared by the application.
      *
      * @param streamsToConvert The list of audio streams that require conversion.
      * @param originalFile The source media file containing the streams.
@@ -40,44 +37,48 @@ class FfmpegAudioStreamToFlac(
     override fun convertToFlac(
         streamsToConvert: List<AudioStream>,
         originalFile: File,
-    ): Map<String, File> = runBlocking {
-        val deferredConversions = streamsToConvert.map { audioStream ->
-            async(Dispatchers.IO) {
-                logger.info("Unsupported audio stream found: {codec: ${audioStream.codec}, index: ${audioStream.index}}")
-                val streamIndex = audioStream.index ?: run {
-                    logger.error("Cannot convert audio stream as it has no index. Stream details: $audioStream")
-                    return@async null
-                }
+    ): Map<String, File> {
+        val convertedStreams = linkedMapOf<String, File>()
+        streamsToConvert.forEach { audioStream ->
+            logger.info("Unsupported audio stream found: {codec: ${audioStream.codec}, index: ${audioStream.index}}")
+            val streamIndex = audioStream.index ?: run {
+                logger.error("Cannot convert audio stream as it has no index. Stream details: $audioStream")
+                return@forEach
+            }
 
-                val flacFile = fileUtilities.generateUniqueFileName(
-                    File(originalFile.parentFile, "${originalFile.nameWithoutExtension}_${streamIndex}.flac")
-                ).also {
-                    logger.info("Temporary file $it will be deleted on exit!")
-                    it.deleteOnExit()
-                }
+            val flacFile = fileUtilities.generateUniqueFileName(
+                File(originalFile.parentFile, "${originalFile.nameWithoutExtension}_${streamIndex}.flac")
+            ).also {
+                logger.info("Temporary file $it will be deleted on exit!")
+                it.deleteOnExit()
+            }
 
-                val command = arrayOf(
-                    "ffmpeg",
-                    "-hide_banner",
-                    "-i",
-                    originalFile.path,
-                    "-map",
-                    "0:$streamIndex",
-                    "-map_metadata",
-                    "0",
-                    "-c:a",
-                    "flac",
-                    "-compression_level",
-                    "5",
-                    flacFile.path
-                )
+            val command = arrayOf(
+                "ffmpeg",
+                "-hide_banner",
+                "-i",
+                originalFile.path,
+                "-map",
+                "0:$streamIndex",
+                "-map_metadata",
+                "0",
+                "-c:a",
+                "flac",
+                "-compression_level",
+                "5",
+                flacFile.path
+            )
 
+            try {
                 commandRunner.runCommand(command)
-                streamIndex to flacFile
+                convertedStreams[streamIndex] = flacFile
+            } catch (exception: Exception) {
+                flacFile.delete()
+                throw exception
             }
         }
 
-        deferredConversions.awaitAll().filterNotNull().toMap()
+        return convertedStreams
     }
 
     /**
@@ -127,6 +128,7 @@ class FfmpegAudioStreamToFlac(
             }
         } catch (e: Exception) {
             logger.error("Error during FLAC conversion for stream $streamIndexToConvert from ${inputFile.name}: ${e.message}", e)
+            flacFile.delete()
             null
         }
     }

@@ -55,11 +55,16 @@ class FfmpegConverterMp4(
         logger.info("Starting MP4 conversion process for: ${file.name}")
 
         val analysisResult = mediaAnalyser.analyse(file)
+        val videoCodec = analysisResult.videoStreams.firstOrNull()?.codec
+        val needsVideoReencoding = videoCodec?.lowercase() in unsupportedVideoCodecInMp4
         val unsupportedAudioStreams = analysisResult.audioStreams.filter {
             it.codec?.lowercase() !in supportedAudioCodecs
         }
 
-        if (file.extension.equals("mp4", ignoreCase = true) && unsupportedAudioStreams.isEmpty()) {
+        if (file.extension.equals("mp4", ignoreCase = true) &&
+            unsupportedAudioStreams.isEmpty() &&
+            !needsVideoReencoding
+        ) {
             logger.info("File is already a compatible MP4. No conversion needed.")
             return Pair(file, analysisResult)
         }
@@ -72,10 +77,6 @@ class FfmpegConverterMp4(
             logger.info("Created ${flacFiles.size} temporary FLAC files for unsupported audio streams.")
         }
 
-        val videoStream = analysisResult.videoStreams.firstOrNull()
-        val videoCodec = videoStream?.codec
-
-        val needsVideoReencoding = videoCodec?.lowercase() in unsupportedVideoCodecInMp4
         val sourceFileForMuxing = if (needsVideoReencoding) {
             logger.warn("Unsupported video codec '$videoCodec' found in '${file.name}'. Re-encoding video stream.")
             videoFlacCombiner.combine(file, flacFiles, analysisResult)
@@ -122,7 +123,14 @@ class FfmpegConverterMp4(
 
         ffmpegCommand.addAll(listOf("-map", "0:v"))
 
-        audioStreamToFlac.mapAudioStreams(analysisResult.audioStreams, flacFiles, ffmpegCommand)
+        val sourceUsesOriginalStreamIndexes =
+            inputFile.absoluteFile == analysisResult.mediaFile.originalFile?.absoluteFile
+        mapAudioStreamsForMuxing(
+            analysisResult.audioStreams,
+            flacFiles,
+            ffmpegCommand,
+            sourceUsesOriginalStreamIndexes
+        )
         logger.info("Mapped ${analysisResult.audioStreams.size} audio streams.")
 
         ffmpegCommand.addAll(listOf("-c:v", "copy"))
@@ -132,14 +140,21 @@ class FfmpegConverterMp4(
         }
         logger.info("Set all video and audio streams to be copied.")
 
-        val compatibleSubtitleStreams = analysisResult.subtitleStreams.filter { it.isTextBased }
+        val compatibleSubtitleStreams = analysisResult.subtitleStreams.mapIndexedNotNull { sourceSubtitleIndex, subtitleStream ->
+            if (subtitleStream.isTextBased) sourceSubtitleIndex to subtitleStream else null
+        }
         if (compatibleSubtitleStreams.isNotEmpty()) {
             logger.info("Found ${compatibleSubtitleStreams.size} compatible subtitle streams to convert.")
-            compatibleSubtitleStreams.forEachIndexed { outputSubtitleIndex, subStream ->
+            compatibleSubtitleStreams.forEachIndexed { outputSubtitleIndex, (sourceSubtitleIndex, subStream) ->
                 val streamIndex = subStream.index
                 if (streamIndex != null) {
                     ffmpegCommand.add("-map")
-                    ffmpegCommand.add("0:$streamIndex")
+                    val inputSpecifier = if (sourceUsesOriginalStreamIndexes) {
+                        "0:$streamIndex"
+                    } else {
+                        "0:s:$sourceSubtitleIndex"
+                    }
+                    ffmpegCommand.add(inputSpecifier)
                     ffmpegCommand.add("-c:s:$outputSubtitleIndex")
                     ffmpegCommand.add("mov_text")
                 } else {
@@ -157,5 +172,35 @@ class FfmpegConverterMp4(
         logger.info("Set subtitle codec and metadata mapping.")
 
         return ffmpegCommand.toTypedArray()
+    }
+
+    private fun mapAudioStreamsForMuxing(
+        audioStreams: List<data.streams.audio.AudioStream>,
+        flacFiles: Map<String, File>,
+        commandList: MutableList<String>,
+        sourceUsesOriginalStreamIndexes: Boolean,
+    ) {
+        val flacPathToInputIndex = flacFiles.values
+            .map { it.path }
+            .distinct()
+            .mapIndexed { index, path -> path to (index + 1) }
+            .toMap()
+
+        audioStreams.forEachIndexed { audioOrdinal, audioStream ->
+            val streamIndex = audioStream.index
+                ?: throw IllegalStateException("Audio stream index is missing during MP4 muxing.")
+            val flacFile = flacFiles[streamIndex]
+            val inputSpecifier = if (flacFile != null) {
+                val inputIndex = flacPathToInputIndex[flacFile.path]
+                    ?: throw IllegalStateException("Could not resolve temporary FLAC input.")
+                "$inputIndex:a:0"
+            } else if (sourceUsesOriginalStreamIndexes) {
+                "0:$streamIndex"
+            } else {
+                "0:a:$audioOrdinal"
+            }
+            commandList.add("-map")
+            commandList.add(inputSpecifier)
+        }
     }
 }

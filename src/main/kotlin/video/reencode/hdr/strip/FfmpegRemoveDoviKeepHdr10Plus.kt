@@ -1,6 +1,7 @@
 package video.reencode.hdr.strip
 
 import data.command.CommandRunner
+import data.fileUtilities.OutputPathResolver
 import dependencies.installer.ToolDownloader
 import java.io.File
 import java.util.*
@@ -138,7 +139,14 @@ class FfmpegRemoveDoviKeepHdr10Plus(
             val baseName = videoFile.nameWithoutExtension
             val hdr10PlusJsonFile = File(tempDir, "hdr10plus_metadata.json")
             val tempInjectedHevcFile = File(tempDir, "video_hdr10plus.hevc")
-            val finalOutputFile = File(videoFile.parentFile, "${baseName}_Pure_HDR10Plus.${videoFile.extension}")
+            val desiredOutputFile = File(
+                videoFile.parentFile,
+                "${baseName}_Pure_HDR10Plus.${videoFile.extension}"
+            )
+            val tempRemuxFile = File(
+                tempDir,
+                "remuxed.${videoFile.extension.ifBlank { "mkv" }}"
+            )
 
             if (doviToolExe == null || hdr10PlusToolExe == null) {
                 logger.warn("External tools not available. Aborting conversion.")
@@ -148,8 +156,8 @@ class FfmpegRemoveDoviKeepHdr10Plus(
                 return
             }
 
-            val doviToolPath = doviToolExe!!.absolutePath
-            val hdr10PlusToolPath = hdr10PlusToolExe!!.absolutePath
+            val doviToolPath = (doviToolExe ?: return).absolutePath
+            val hdr10PlusToolPath = (hdr10PlusToolExe ?: return).absolutePath
 
             // ── Step 1: Extract original HDR10+ metadata to JSON ─────────────
             logger.info("Extracting HDR10+ metadata from: ${videoFile.name}")
@@ -213,7 +221,7 @@ class FfmpegRemoveDoviKeepHdr10Plus(
             logger.info("Remuxing tracks into clean MKV using mkvmerge ($mkvmergePath)...")
             val remuxCmd = arrayOf(
                 mkvmergePath,
-                "-o", finalOutputFile.absolutePath,
+                "-o", tempRemuxFile.absolutePath,
                 "--no-video", videoFile.absolutePath,
                 tempInjectedHevcFile.absolutePath
             )
@@ -223,6 +231,14 @@ class FfmpegRemoveDoviKeepHdr10Plus(
             } else if (remuxExitCode == 1) {
                 logger.warn("mkvmerge completed with warnings: $remuxOutput")
             }
+
+            if (!tempRemuxFile.exists() || tempRemuxFile.length() == 0L) {
+                throw RuntimeException("mkvmerge did not generate a valid remuxed file.")
+            }
+            val finalOutputFile = OutputPathResolver.moveAtomicallyWithoutOverwrite(
+                tempRemuxFile,
+                desiredOutputFile
+            )
 
             logger.info("Dolby Vision layer stripped successfully: ${finalOutputFile.name}")
             userNotifier.showInfo(messages.getString("dovi_removido_hdr10plus_preservado_sucesso"))

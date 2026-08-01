@@ -1,6 +1,7 @@
 package video.reencode.hdr.tenplus
 
 import data.command.CommandRunner
+import data.fileUtilities.OutputPathResolver
 import dependencies.installer.ToolDownloader
 import java.io.File
 import java.util.*
@@ -44,7 +45,9 @@ class FfmpegDoviToHdr10Plus(
      */
     override fun convert(videoFile: File, userNotifier: UserNotifier, messages: ResourceBundle) {
         val finalOutputFile =
-            File(videoFile.parentFile, "${videoFile.nameWithoutExtension}_HDR10Plus.${videoFile.extension}")
+            OutputPathResolver.uniqueSiblingFile(
+                File(videoFile.parentFile, "${videoFile.nameWithoutExtension}_HDR10Plus.${videoFile.extension}")
+            )
 
         // Tools should already be verified via verifyDependencies
         if (doviToolExe == null) {
@@ -83,7 +86,7 @@ class FfmpegDoviToHdr10Plus(
 
             logger.info("Remuxing into final video using FFmpeg...")
             val ffmpegRemuxCmd = arrayOf(
-                "ffmpeg", "-y",
+                "ffmpeg", "-n",
                 "-i", videoFile.absolutePath,
                 "-f", "hevc", "-i", tempBLFile.absolutePath,
                 "-map", "1:v", "-map", "0:a?", "-map", "0:s?", "-map", "0:t?",

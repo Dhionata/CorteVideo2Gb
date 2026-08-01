@@ -1,5 +1,6 @@
 package video.reencode.hdr
 
+import data.command.ExecutableResolver
 import java.io.File
 import org.slf4j.LoggerFactory
 
@@ -21,7 +22,7 @@ abstract class AbstractDoviPipelineRunner {
      */
     protected fun runPipeline(commands: List<List<String>>) {
         val builders = commands.map { cmd ->
-            ProcessBuilder(cmd).redirectError(ProcessBuilder.Redirect.INHERIT)
+            ProcessBuilder(ExecutableResolver.resolve(cmd)).redirectError(ProcessBuilder.Redirect.INHERIT)
         }
 
         val processes = ProcessBuilder.startPipeline(builders)

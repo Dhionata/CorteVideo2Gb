@@ -21,6 +21,7 @@ class CommandRunnerDefault(private val progress: Progress) : CommandRunner {
     companion object {
         private val logger = LoggerFactory.getLogger(CommandRunnerDefault::class.java)
         private val runningProcesses = Collections.synchronizedSet(HashSet<Process>())
+        private const val MAX_CAPTURED_OUTPUT_CHARS = 2_000_000
 
         init {
             Runtime.getRuntime().addShutdownHook(Thread {
@@ -60,7 +61,8 @@ class CommandRunnerDefault(private val progress: Progress) : CommandRunner {
         totalDuration: Double?,
         totalFrames: Long?,
     ): Pair<Int, String> {
-        logger.info("Executing command: ${command.joinToString(" ")}")
+        val resolvedCommand = ExecutableResolver.resolve(command)
+        logger.info("Executing command: ${resolvedCommand.joinToString(" ")}")
 
         if (workingDirectory != null) {
             logger.info("Working Directory: ${workingDirectory.absolutePath}")
@@ -68,7 +70,7 @@ class CommandRunnerDefault(private val progress: Progress) : CommandRunner {
             logger.info("Using default working directory.")
         }
 
-        val processBuilder = ProcessBuilder(*command).redirectErrorStream(true)
+        val processBuilder = ProcessBuilder(*resolvedCommand).redirectErrorStream(true)
 
         workingDirectory?.let {
             processBuilder.directory(it)
@@ -97,6 +99,10 @@ class CommandRunnerDefault(private val progress: Progress) : CommandRunner {
             try {
                 reader.forEachLine { line ->
                     outputStringBuilder.append(line).append("\n")
+                    if (outputStringBuilder.length > MAX_CAPTURED_OUTPUT_CHARS) {
+                        val excess = outputStringBuilder.length - MAX_CAPTURED_OUTPUT_CHARS
+                        outputStringBuilder.delete(0, excess)
+                    }
                     progress.handleProgressUpdate(line, totalDuration ?: 0.0, totalFrames)
                 }
             } finally {
@@ -106,7 +112,7 @@ class CommandRunnerDefault(private val progress: Progress) : CommandRunner {
 
             val output = outputStringBuilder.toString().trim()
             val exitCode = process.waitFor()
-            logger.info("Full Output:\n$output")
+            logger.info("Command output (last $MAX_CAPTURED_OUTPUT_CHARS characters):\n$output")
 
             if (progress.wasCancelled) {
                 logger.info("Process execution cancelled by user.")
@@ -122,4 +128,5 @@ class CommandRunnerDefault(private val progress: Progress) : CommandRunner {
             runningProcesses.remove(process)
         }
     }
+
 }
