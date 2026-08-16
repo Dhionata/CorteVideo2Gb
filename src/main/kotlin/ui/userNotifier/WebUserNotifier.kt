@@ -5,6 +5,7 @@ import com.google.gson.Gson
 import com.sun.net.httpserver.HttpExchange
 import com.sun.net.httpserver.HttpServer
 import data.Message
+import data.fileUtilities.SystemFileOpener
 import data.streams.audio.AudioStream
 import java.awt.BorderLayout
 import java.awt.Component
@@ -94,8 +95,7 @@ class WebUserNotifier(private val messages: ResourceBundle = Message().messages)
 
     private val apiToken: String = createApiToken()
     private val gson = Gson()
-    private val server: HttpServer =
-        HttpServer.create(InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0)
+    private val server: HttpServer = HttpServer.create(InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0)
     private val port: Int = server.address.port
     private var currentLatch: CountDownLatch? = null
     private var completionLatch: CountDownLatch? = null
@@ -636,8 +636,7 @@ Original: $original""", messages.getString("extensao_desejada"), JOptionPane.PLA
     private fun requireApiRequest(exchange: HttpExchange, expectedMethod: String): Boolean {
         val suppliedToken = exchange.requestHeaders.getFirst("X-CorteVideo-Token")
         if (suppliedToken == null || !java.security.MessageDigest.isEqual(
-                suppliedToken.toByteArray(Charsets.UTF_8),
-                apiToken.toByteArray(Charsets.UTF_8)
+                suppliedToken.toByteArray(Charsets.UTF_8), apiToken.toByteArray(Charsets.UTF_8)
             )
         ) {
             logger.warn("Rejected unauthenticated Web API request to ${exchange.requestURI.path}")
@@ -764,20 +763,7 @@ Original: $original""", messages.getString("extensao_desejada"), JOptionPane.PLA
             val file = WebProgressState.generatedFile
             if (file != null && file.exists()) {
                 try {
-                    if (Desktop.isDesktopSupported()) {
-                        Desktop.getDesktop().open(file)
-                    } else {
-                        val rt = Runtime.getRuntime()
-                        val path = file.absolutePath
-                        val os = System.getProperty("os.name").lowercase()
-                        if (os.contains("win")) {
-                            rt.exec(arrayOf("cmd.exe", "/c", "start", "", path))
-                        } else if (os.contains("mac")) {
-                            rt.exec(arrayOf("open", path))
-                        } else {
-                            rt.exec(arrayOf("xdg-open", path))
-                        }
-                    }
+                    SystemFileOpener.open(file)
                     logger.info("Opened folder or file path: ${file.absolutePath}")
                 } catch (e: Exception) {
                     logger.error("Failed to open folder/file path", e)

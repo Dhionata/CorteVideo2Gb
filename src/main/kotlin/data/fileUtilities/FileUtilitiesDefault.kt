@@ -1,19 +1,42 @@
 package data.fileUtilities
 
-import java.awt.Desktop
 import java.io.File
+import java.util.*
 import org.slf4j.LoggerFactory
 
 /**
  * Default implementation of the [FileUtilities] interface.
  *
- * This class provides standard file system operations using the Java `File` API and `Desktop` API.
+ * This class provides standard file system operations using the Java `File` API and [SystemFileOpener].
  * It handles resolving writable directories, generating unique filenames by appending incremental
  * counters, clearing directories, and opening files or directories automatically upon application exit.
  */
 class FileUtilitiesDefault : FileUtilities {
     companion object {
         private val logger = LoggerFactory.getLogger(FileUtilitiesDefault::class.java)
+        private val filesToOpenOnExit = Collections.synchronizedSet(LinkedHashSet<File>())
+
+        init {
+            Runtime.getRuntime().addShutdownHook(Thread({
+                synchronized(filesToOpenOnExit) {
+                    if (filesToOpenOnExit.isNotEmpty()) {
+                        logger.info("Executing shutdown hook to open ${filesToOpenOnExit.size} registered path(s).")
+                        filesToOpenOnExit.forEach { file ->
+                            if (file.exists()) {
+                                try {
+                                    logger.info("{} will be opened on exit", file.absolutePath)
+                                    SystemFileOpener.open(file)
+                                } catch (t: Throwable) {
+                                    logger.warn("Failed to open {} on exit: {}", file.absolutePath, t.message)
+                                }
+                            } else {
+                                logger.info("Skipping opening non-existing file on exit: {}", file.absolutePath)
+                            }
+                        }
+                    }
+                }
+            }, "FileUtilities-ShutdownHook"))
+        }
     }
 
     /**
@@ -81,22 +104,13 @@ class FileUtilitiesDefault : FileUtilities {
      * @param file The file or directory to open.
      */
     override fun openOnExit(file: File) {
-        if (!Desktop.isDesktopSupported() || !file.exists()) {
+        if (!file.exists()) {
             logger.info("Skipping openOnExit for {}", file.absolutePath)
             return
         }
 
-        Runtime.getRuntime()
-            .addShutdownHook(
-                Thread {
-                    try {
-                        logger.info("{} will be opened on exit", file)
-                        Desktop.getDesktop().open(file)
-                    } catch (t: Throwable) {
-                        logger.warn("Failed to open {} on exit: {}", file.absolutePath, t.message)
-                    }
-                }
-            )
+        filesToOpenOnExit.add(file.absoluteFile)
+        logger.info("Registered {} to be opened on exit", file.absolutePath)
     }
 
     /**
