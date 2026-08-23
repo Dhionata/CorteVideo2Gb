@@ -126,7 +126,7 @@ jobs:
       - name: Rebuild JAR with Bumped Version
         if: steps.hash_check.outputs.skip_release != 'true'
         run: |
-          ./gradlew jar
+          ./gradlew clean jar
 
       - name: Commit and Push build.gradle.kts
         if: steps.hash_check.outputs.skip_release != 'true'
@@ -166,6 +166,6 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          gh release create v${{ env.NEW_VERSION }} build/libs/*.jar \
+          gh release create v${{ env.NEW_VERSION }} build/libs/CorteVideo2Gb-${{ env.NEW_VERSION }}.jar \
             --title "Release v${{ env.NEW_VERSION }}" \
             --notes-file changelog.txt
