@@ -3,12 +3,12 @@ package audio.adjust
 import ApplicationDependencies
 import data.fileUtilities.FileUtilities
 import data.fileUtilities.RequiredSpaceEstimator
-import java.util.*
 import org.slf4j.LoggerFactory
 import ui.commands.MenuCommand
 import ui.commands.SafeRunner
 import ui.fileSelector.VideoFileSelector
 import ui.userNotifier.UserNotifier
+import java.util.*
 
 class AudioAdjustmentCommand : MenuCommand {
     private val logger = LoggerFactory.getLogger(AudioAdjustmentCommand::class.java)
@@ -20,7 +20,7 @@ class AudioAdjustmentCommand : MenuCommand {
         userNotifier: UserNotifier,
         messages: ResourceBundle,
     ) {
-        val selectedFiles = fileSelector.selectVideoFiles(ignoreSize = true)
+        val selectedFiles = fileSelector.selectVideoFiles(many = true, ignoreSize = true)
         logger.info("Audio adjustment option selected for files: ${selectedFiles.joinToString { it.name }}")
         val requiredSpace = RequiredSpaceEstimator.audioAdjustment(selectedFiles)
 

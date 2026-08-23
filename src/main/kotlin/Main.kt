@@ -11,20 +11,13 @@ import dependencies.manager.DefaultDependencyManager
 import dependencies.manager.DependencyManager
 import dependencies.programChecker.DefaultProgramChecker
 import dependencies.programChecker.ProgramChecker
-import java.util.*
-import javax.swing.JFrame
-import javax.swing.JOptionPane
 import join.JoinCommand
 import merge.MergeCommand
 import mp4.converter.ConvertToMp4Command
 import mp4.extension.ChangeExtensionCommand
 import org.slf4j.LoggerFactory
-import ui.ClassicUiFactory
-import ui.MenuOption
-import ui.OperationCancelledException
-import ui.ThemeConfig
-import ui.WebUiFactory
-import ui.fileSelector.AwtFileDialogVideoFileSelector
+import ui.*
+import ui.fileSelector.DefaultVideoFileSelector
 import ui.fileSelector.VideoFileSelector
 import video.quality.QualityCalculationCommand
 import video.reencode.RecodeCommand
@@ -32,6 +25,9 @@ import video.reencode.hdr.strip.RemoveDoviKeepHdr10PlusCommand
 import video.reencode.hdr.tenplus.DoviToHdr10PlusCommand
 import video.reencode.hdr.tenplus.dynamic.DoviToHdr10PlusDynamicCommand
 import video.subtitle.SubtitleCommand
+import java.util.*
+import javax.swing.JFrame
+import javax.swing.JOptionPane
 
 /**
  * The main entry point for the CorteVideo2Gb application.
@@ -63,7 +59,7 @@ fun main() {
         selectionOptions[1]
     )
     ownerFrame.dispose()
-    val uiFactory: ui.UiFactory = if (userSelection == 0) ClassicUiFactory() else WebUiFactory()
+    val uiFactory: UiFactory = if (userSelection == 0) ClassicUiFactory() else WebUiFactory()
     val userNotifier = uiFactory.createUserNotifier(messages)
     val logger = LoggerFactory.getLogger("Main")
 
@@ -82,7 +78,7 @@ fun main() {
 
         val fileUtilities = uiFactory.createFileUtilities()
         val fileSelector: VideoFileSelector =
-            AwtFileDialogVideoFileSelector(userNotifier, fileUtilities, messages)
+            DefaultVideoFileSelector(userNotifier, fileUtilities, messages)
 
         val dependencies =
             ApplicationDependencies(
