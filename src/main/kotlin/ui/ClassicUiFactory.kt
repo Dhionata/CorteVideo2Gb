@@ -3,11 +3,11 @@ package ui
 import data.fileUtilities.FileUtilities
 import data.fileUtilities.FileUtilitiesDefault
 import data.timeCalculator.TimeCalculator
-import java.util.*
 import ui.progress.Progress
 import ui.progress.ProgressDefault
 import ui.userNotifier.JOptionPaneUserNotifier
 import ui.userNotifier.UserNotifier
+import java.util.*
 
 /**
  * Factory for standard desktop Swing interface.

@@ -1,5 +1,6 @@
 package dependencies.installer
 
+import org.slf4j.LoggerFactory
 import java.io.File
 import java.io.InputStream
 import java.io.OutputStream
@@ -13,7 +14,6 @@ import java.security.MessageDigest
 import java.util.*
 import java.util.zip.ZipEntry
 import java.util.zip.ZipInputStream
-import org.slf4j.LoggerFactory
 
 /**
  * Utility class for downloading external tools such as `dovi_tool` and `hdr10plus_tool`.

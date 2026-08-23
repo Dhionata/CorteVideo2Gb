@@ -3,10 +3,10 @@ package dependencies.manager
 import data.command.CommandRunner
 import dependencies.installer.ProgramInstaller
 import dependencies.programChecker.ProgramChecker
-import java.text.MessageFormat
-import java.util.*
 import org.slf4j.LoggerFactory
 import ui.userNotifier.UserNotifier
+import java.text.MessageFormat
+import java.util.*
 
 /**
  * Default implementation of the [DependencyManager] interface.

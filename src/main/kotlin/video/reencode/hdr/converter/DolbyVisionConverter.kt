@@ -1,8 +1,8 @@
 package video.reencode.hdr.converter
 
+import ui.userNotifier.UserNotifier
 import java.io.File
 import java.util.*
-import ui.userNotifier.UserNotifier
 
 /**
  * Defines a common contract for converting Dolby Vision metadata to HDR10+.

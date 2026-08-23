@@ -1,11 +1,11 @@
 package data.command
 
-import java.io.File
-import java.io.IOException
-import java.util.*
 import org.slf4j.LoggerFactory
 import ui.OperationCancelledException
 import ui.progress.Progress
+import java.io.File
+import java.io.IOException
+import java.util.*
 
 /**
  * Default implementation of the [CommandRunner] interface using [ProcessBuilder].

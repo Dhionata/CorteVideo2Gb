@@ -1,8 +1,8 @@
 package data.fileUtilities
 
+import org.slf4j.LoggerFactory
 import java.io.File
 import java.util.*
-import org.slf4j.LoggerFactory
 
 /**
  * Default implementation of the [FileUtilities] interface.

@@ -3,8 +3,8 @@ package audio.flac
 import data.command.CommandRunner
 import data.fileUtilities.FileUtilities
 import data.streams.audio.AudioStream
-import java.io.File
 import org.slf4j.LoggerFactory
+import java.io.File
 
 /**
  * FFmpeg-based implementation of the [AudioStreamToFlac] interface.

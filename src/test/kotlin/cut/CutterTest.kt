@@ -6,13 +6,13 @@ import data.fileUtilities.FileUtilitiesDefault
 import data.streams.file.SimplifiedMediaFile
 import data.streams.video.SimplifiedVideoStream
 import data.timeCalculator.DefaultTimeCalculator
-import java.io.File
-import java.io.RandomAccessFile
-import java.nio.file.Files
 import mp4.converter.ConverterMp4
 import org.junit.jupiter.api.Assertions.assertDoesNotThrow
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import java.io.File
+import java.io.RandomAccessFile
+import java.nio.file.Files
 
 class CutterTest {
     @Test

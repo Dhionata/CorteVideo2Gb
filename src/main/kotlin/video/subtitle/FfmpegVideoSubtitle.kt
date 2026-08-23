@@ -6,12 +6,12 @@ import data.command.CommandRunner
 import data.fileUtilities.FileUtilities
 import data.streams.Streams
 import data.timeCalculator.TimeCalculator
-import java.io.File
-import java.text.MessageFormat
-import java.util.*
 import org.slf4j.LoggerFactory
 import ui.userNotifier.UserNotifier
 import video.codecs.CodecsProvider
+import java.io.File
+import java.text.MessageFormat
+import java.util.*
 
 /**
  * FFmpeg-based implementation of the [VideoSubtitle] interface for burning hardcoded subtitles.

@@ -5,8 +5,8 @@ import data.streams.audio.SimplifiedAudioStream
 import data.streams.file.SimplifiedMediaFile
 import data.streams.subtitle.SimplifiedSubtitleStream
 import data.streams.video.SimplifiedVideoStream
-import java.io.File
 import org.slf4j.LoggerFactory
+import java.io.File
 
 /**
  * A service class responsible for performing a comprehensive analysis of a media file.

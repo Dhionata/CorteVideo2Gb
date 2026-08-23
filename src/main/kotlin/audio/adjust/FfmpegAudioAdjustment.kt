@@ -5,10 +5,10 @@ import data.command.CommandRunner
 import data.fileUtilities.FileUtilities
 import data.streams.audio.AudioStream
 import data.timeCalculator.TimeCalculator
-import java.io.File
-import java.util.*
 import org.slf4j.LoggerFactory
 import ui.userNotifier.UserNotifier
+import java.io.File
+import java.util.*
 
 /**
  * Implementation of the [AudioAdjustment] interface that utilizes FFmpeg for audio timing adjustments.

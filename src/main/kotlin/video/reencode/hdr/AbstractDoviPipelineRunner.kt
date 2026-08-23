@@ -1,8 +1,8 @@
 package video.reencode.hdr
 
 import data.command.ExecutableResolver
-import java.io.File
 import org.slf4j.LoggerFactory
+import java.io.File
 
 /**
  * Base class for Dolby Vision pipeline conversions.

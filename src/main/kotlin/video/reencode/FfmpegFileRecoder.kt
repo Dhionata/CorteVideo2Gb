@@ -5,12 +5,12 @@ import data.command.CommandRunner
 import data.fileUtilities.FileUtilities
 import data.streams.audio.AudioStream
 import data.timeCalculator.TimeCalculator
-import java.io.File
-import java.util.*
-import kotlin.math.pow
 import org.slf4j.LoggerFactory
 import ui.userNotifier.UserNotifier
 import video.codecs.CodecsProvider
+import java.io.File
+import java.util.*
+import kotlin.math.pow
 
 /**
  * FFmpeg-based implementation of the [FileRecoder] interface.

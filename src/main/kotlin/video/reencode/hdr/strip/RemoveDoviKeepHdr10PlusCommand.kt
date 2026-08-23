@@ -2,10 +2,10 @@ package video.reencode.hdr.strip
 
 import ApplicationDependencies
 import data.fileUtilities.FileUtilities
-import java.util.*
 import ui.commands.MenuCommand
 import ui.fileSelector.VideoFileSelector
 import ui.userNotifier.UserNotifier
+import java.util.*
 
 /**
  * Menu command that executes the Dolby Vision removal while retaining HDR10+ metadata.

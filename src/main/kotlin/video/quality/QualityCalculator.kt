@@ -1,7 +1,6 @@
 package video.quality
 
 import data.command.CommandRunner
-import java.io.File
 import ui.userNotifier.UserNotifier
 import video.quality.psnr.PsnrGpuStrategy
 import video.quality.psnr.PsnrStrategy
@@ -9,6 +8,7 @@ import video.quality.ssim.SsimGpuStrategy
 import video.quality.ssim.SsimStrategy
 import video.quality.vmaf.VmafCpuStrategy
 import video.quality.vmaf.VmafGpuStrategy
+import java.io.File
 
 /**
  * Defines a contract for components responsible for calculating a video quality

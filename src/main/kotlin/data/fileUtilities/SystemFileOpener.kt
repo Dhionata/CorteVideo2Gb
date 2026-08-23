@@ -1,9 +1,9 @@
 package data.fileUtilities
 
+import org.slf4j.LoggerFactory
 import java.awt.Desktop
 import java.io.File
 import java.util.*
-import org.slf4j.LoggerFactory
 
 /**
  * Cross-platform utility for safely opening files or directories using the system's default handler.

@@ -2,9 +2,9 @@ package ui
 
 import data.fileUtilities.FileUtilities
 import data.timeCalculator.TimeCalculator
-import java.util.*
 import ui.progress.Progress
 import ui.userNotifier.UserNotifier
+import java.util.*
 
 /**
  * Abstract Factory defining the contract to instantiate related UI components: Notifiers, Progress frames,

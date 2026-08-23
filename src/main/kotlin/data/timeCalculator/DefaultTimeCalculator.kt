@@ -1,7 +1,7 @@
 package data.timeCalculator
 
-import kotlin.math.pow
 import org.slf4j.LoggerFactory
+import kotlin.math.pow
 
 /**
  * Default implementation of the [TimeCalculator] interface.

@@ -3,9 +3,9 @@ package cut
 import data.command.CommandRunner
 import data.fileUtilities.FileUtilities
 import data.timeCalculator.TimeCalculator
-import java.io.File
 import mp4.converter.ConverterMp4
 import org.slf4j.LoggerFactory
+import java.io.File
 
 /**
  * FFmpeg-based implementation of the [Cutter] interface.

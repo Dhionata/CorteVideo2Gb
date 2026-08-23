@@ -12,7 +12,6 @@ import data.streams.MediainfoStreams
 import data.streams.Streams
 import data.timeCalculator.TimeCalculator
 import dependencies.installer.ToolDownloader
-import java.util.*
 import join.FfmpegJoin
 import join.Join
 import merge.AudioMerger
@@ -42,6 +41,7 @@ import video.reencode.hdr.tenplus.dynamic.DoviToHdr10PlusDynamic
 import video.reencode.hdr.tenplus.dynamic.FfmpegDoviToHdr10PlusDynamic
 import video.subtitle.FfmpegVideoSubtitle
 import video.subtitle.VideoSubtitle
+import java.util.*
 
 /**
  * A container for application dependencies, using lazy initialization to save memory and startup time.

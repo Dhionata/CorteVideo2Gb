@@ -8,13 +8,13 @@ import data.streams.Streams
 import data.streams.audio.AudioStream
 import data.streams.audio.SimplifiedAudioStream
 import data.timeCalculator.TimeCalculator
-import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.runBlocking
 import org.slf4j.LoggerFactory
 import ui.userNotifier.UserNotifier
+import java.io.File
 
 /**
  * FFmpeg and FFprobe-based implementation of the [AudioMerger] interface.

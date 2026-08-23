@@ -3,9 +3,9 @@ package video.quality
 import data.MediaAnalyser
 import data.command.CommandRunner
 import data.timeCalculator.TimeCalculator
-import java.io.File
 import org.slf4j.LoggerFactory
 import ui.userNotifier.UserNotifier
+import java.io.File
 
 /**
  * Default implementation of the [QualityCalculator] interface.

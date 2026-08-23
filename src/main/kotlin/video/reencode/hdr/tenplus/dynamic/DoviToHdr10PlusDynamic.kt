@@ -1,9 +1,9 @@
 package video.reencode.hdr.tenplus.dynamic
 
-import java.io.File
-import java.util.*
 import ui.userNotifier.UserNotifier
 import video.reencode.hdr.converter.DolbyVisionConverter
+import java.io.File
+import java.util.*
 
 /**
  * Converts Dolby Vision dynamic metadata to HDR10+ dynamic metadata using the full pipeline:

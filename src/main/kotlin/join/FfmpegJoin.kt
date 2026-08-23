@@ -3,10 +3,10 @@ package join
 import data.MediaAnalysisResult
 import data.command.CommandRunner
 import data.fileUtilities.FileUtilities
-import java.io.File
 import org.slf4j.LoggerFactory
 import ui.userNotifier.UserNotifier
 import video.codecs.CodecsProvider
+import java.io.File
 
 /**
  * FFmpeg-based implementation of the [Join] interface.

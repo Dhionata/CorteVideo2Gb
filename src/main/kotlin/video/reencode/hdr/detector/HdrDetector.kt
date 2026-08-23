@@ -1,7 +1,7 @@
 package video.reencode.hdr.detector
 
-import java.io.File
 import video.reencode.hdr.HdrType
+import java.io.File
 
 /**
  * Defines a contract for components responsible for analyzing a video file

@@ -7,11 +7,9 @@ import com.sun.net.httpserver.HttpServer
 import data.Message
 import data.fileUtilities.SystemFileOpener
 import data.streams.audio.AudioStream
-import java.awt.BorderLayout
-import java.awt.Component
-import java.awt.Desktop
-import java.awt.Dimension
-import java.awt.FlowLayout
+import org.slf4j.LoggerFactory
+import ui.OperationCancelledException
+import java.awt.*
 import java.awt.event.WindowAdapter
 import java.awt.event.WindowEvent
 import java.io.File
@@ -21,24 +19,11 @@ import java.net.URI
 import java.security.SecureRandom
 import java.text.MessageFormat
 import java.util.*
+import java.util.Timer
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
-import javax.swing.Box
-import javax.swing.BoxLayout
-import javax.swing.ButtonGroup
-import javax.swing.JButton
-import javax.swing.JCheckBox
-import javax.swing.JDialog
-import javax.swing.JFrame
-import javax.swing.JLabel
-import javax.swing.JOptionPane
-import javax.swing.JPanel
-import javax.swing.JRadioButton
-import javax.swing.JTextField
-import javax.swing.ToolTipManager
+import javax.swing.*
 import javax.swing.border.EmptyBorder
-import org.slf4j.LoggerFactory
-import ui.OperationCancelledException
 
 /**
  * Shared state object holding command progress, updated by WebProgress and
@@ -1425,14 +1410,14 @@ Original: $original""", messages.getString("extensao_desejada"), JOptionPane.PLA
 
                     function updateLogs() {
                         if (!drawer.classList.contains('open')) return;
-                        
+
                         apiFetch('/api/logs')
                             .then(res => res.text())
                             .then(text => {
                                 const terminal = document.getElementById('terminal');
                                 const lines = text.split('\n');
                                 let formattedHtml = '';
-                                
+
                                 lines.forEach(line => {
                                     if (!line.trim()) return;
                                     let className = 'log-line';
@@ -1445,7 +1430,7 @@ Original: $original""", messages.getString("extensao_desejada"), JOptionPane.PLA
                                     }
                                     formattedHtml += '<div class="' + className + '">' + escapeHtml(line) + '</div>';
                                 });
-                                
+
                                 terminal.innerHTML = formattedHtml;
                                 terminal.scrollTop = terminal.scrollHeight;
                             });

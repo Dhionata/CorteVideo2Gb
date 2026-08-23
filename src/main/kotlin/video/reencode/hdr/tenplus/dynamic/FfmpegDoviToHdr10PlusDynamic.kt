@@ -4,12 +4,12 @@ import data.MediaAnalyser
 import data.command.CommandRunner
 import data.fileUtilities.OutputPathResolver
 import dependencies.installer.ToolDownloader
-import java.io.File
-import java.util.*
 import org.slf4j.LoggerFactory
 import ui.userNotifier.UserNotifier
 import video.reencode.hdr.AbstractDoviPipelineRunner
 import video.reencode.hdr.tenplus.DoviRpuToHdr10PlusConverter
+import java.io.File
+import java.util.*
 
 /**
  * FFmpeg and external tool-based implementation of [DoviToHdr10PlusDynamic].

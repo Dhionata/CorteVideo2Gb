@@ -4,9 +4,9 @@ import audio.flac.AudioStreamToFlac
 import data.command.CommandRunner
 import data.fileUtilities.FileUtilities
 import data.timeCalculator.TimeCalculator
-import java.io.File
 import ui.userNotifier.UserNotifier
 import video.codecs.CodecsProvider
+import java.io.File
 
 class FfmpegVideoFlacCombiner(
     private val commandRunner: CommandRunner,

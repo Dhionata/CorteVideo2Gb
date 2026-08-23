@@ -1,14 +1,14 @@
 package ui.fileSelector
 
 import data.fileUtilities.FileUtilities
-import java.awt.FileDialog
-import java.awt.Frame
-import java.io.File
-import java.util.*
 import org.slf4j.Logger
 import org.slf4j.LoggerFactory
 import ui.OperationCancelledException
 import ui.userNotifier.UserNotifier
+import java.awt.FileDialog
+import java.awt.Frame
+import java.io.File
+import java.util.*
 
 /**
  * Implementation of [VideoFileSelector] that uses the native operating system's

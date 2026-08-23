@@ -2,10 +2,10 @@ package video.reencode.hdr.tenplus.dynamic
 
 import ApplicationDependencies
 import data.fileUtilities.FileUtilities
-import java.util.*
 import ui.commands.MenuCommand
 import ui.fileSelector.VideoFileSelector
 import ui.userNotifier.UserNotifier
+import java.util.*
 
 class DoviToHdr10PlusDynamicCommand : MenuCommand {
     override fun execute(

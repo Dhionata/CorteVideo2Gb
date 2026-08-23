@@ -10,9 +10,9 @@ import data.streams.subtitle.SimplifiedSubtitleStream
 import data.streams.subtitle.SubtitleStream
 import data.streams.video.SimplifiedVideoStream
 import data.streams.video.VideoStream
+import org.slf4j.LoggerFactory
 import java.io.File
 import java.io.StringReader
-import org.slf4j.LoggerFactory
 
 /**
  * An abstract base class providing common functionality for [Streams] implementations.

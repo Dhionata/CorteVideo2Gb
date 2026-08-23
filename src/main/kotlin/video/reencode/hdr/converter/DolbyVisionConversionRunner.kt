@@ -1,13 +1,13 @@
 package video.reencode.hdr.converter
 
 import data.fileUtilities.FileUtilities
-import java.io.File
-import java.util.*
 import org.slf4j.LoggerFactory
 import ui.OperationCancelledException
 import ui.userNotifier.UserNotifier
 import video.reencode.hdr.HdrType
 import video.reencode.hdr.detector.HdrDetector
+import java.io.File
+import java.util.*
 
 /**
  * Runner responsible for executing Dolby Vision to HDR10+ conversion pipelines.

@@ -1,9 +1,9 @@
 package video.reencode.hdr.detector
 
 import data.streams.Streams
-import java.io.File
 import org.slf4j.LoggerFactory
 import video.reencode.hdr.HdrType
+import java.io.File
 
 /**
  * Default implementation of the [HdrDetector] interface.

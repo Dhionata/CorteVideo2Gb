@@ -1,8 +1,8 @@
 package data.streams.audio
 
 import data.streams.StreamUtils.mergeProperty
-import java.io.File
 import org.slf4j.LoggerFactory
+import java.io.File
 
 /**
  * A concrete implementation of [AudioStream] that simplifies and unifies metadata from different providers.

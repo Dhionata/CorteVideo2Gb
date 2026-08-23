@@ -1,11 +1,11 @@
 package mp4.extension
 
+import org.slf4j.LoggerFactory
 import java.io.File
 import java.nio.file.AtomicMoveNotSupportedException
 import java.nio.file.FileAlreadyExistsException
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
-import org.slf4j.LoggerFactory
 
 /**
  * Default implementation of the [ChangeExtension] interface.

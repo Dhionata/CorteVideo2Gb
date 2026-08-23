@@ -9,13 +9,13 @@ import data.streams.file.SimplifiedMediaFile
 import data.streams.subtitle.SimplifiedSubtitleStream
 import data.streams.video.SimplifiedVideoStream
 import data.timeCalculator.DefaultTimeCalculator
-import java.io.File
-import java.util.*
 import org.junit.jupiter.api.Assertions.assertDoesNotThrow
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import support.FakeUserNotifier
 import support.RecordingCommandRunner
+import java.io.File
+import java.util.*
 
 class AudioAdjustmentTest {
     @Test

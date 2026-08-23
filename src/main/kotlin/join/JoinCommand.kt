@@ -3,12 +3,12 @@ package join
 import ApplicationDependencies
 import data.fileUtilities.FileUtilities
 import data.fileUtilities.RequiredSpaceEstimator
-import java.util.*
 import org.slf4j.LoggerFactory
 import ui.commands.MenuCommand
 import ui.commands.SafeRunner
 import ui.fileSelector.VideoFileSelector
 import ui.userNotifier.UserNotifier
+import java.util.*
 
 class JoinCommand : MenuCommand {
     private val logger = LoggerFactory.getLogger(JoinCommand::class.java)

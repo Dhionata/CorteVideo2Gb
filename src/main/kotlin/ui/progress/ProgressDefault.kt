@@ -1,16 +1,11 @@
 package ui.progress
 
 import data.timeCalculator.TimeCalculator
+import org.slf4j.LoggerFactory
 import java.awt.event.WindowAdapter
 import java.awt.event.WindowEvent
 import java.util.*
-import javax.swing.BoxLayout
-import javax.swing.JFrame
-import javax.swing.JLabel
-import javax.swing.JPanel
-import javax.swing.JProgressBar
-import javax.swing.SwingUtilities
-import org.slf4j.LoggerFactory
+import javax.swing.*
 
 /**
  * Default implementation of the [Progress] interface using Swing.

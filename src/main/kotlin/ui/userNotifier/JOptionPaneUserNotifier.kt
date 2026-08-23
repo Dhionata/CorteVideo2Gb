@@ -3,6 +3,8 @@ package ui.userNotifier
 import audio.adjust.AudioAdjustmentData
 import data.Message
 import data.streams.audio.AudioStream
+import org.slf4j.LoggerFactory
+import ui.OperationCancelledException
 import java.awt.BorderLayout
 import java.awt.Component
 import java.awt.Dimension
@@ -12,22 +14,8 @@ import java.awt.event.WindowEvent
 import java.io.File
 import java.text.MessageFormat
 import java.util.*
-import javax.swing.Box
-import javax.swing.BoxLayout
-import javax.swing.ButtonGroup
-import javax.swing.JButton
-import javax.swing.JCheckBox
-import javax.swing.JDialog
-import javax.swing.JFrame
-import javax.swing.JLabel
-import javax.swing.JOptionPane
-import javax.swing.JPanel
-import javax.swing.JRadioButton
-import javax.swing.JTextField
-import javax.swing.ToolTipManager
+import javax.swing.*
 import javax.swing.border.EmptyBorder
-import org.slf4j.LoggerFactory
-import ui.OperationCancelledException
 
 /**
  * Implementation of [UserNotifier] that uses Swing's [JOptionPane] and custom [JDialog]s.

@@ -6,15 +6,11 @@ import com.google.gson.JsonObject
 import com.google.gson.JsonParser
 import com.google.gson.stream.JsonReader
 import com.google.gson.stream.JsonWriter
-import java.io.BufferedReader
-import java.io.BufferedWriter
-import java.io.File
-import java.io.FileReader
-import java.io.FileWriter
+import org.slf4j.LoggerFactory
+import java.io.*
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.pow
-import org.slf4j.LoggerFactory
 
 /**
  * Converts Dolby Vision RPU metadata (exported as JSON by dovi_tool) into HDR10+ metadata JSON

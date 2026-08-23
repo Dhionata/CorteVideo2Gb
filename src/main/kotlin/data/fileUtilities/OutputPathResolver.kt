@@ -1,12 +1,8 @@
 package data.fileUtilities
 
-import java.io.File
-import java.nio.file.AtomicMoveNotSupportedException
-import java.nio.file.FileAlreadyExistsException
-import java.nio.file.Files
-import java.nio.file.Paths
-import java.nio.file.StandardCopyOption
 import org.slf4j.LoggerFactory
+import java.io.File
+import java.nio.file.*
 
 /**
  * A utility object responsible for determining a valid, writable directory for output files.
