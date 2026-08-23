@@ -18,29 +18,20 @@ class DefaultVideoFileSelectorTest {
     private val fileUtilities = FileUtilitiesDefault()
 
     @Test
-    fun `test selection mode FILES delegates to internal file selector`() {
+    fun `test selecting individual files processes them directly`() {
         val tempDir = Files.createTempDirectory("fileSelectorTest").toFile()
         try {
             val file1 = File(tempDir, "video1.mp4").apply { writeText("data") }
-            val fakeFileSelector = object : VideoFileSelector {
-                override fun selectVideoFiles(many: Boolean, ignoreSize: Boolean): List<File> {
-                    return listOf(file1)
-                }
-            }
-
-            val fakePrompt = object : SelectionSourcePrompt {
-                override fun promptSelectionSource(): SelectionSourceType = SelectionSourceType.FILES
-            }
+            val fakeProvider = RawSelectionProvider { _, _ -> listOf(file1) }
 
             val selector = DefaultVideoFileSelector(
                 userNotifier = fakeUserNotifier,
                 fileUtilities = fileUtilities,
                 messages = messages,
-                fileSelector = fakeFileSelector,
-                selectionSourcePrompt = fakePrompt
+                rawSelectionProvider = fakeProvider
             )
 
-            val result = selector.selectVideoFiles()
+            val result = selector.selectVideoFiles(ignoreSize = true)
             assertEquals(1, result.size)
             assertEquals(file1.absolutePath, result.first().absolutePath)
         } finally {
@@ -49,31 +40,23 @@ class DefaultVideoFileSelectorTest {
     }
 
     @Test
-    fun `test selection mode DIRECTORIES scans directories and returns discovered videos`() {
+    fun `test selecting directories automatically triggers recursive scan`() {
         val tempDir = Files.createTempDirectory("dirSelectorTest").toFile()
         try {
             val dirA = File(tempDir, "a").apply { mkdirs() }
             val videoA = File(dirA, "videoA.mkv").apply { writeText("mkv content") }
 
-            val fakeDirectorySelector = object : DirectorySelector {
-                override fun selectDirectories(many: Boolean): List<File> = listOf(dirA)
-            }
-
+            val fakeProvider = RawSelectionProvider { _, _ -> listOf(dirA) }
             val fakeScanner = object : DirectoryVideoScanner {
                 override fun scanForVideoFiles(sources: Collection<File>): List<File> = listOf(videoA)
-            }
-
-            val fakePrompt = object : SelectionSourcePrompt {
-                override fun promptSelectionSource(): SelectionSourceType = SelectionSourceType.DIRECTORIES
             }
 
             val selector = DefaultVideoFileSelector(
                 userNotifier = fakeUserNotifier,
                 fileUtilities = fileUtilities,
                 messages = messages,
-                directorySelector = fakeDirectorySelector,
                 directoryVideoScanner = fakeScanner,
-                selectionSourcePrompt = fakePrompt
+                rawSelectionProvider = fakeProvider
             )
 
             val result = selector.selectVideoFiles(many = true, ignoreSize = true)
@@ -85,18 +68,46 @@ class DefaultVideoFileSelectorTest {
     }
 
     @Test
-    fun `test prompt cancellation throws OperationCancelledException`() {
-        val cancellingPrompt = object : SelectionSourcePrompt {
-            override fun promptSelectionSource(): SelectionSourceType {
-                throw OperationCancelledException("Cancelled")
+    fun `test selecting both files and directories combines results automatically`() {
+        val tempDir = Files.createTempDirectory("mixedSelectorTest").toFile()
+        try {
+            val file1 = File(tempDir, "direct.mp4").apply { writeText("direct content") }
+            val dirA = File(tempDir, "folder").apply { mkdirs() }
+            val scannedVideo = File(dirA, "scanned.mkv").apply { writeText("scanned content") }
+
+            val fakeProvider = RawSelectionProvider { _, _ -> listOf(file1, dirA) }
+            val fakeScanner = object : DirectoryVideoScanner {
+                override fun scanForVideoFiles(sources: Collection<File>): List<File> = listOf(scannedVideo)
             }
+
+            val selector = DefaultVideoFileSelector(
+                userNotifier = fakeUserNotifier,
+                fileUtilities = fileUtilities,
+                messages = messages,
+                directoryVideoScanner = fakeScanner,
+                rawSelectionProvider = fakeProvider
+            )
+
+            val result = selector.selectVideoFiles(many = true, ignoreSize = true)
+            assertEquals(2, result.size)
+            assertEquals(file1.absolutePath, result[0].absolutePath)
+            assertEquals(scannedVideo.absolutePath, result[1].absolutePath)
+        } finally {
+            tempDir.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun `test cancelling selection dialog throws OperationCancelledException`() {
+        val cancellingProvider = RawSelectionProvider { _, _ ->
+            throw OperationCancelledException("Cancelled")
         }
 
         val selector = DefaultVideoFileSelector(
             userNotifier = fakeUserNotifier,
             fileUtilities = fileUtilities,
             messages = messages,
-            selectionSourcePrompt = cancellingPrompt
+            rawSelectionProvider = cancellingProvider
         )
 
         assertThrows(OperationCancelledException::class.java) {

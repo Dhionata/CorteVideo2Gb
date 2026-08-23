@@ -8,32 +8,28 @@ import org.slf4j.LoggerFactory
 import ui.OperationCancelledException
 import ui.userNotifier.UserNotifier
 import java.io.File
-import java.text.MessageFormat
 import java.util.*
 
 /**
- * Default implementation of [VideoFileSelector] that allows the user to choose whether
- * they want to select individual video files or entire directories.
+ * Default implementation of [VideoFileSelector] that automatically determines whether
+ * the user selected files or directories without requiring an initial mode choice.
  *
- * When directories are chosen, it recursively scans all subdirectories to discover all
- * supported video files, validates them, and passes them to the downstream processing pipeline.
+ * If directories are chosen, it recursively scans them for supported video files,
+ * combines them with any directly selected files, validates that they are non-empty,
+ * and passes them to downstream processing.
  *
- * @property userNotifier Service for interacting with the user (messages, prompts, warnings).
+ * @property userNotifier Service for interacting with the user (messages, warnings).
  * @property fileUtilities Service for file system utility operations.
  * @property messages Resource bundle for localized messages.
- * @property fileSelector Delegate for selecting individual files.
- * @property directorySelector Delegate for selecting directories.
  * @property directoryVideoScanner Service for scanning directories recursively for videos.
- * @property selectionSourcePrompt Dialog prompt to select between Files and Directories.
+ * @property rawSelectionProvider Provider responsible for prompting the raw file chooser dialog.
  */
 class DefaultVideoFileSelector(
     private val userNotifier: UserNotifier,
     private val fileUtilities: FileUtilities,
     private val messages: ResourceBundle,
-    private val fileSelector: VideoFileSelector = AwtFileDialogVideoFileSelector(userNotifier, fileUtilities, messages),
-    private val directorySelector: DirectorySelector = JFileChooserDirectorySelector(messages),
     private val directoryVideoScanner: DirectoryVideoScanner = DefaultDirectoryVideoScanner(),
-    private val selectionSourcePrompt: SelectionSourcePrompt = DefaultSelectionSourcePrompt(messages),
+    private val rawSelectionProvider: RawSelectionProvider = SwingRawSelectionProvider(messages),
 ) : VideoFileSelector {
 
     companion object {
@@ -43,54 +39,49 @@ class DefaultVideoFileSelector(
     private var lastDirectory: File? = null
 
     override fun selectVideoFiles(many: Boolean, ignoreSize: Boolean): List<File> {
-        logger.info("Initiating video selection. Multi-select: $many, Ignore size: $ignoreSize")
+        logger.info("Initiating unified video selection. Multi-select: $many, Ignore size: $ignoreSize")
 
-        val selectionType = selectionSourcePrompt.promptSelectionSource()
-        return when (selectionType) {
-            SelectionSourceType.FILES -> {
-                logger.info("Delegating to individual file selector.")
-                fileSelector.selectVideoFiles(many, ignoreSize)
-            }
-
-            SelectionSourceType.DIRECTORIES -> {
-                logger.info("Proceeding with directory selection and recursive scan.")
-                handleDirectorySelection(many, ignoreSize)
-            }
-        }
-    }
-
-    private fun handleDirectorySelection(many: Boolean, ignoreSize: Boolean): List<File> {
-        val selectedDirectories = directorySelector.selectDirectories(many)
-        if (selectedDirectories.isEmpty()) {
-            logger.info("No directories selected, cancelling operation.")
-            throw OperationCancelledException("Directory selection cancelled.")
+        val rawSelections = rawSelectionProvider.selectRawPaths(many, lastDirectory)
+        if (rawSelections.isEmpty()) {
+            logger.info("No files or directories selected, cancelling operation.")
+            throw OperationCancelledException("File/directory selection cancelled.")
         }
 
-        logger.info("Selected ${selectedDirectories.size} director(ies): ${selectedDirectories.joinToString { it.name }}")
-        val discoveredVideos = directoryVideoScanner.scanForVideoFiles(selectedDirectories)
+        val directFiles = mutableListOf<File>()
+        val directories = mutableListOf<File>()
 
-        if (discoveredVideos.isEmpty()) {
-            logger.warn("No supported video files found in selected directories.")
+        for (item in rawSelections) {
+            if (item.isDirectory) {
+                directories.add(item)
+            } else if (item.isFile) {
+                directFiles.add(item)
+            }
+        }
+
+        val scannedVideos = if (directories.isNotEmpty()) {
+            logger.info("Scanning ${directories.size} selected director(ies) recursively for videos...")
+            directoryVideoScanner.scanForVideoFiles(directories)
+        } else {
+            emptyList()
+        }
+
+        // Combine direct files and scanned directory files, preserving order and removing duplicates
+        val combinedVideos = LinkedHashSet<File>().apply {
+            addAll(directFiles)
+            addAll(scannedVideos)
+        }.toList()
+
+        val filteredVideos = combinedVideos.filter { !fileUtilities.areItEmpty(it) }
+
+        if (filteredVideos.isEmpty()) {
+            logger.warn("No valid, non-empty video files found in selection.")
             val warningMsg = if (messages.containsKey("nenhum_video_encontrado")) {
                 messages.getString("nenhum_video_encontrado")
             } else {
-                "Nenhum arquivo de vídeo suportado foi encontrado na(s) pasta(s) selecionada(s)!\nPor favor, selecione outras pastas ou arquivos."
+                "Nenhum arquivo de vídeo suportado foi encontrado!\nPor favor, selecione outros arquivos ou pastas."
             }
             userNotifier.showWarning(warningMsg)
             return selectVideoFiles(many, ignoreSize)
-        }
-
-        val filteredVideos = discoveredVideos.filter { !fileUtilities.areItEmpty(it) }
-        if (filteredVideos.isEmpty()) {
-            logger.warn("All discovered video files in the selected directories were empty.")
-            userNotifier.showWarning("All video files found in the selected directories are empty!\nPlease select other folders or files.")
-            return selectVideoFiles(many, ignoreSize)
-        }
-
-        if (messages.containsKey("videos_encontrados_pasta")) {
-            val template = messages.getString("videos_encontrados_pasta")
-            val infoMsg = MessageFormat.format(template, filteredVideos.size)
-            logger.info("Found videos message: {}", infoMsg)
         }
 
         return validateAndFinalizeFiles(filteredVideos, many, ignoreSize)
