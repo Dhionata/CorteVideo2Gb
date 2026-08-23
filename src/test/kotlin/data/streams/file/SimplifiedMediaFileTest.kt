@@ -1,9 +1,9 @@
 package data.streams.file
 
-import java.io.File
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Test
+import java.io.File
 
 class SimplifiedMediaFileTest {
     private val file = File("src/test/resources/test.mkv")

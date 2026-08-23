@@ -3,15 +3,12 @@ package video.subtitle
 import data.command.CommandRunner
 import data.fileUtilities.FileUtilitiesDefault
 import data.timeCalculator.DefaultTimeCalculator
-import java.io.File
-import java.nio.file.Files
-import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertFalse
-import org.junit.jupiter.api.Assertions.assertNotEquals
-import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Assertions.*
 import org.junit.jupiter.api.Test
 import support.FakeUserNotifier
 import support.StaticStreams
+import java.io.File
+import java.nio.file.Files
 
 class FfmpegVideoSubtitleTest {
     private val subtitleService =

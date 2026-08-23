@@ -2,13 +2,13 @@ package video.quality
 
 import data.MediaAnalyser
 import data.timeCalculator.DefaultTimeCalculator
-import java.io.File
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import support.FakeUserNotifier
 import support.RecordingCommandRunner
 import support.StaticStreams
+import java.io.File
 
 class QualityCalculatorTest {
     private val originalVideoFile = File("src/test/resources/test.mkv")

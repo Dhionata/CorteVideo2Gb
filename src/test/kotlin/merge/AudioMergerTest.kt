@@ -7,7 +7,6 @@ import data.streams.file.SimplifiedMediaFile
 import data.streams.subtitle.SimplifiedSubtitleStream
 import data.streams.video.SimplifiedVideoStream
 import data.timeCalculator.DefaultTimeCalculator
-import java.io.File
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -15,6 +14,7 @@ import support.FakeAudioStreamToFlac
 import support.FakeUserNotifier
 import support.RecordingCommandRunner
 import support.StaticStreams
+import java.io.File
 
 class AudioMergerTest {
     private val file1 = File("src/test/resources/test.mkv")

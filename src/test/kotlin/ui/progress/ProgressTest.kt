@@ -2,10 +2,10 @@ package ui.progress
 
 import data.Message
 import data.timeCalculator.DefaultTimeCalculator
-import java.util.*
 import org.junit.jupiter.api.Assertions.assertDoesNotThrow
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import java.util.*
 
 class ProgressTest {
     private val messages: ResourceBundle = Message().messages

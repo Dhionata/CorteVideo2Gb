@@ -6,11 +6,11 @@ import data.MediaAnalysisResult
 import data.command.CommandRunner
 import data.fileUtilities.FileUtilitiesDefault
 import data.timeCalculator.DefaultTimeCalculator
-import java.io.File
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import support.StaticStreams
+import java.io.File
 
 class ConverterMp4Test {
     @Test

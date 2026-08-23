@@ -1,9 +1,9 @@
 package data.streams
 
-import java.io.File
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import support.RecordingCommandRunner
+import java.io.File
 
 class StreamsTest {
     private val jsonOutput =

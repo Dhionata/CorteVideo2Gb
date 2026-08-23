@@ -7,8 +7,8 @@ import data.streams.Streams
 import data.streams.audio.AudioStream
 import data.streams.subtitle.SubtitleStream
 import data.streams.video.VideoStream
-import java.io.File
 import ui.userNotifier.UserNotifier
+import java.io.File
 
 class RecordingCommandRunner(
     private val exitCode: Int = 0,
