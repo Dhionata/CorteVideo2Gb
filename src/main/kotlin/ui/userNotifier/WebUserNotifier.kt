@@ -1,12 +1,13 @@
 package ui.userNotifier
 
 import audio.adjust.AudioAdjustmentData
-import com.google.gson.Gson
 import com.sun.net.httpserver.HttpExchange
 import com.sun.net.httpserver.HttpServer
 import data.Message
 import data.fileUtilities.SystemFileOpener
 import data.streams.audio.AudioStream
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
 import org.slf4j.LoggerFactory
 import ui.OperationCancelledException
 import java.awt.*
@@ -79,7 +80,6 @@ class WebUserNotifier(private val messages: ResourceBundle = Message().messages)
     }
 
     private val apiToken: String = createApiToken()
-    private val gson = Gson()
     private val server: HttpServer = HttpServer.create(InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0)
     private val port: Int = server.address.port
     private var currentLatch: CountDownLatch? = null
@@ -717,17 +717,15 @@ Original: $original""", messages.getString("extensao_desejada"), JOptionPane.PLA
         server.createContext("/api/progress") { exchange ->
             if (!requireApiRequest(exchange, "GET")) return@createContext
             cancelShutdown()
-            val responseJson = gson.toJson(
-                mapOf(
-                    "active" to WebProgressState.active,
-                    "progress" to WebProgressState.progress,
-                    "estimatedTimeRemaining" to WebProgressState.estimatedTimeRemaining,
-                    "completed" to WebProgressState.completed,
-                    "completionMessage" to WebProgressState.completionMessage,
-                    "hasGeneratedFile" to (WebProgressState.generatedFile != null),
-                    "gatheringInputs" to WebProgressState.gatheringInputs
-                )
-            )
+            val responseJson = buildJsonObject {
+                put("active", WebProgressState.active)
+                put("progress", WebProgressState.progress)
+                put("estimatedTimeRemaining", WebProgressState.estimatedTimeRemaining)
+                put("completed", WebProgressState.completed)
+                put("completionMessage", WebProgressState.completionMessage)
+                put("hasGeneratedFile", WebProgressState.generatedFile != null)
+                put("gatheringInputs", WebProgressState.gatheringInputs)
+            }.toString()
             sendTextResponse(exchange, 200, "application/json; charset=UTF-8", responseJson)
         }
 

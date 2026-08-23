@@ -1,13 +1,12 @@
 package video.reencode.hdr.tenplus
 
-import com.google.gson.GsonBuilder
-import com.google.gson.JsonArray
-import com.google.gson.JsonObject
-import com.google.gson.JsonParser
-import com.google.gson.stream.JsonReader
-import com.google.gson.stream.JsonWriter
+import kotlinx.serialization.ExperimentalSerializationApi
+import kotlinx.serialization.json.*
 import org.slf4j.LoggerFactory
-import java.io.*
+import java.io.BufferedWriter
+import java.io.File
+import java.io.FileInputStream
+import java.io.FileWriter
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.pow
@@ -47,65 +46,60 @@ class DoviRpuToHdr10PlusConverter {
      * @param hdr10PlusOutputFile The output file for `hdr10plus_tool inject -j ...`
      * @return Number of frames processed
      */
+    @OptIn(ExperimentalSerializationApi::class)
     fun convert(rpuJsonFile: File, hdr10PlusOutputFile: File): Int {
         logger.info("Reading DoVi RPU JSON (Streaming) from: ${rpuJsonFile.absolutePath}")
 
         var frameIndex = 0
         var convertedCount = 0
-        val gson = GsonBuilder().setPrettyPrinting().create()
+        val json = Json {
+            ignoreUnknownKeys = true
+            prettyPrint = true
+            prettyPrintIndent = "  "
+        }
 
-        JsonReader(BufferedReader(FileReader(rpuJsonFile))).use { reader ->
-            JsonWriter(BufferedWriter(FileWriter(hdr10PlusOutputFile))).use { writer ->
-                writer.setIndent("  ")
+        FileInputStream(rpuJsonFile).use { inputStream ->
+            val framesSequence = json.decodeToSequence<JsonObject>(inputStream, DecodeSequenceMode.ARRAY_WRAPPED)
 
-                writer.beginObject() // Root object
+            BufferedWriter(FileWriter(hdr10PlusOutputFile)).use { writer ->
+                writer.write("{\n")
+                writer.write("  \"JSONInfo\": {\n")
+                writer.write("    \"HDR10plusProfile\": \"B\",\n")
+                writer.write("    \"Version\": \"1.0\"\n")
+                writer.write("  },\n")
+                writer.write("  \"SceneInfo\": [\n")
 
-                // 1. JSONInfo
-                writer.name("JSONInfo")
-                writer.beginObject()
-                writer.name("HDR10plusProfile").value("B")
-                writer.name("Version").value("1.0")
-                writer.endObject()
-
-                // 2. SceneInfo array
-                writer.name("SceneInfo")
-                writer.beginArray()
-
-                reader.beginArray()
-                while (reader.hasNext()) {
-                    val rpuFrame = JsonParser.parseReader(reader).asJsonObject
+                var firstFrame = true
+                for (rpuFrame in framesSequence) {
                     val hdr10PlusFrame = convertFrame(rpuFrame, frameIndex)
                     if (hdr10PlusFrame != null) {
-                        gson.toJson(hdr10PlusFrame, writer)
+                        if (!firstFrame) {
+                            writer.write(",\n")
+                        } else {
+                            firstFrame = false
+                        }
+                        val frameJsonString = json.encodeToString(hdr10PlusFrame)
+                        val indented = frameJsonString.lines().joinToString("\n") { "    $it" }
+                        writer.write(indented)
                         convertedCount++
                     }
                     frameIndex++
                 }
-                reader.endArray()
 
-                writer.endArray() // End SceneInfo
-
-                // 3. SceneInfoSummary
-                writer.name("SceneInfoSummary")
-                writer.beginObject()
-                writer.name("SceneFirstFrameIndex")
-                writer.beginArray()
-                writer.value(0)
-                writer.endArray()
-                writer.name("SceneFrameNumbers")
-                writer.beginArray()
-                writer.value(convertedCount)
-                writer.endArray()
-                writer.endObject()
-
-                // 4. ToolInfo
-                writer.name("ToolInfo")
-                writer.beginObject()
-                writer.name("Tool").value("CorteVideo2Gb-DoviConverter")
-                writer.name("Version").value("1.0.0")
-                writer.endObject()
-
-                writer.endObject() // End root object
+                writer.write("\n  ],\n")
+                writer.write("  \"SceneInfoSummary\": {\n")
+                writer.write("    \"SceneFirstFrameIndex\": [\n")
+                writer.write("      0\n")
+                writer.write("    ],\n")
+                writer.write("    \"SceneFrameNumbers\": [\n")
+                writer.write("      $convertedCount\n")
+                writer.write("    ]\n")
+                writer.write("  },\n")
+                writer.write("  \"ToolInfo\": {\n")
+                writer.write("    \"Tool\": \"CorteVideo2Gb-DoviConverter\",\n")
+                writer.write("    \"Version\": \"1.0.0\"\n")
+                writer.write("  }\n")
+                writer.write("}\n")
             }
         }
 
@@ -124,7 +118,7 @@ class DoviRpuToHdr10PlusConverter {
      */
     private fun convertFrame(rpuFrame: JsonObject, frameIndex: Int): JsonObject? {
         // Navigate to the level blocks within the RPU
-        val vdrDmData = rpuFrame.getAsJsonObject("vdr_dm_data") ?: return null
+        val vdrDmData = rpuFrame["vdr_dm_data"]?.jsonObject ?: return null
 
         // Try cmv29 first, then cmv40
         val levelBlocks = extractLevelBlocks(vdrDmData) ?: return null
@@ -147,62 +141,43 @@ class DoviRpuToHdr10PlusConverter {
         val maxNits = pqToNits(l1.maxPq)
         val avgNits = pqToNits(l1.avgPq)
 
-        // Build the HDR10+ frame
-        val frame = JsonObject()
-        frame.addProperty("NumberOfWindows", 1)
-
         // Target display luminance
         val targetMaxLum =
             l6?.maxDisplayMasteringLuminance?.coerceAtMost(10000)
                 ?: DEFAULT_TARGET_MAX_LUMINANCE
-        frame.addProperty("TargetedSystemDisplayMaximumLuminance", targetMaxLum)
 
-        // Luminance parameters
-        val lumParams = JsonObject()
-
-        // MaxScl: max source content light level per color component (in nits × 10)
-        // Since we don't have per-channel data from DoVi L1, use the max PQ value for all channels
         val maxSclValue = (maxNits * 10.0).toInt().coerceIn(0, 100000)
-        val maxSclArray = JsonArray()
-        maxSclArray.add(maxSclValue)
-        maxSclArray.add(maxSclValue)
-        maxSclArray.add(maxSclValue)
-        lumParams.add("MaxScl", maxSclArray)
-
-        // AverageRGB: average max RGB (in nits × 10)
         val avgRgbValue = (avgNits * 10.0).toInt().coerceIn(0, 100000)
-        lumParams.addProperty("AverageRGB", avgRgbValue)
-
-        // Percentile distribution
-        val distributions = JsonObject()
-        val distIndexArray = JsonArray()
-        val distValueArray = JsonArray()
-
         val percentileValues = estimatePercentiles(minNits, maxNits, avgNits)
-        for (j in PERCENTILE_INDICES.indices) {
-            distIndexArray.add(PERCENTILE_INDICES[j])
-            // Values are in nits × 10
-            distValueArray.add((percentileValues[j] * 10.0).toInt().coerceIn(0, 100000))
-        }
-        distributions.add("DistributionIndex", distIndexArray)
-        distributions.add("DistributionValues", distValueArray)
-        lumParams.add("LuminanceDistributions", distributions)
-
-        frame.add("LuminanceParameters", lumParams)
-
-        // Bézier curve data
         val bezierData = generateBezierCurve(l2, avgNits, targetMaxLum)
-        frame.add("BezierCurveData", bezierData)
 
-        // Frame indices (required by hdr10plus_tool)
-        frame.addProperty("SceneFrameIndex", frameIndex)
-        frame.addProperty("SceneId", 0) // Treat entire video as one scene
-        frame.addProperty("SequenceFrameIndex", frameIndex)
-
-        return frame
+        return buildJsonObject {
+            put("NumberOfWindows", 1)
+            put("TargetedSystemDisplayMaximumLuminance", targetMaxLum)
+            putJsonObject("LuminanceParameters") {
+                putJsonArray("MaxScl") {
+                    add(maxSclValue)
+                    add(maxSclValue)
+                    add(maxSclValue)
+                }
+                put("AverageRGB", avgRgbValue)
+                putJsonObject("LuminanceDistributions") {
+                    putJsonArray("DistributionIndex") {
+                        PERCENTILE_INDICES.forEach { add(it) }
+                    }
+                    putJsonArray("DistributionValues") {
+                        percentileValues.forEach { add((it * 10.0).toInt().coerceIn(0, 100000)) }
+                    }
+                }
+            }
+            put("BezierCurveData", bezierData)
+            put("SceneFrameIndex", frameIndex)
+            put("SceneId", 0)
+            put("SequenceFrameIndex", frameIndex)
+        }
     }
 
-    // ── DoVi level extraction ──────────────────────────────────────────────
+    // ── DoVi level extraction ──────────────────────────────────────────────────
 
     private data class Level1Data(val minPq: Int, val maxPq: Int, val avgPq: Int)
 
@@ -226,17 +201,17 @@ class DoviRpuToHdr10PlusConverter {
     /** Extracts the level blocks array from VDR DM data (supports both CMv2.9 and CMv4.0). */
     private fun extractLevelBlocks(vdrDmData: JsonObject): JsonArray? {
         // Try cmv29_metadata first
-        val cmv29 = vdrDmData.getAsJsonObject("cmv29_metadata")
+        val cmv29 = vdrDmData["cmv29_metadata"]?.jsonObject
         if (cmv29 != null) {
-            val blocks = cmv29.getAsJsonArray("ext_metadata_blocks")
-            if (blocks != null && blocks.size() > 0) return blocks
+            val blocks = cmv29["ext_metadata_blocks"]?.jsonArray
+            if (blocks != null && blocks.isNotEmpty()) return blocks
         }
 
         // Try cmv40_metadata
-        val cmv40 = vdrDmData.getAsJsonObject("cmv40_metadata")
+        val cmv40 = vdrDmData["cmv40_metadata"]?.jsonObject
         if (cmv40 != null) {
-            val blocks = cmv40.getAsJsonArray("ext_metadata_blocks")
-            if (blocks != null && blocks.size() > 0) return blocks
+            val blocks = cmv40["ext_metadata_blocks"]?.jsonArray
+            if (blocks != null && blocks.isNotEmpty()) return blocks
         }
 
         return null
@@ -245,13 +220,12 @@ class DoviRpuToHdr10PlusConverter {
     /** Extracts Level 1 (dynamic range analysis) from the level blocks. */
     private fun extractLevel1(levelBlocks: JsonArray): Level1Data? {
         for (block in levelBlocks) {
-            val obj = block.asJsonObject
-            val l1 = obj.getAsJsonObject("Level1") ?: continue
-            return Level1Data(
-                l1.get("min_pq").asInt,
-                l1.get("max_pq").asInt,
-                l1.get("avg_pq").asInt
-            )
+            val obj = block.jsonObject
+            val l1 = obj["Level1"]?.jsonObject ?: continue
+            val minPq = l1["min_pq"]?.jsonPrimitive?.intOrNull ?: continue
+            val maxPq = l1["max_pq"]?.jsonPrimitive?.intOrNull ?: continue
+            val avgPq = l1["avg_pq"]?.jsonPrimitive?.intOrNull ?: continue
+            return Level1Data(minPq, maxPq, avgPq)
         }
         return null
     }
@@ -259,16 +233,23 @@ class DoviRpuToHdr10PlusConverter {
     /** Extracts Level 2 (trim parameters) from the level blocks. */
     private fun extractLevel2(levelBlocks: JsonArray): Level2Data? {
         for (block in levelBlocks) {
-            val obj = block.asJsonObject
-            val l2 = obj.getAsJsonObject("Level2") ?: continue
+            val obj = block.jsonObject
+            val l2 = obj["Level2"]?.jsonObject ?: continue
+            val targetMaxPq = l2["target_max_pq"]?.jsonPrimitive?.intOrNull ?: continue
+            val trimSlope = l2["trim_slope"]?.jsonPrimitive?.intOrNull ?: continue
+            val trimOffset = l2["trim_offset"]?.jsonPrimitive?.intOrNull ?: continue
+            val trimPower = l2["trim_power"]?.jsonPrimitive?.intOrNull ?: continue
+            val trimChromaWeight = l2["trim_chroma_weight"]?.jsonPrimitive?.intOrNull ?: continue
+            val trimSaturationGain = l2["trim_saturation_gain"]?.jsonPrimitive?.intOrNull ?: continue
+            val msWeight = l2["ms_weight"]?.jsonPrimitive?.intOrNull ?: continue
             return Level2Data(
-                l2.get("target_max_pq").asInt,
-                l2.get("trim_slope").asInt,
-                l2.get("trim_offset").asInt,
-                l2.get("trim_power").asInt,
-                l2.get("trim_chroma_weight").asInt,
-                l2.get("trim_saturation_gain").asInt,
-                l2.get("ms_weight").asInt
+                targetMaxPq,
+                trimSlope,
+                trimOffset,
+                trimPower,
+                trimChromaWeight,
+                trimSaturationGain,
+                msWeight
             )
         }
         return null
@@ -277,19 +258,18 @@ class DoviRpuToHdr10PlusConverter {
     /** Extracts Level 6 (static HDR10 metadata) from the level blocks. */
     private fun extractLevel6(levelBlocks: JsonArray): Level6Data? {
         for (block in levelBlocks) {
-            val obj = block.asJsonObject
-            val l6 = obj.getAsJsonObject("Level6") ?: continue
-            return Level6Data(
-                l6.get("max_display_mastering_luminance").asInt,
-                l6.get("min_display_mastering_luminance").asInt,
-                l6.get("max_content_light_level").asInt,
-                l6.get("max_frame_average_light_level").asInt
-            )
+            val obj = block.jsonObject
+            val l6 = obj["Level6"]?.jsonObject ?: continue
+            val maxLum = l6["max_display_mastering_luminance"]?.jsonPrimitive?.intOrNull ?: continue
+            val minLum = l6["min_display_mastering_luminance"]?.jsonPrimitive?.intOrNull ?: continue
+            val maxCll = l6["max_content_light_level"]?.jsonPrimitive?.intOrNull ?: continue
+            val maxFall = l6["max_frame_average_light_level"]?.jsonPrimitive?.intOrNull ?: continue
+            return Level6Data(maxLum, minLum, maxCll, maxFall)
         }
         return null
     }
 
-    // ── PQ ↔ Nits conversion (SMPTE ST 2084) ────────────────────────────
+    // ── PQ ↔ Nits conversion (SMPTE ST 2084) ──────────────────────────────────
 
     /**
      * Converts a 12-bit PQ value to linear light in nits using the SMPTE ST 2084 EOTF.
@@ -310,7 +290,7 @@ class DoviRpuToHdr10PlusConverter {
         return 10000.0 * (numerator / denominator).pow(1.0 / M1)
     }
 
-    // ── Percentile estimation ────────────────────────────────────────────
+    // ── Percentile estimation ─────────────────────────────────────────────────
 
     /**
      * Estimates brightness percentile distribution from min/max/avg luminance values. Uses a
@@ -378,7 +358,7 @@ class DoviRpuToHdr10PlusConverter {
         return result
     }
 
-    // ── Bézier curve generation ──────────────────────────────────────────
+    // ── Bézier curve generation ───────────────────────────────────────────────
 
     /**
      * Generates HDR10+ Bézier tone-mapping curve data.
@@ -401,10 +381,9 @@ class DoviRpuToHdr10PlusConverter {
         avgNits: Double,
         targetMaxLum: Int,
     ): JsonObject {
-        val result = JsonObject()
         val numAnchors = 9 // Standard for HDR10+
 
-        if (l2 != null) {
+        return if (l2 != null) {
             // Derive from DoVi L2 trim parameters
             // DoVi L2 uses 12-bit values centered at 2048 (neutral).
             // slope: gain (2048 = 1.0), range 0-4095
@@ -428,20 +407,18 @@ class DoviRpuToHdr10PlusConverter {
                 )
             val kneePointY = nitsToPq12bit(mappedKnee)
 
-            result.addProperty("KneePointX", kneePointX)
-            result.addProperty("KneePointY", kneePointY)
-
-            // Generate Bézier anchors (10-bit values, 0-1023)
-            // These define the curve shape from knee point to max
-            val anchors = JsonArray()
-            for (i in 0 until numAnchors) {
-                val t = (i + 1).toDouble() / (numAnchors + 1) // 0 < t < 1
-                // Apply power curve (gamma) to shape the Bézier
-                val anchorValue = t.pow(power) * slope
-                val anchor10bit = (anchorValue * 1023.0).toInt().coerceIn(0, 1023)
-                anchors.add(anchor10bit)
+            buildJsonObject {
+                put("KneePointX", kneePointX)
+                put("KneePointY", kneePointY)
+                putJsonArray("Anchors") {
+                    for (i in 0 until numAnchors) {
+                        val t = (i + 1).toDouble() / (numAnchors + 1) // 0 < t < 1
+                        val anchorValue = t.pow(power) * slope
+                        val anchor10bit = (anchorValue * 1023.0).toInt().coerceIn(0, 1023)
+                        add(anchor10bit)
+                    }
+                }
             }
-            result.add("Anchors", anchors)
         } else {
             // Generate default curve from content statistics
             // The knee point is typically where the content's average brightness meets
@@ -451,22 +428,19 @@ class DoviRpuToHdr10PlusConverter {
             val kneePointX = nitsToPq12bit(kneeNits)
             val kneePointY = nitsToPq12bit(min(kneeNits, targetMaxLum.toDouble()))
 
-            result.addProperty("KneePointX", kneePointX)
-            result.addProperty("KneePointY", kneePointY)
-
-            // Default S-curve anchors - gentle tone mapping
-            val anchors = JsonArray()
-            for (i in 0 until numAnchors) {
-                val t = (i + 1).toDouble() / (numAnchors + 1)
-                // Slight roll-off at the top for natural-looking highlights
-                val anchorValue = t.pow(0.9) // Gentle curve
-                val anchor10bit = (anchorValue * 1023.0).toInt().coerceIn(0, 1023)
-                anchors.add(anchor10bit)
+            buildJsonObject {
+                put("KneePointX", kneePointX)
+                put("KneePointY", kneePointY)
+                putJsonArray("Anchors") {
+                    for (i in 0 until numAnchors) {
+                        val t = (i + 1).toDouble() / (numAnchors + 1)
+                        val anchorValue = t.pow(0.9) // Gentle curve
+                        val anchor10bit = (anchorValue * 1023.0).toInt().coerceIn(0, 1023)
+                        add(anchor10bit)
+                    }
+                }
             }
-            result.add("Anchors", anchors)
         }
-
-        return result
     }
 
     /**

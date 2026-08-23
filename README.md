@@ -73,8 +73,8 @@ substituível e testável, e ocultando as chamadas de linha de comando:
   - **[FFmpeg](https://ffmpeg.org/)** (edição, corte, conversão, encoding)
   - **[MediaInfo](https://mediaarea.net/MediaInfo)** (análise estrutural profunda e metadados)
 - **Interface Gráfica**: Java Swing + [FlatLaf](https://www.formdev.com/flatlaf/) (UI moderna e temas)
-- **Manipulação de Dados**: [Gson](https://github.com/google/gson) para parseamento e serialização
-  de objetos e [JSON](https://www.json.org/json-en.html)s do MediaInfo.
+- **Manipulação de Dados**: [kotlinx.serialization](https://github.com/Kotlin/kotlinx.serialization) para parseamento e serialização
+  de dados e JSONs.
 - **Logging**: [SLF4J](https://www.slf4j.org/) + [Logback](https://logback.qos.ch/) para registros detalhados de operação e *troubleshooting*.
 - **Build System**: [Gradle](https://gradle.org/) (Kotlin DSL)
 

@@ -1,8 +1,5 @@
 package data.streams
 
-import com.google.gson.JsonElement
-import com.google.gson.JsonParser
-import com.google.gson.stream.JsonReader
 import data.command.CommandRunner
 import data.streams.audio.AudioStream
 import data.streams.audio.SimplifiedAudioStream
@@ -10,9 +7,9 @@ import data.streams.subtitle.SimplifiedSubtitleStream
 import data.streams.subtitle.SubtitleStream
 import data.streams.video.SimplifiedVideoStream
 import data.streams.video.VideoStream
+import kotlinx.serialization.json.*
 import org.slf4j.LoggerFactory
 import java.io.File
-import java.io.StringReader
 
 /**
  * An abstract base class providing common functionality for [Streams] implementations.
@@ -27,6 +24,7 @@ import java.io.StringReader
 abstract class StreamsDefault(private val commandRunner: CommandRunner) : Streams {
     companion object {
         private val logger = LoggerFactory.getLogger(StreamsDefault::class.java)
+        private val json = Json { ignoreUnknownKeys = true }
     }
 
     abstract override fun getStreamsInfo(file: File): List<Map<String, String>>
@@ -44,18 +42,29 @@ abstract class StreamsDefault(private val commandRunner: CommandRunner) : Stream
             return emptyList()
         }
 
-        val reader = JsonReader(StringReader(jsonOutput))
-        val jsonElement = JsonParser.parseReader(reader)
+        val jsonElement = try {
+            json.parseToJsonElement(jsonOutput)
+        } catch (e: Exception) {
+            logger.error("Failed to parse JSON output: ${e.message}")
+            return emptyList()
+        }
 
-        val jsonObject = jsonElement.asJsonObject
+        if (jsonElement !is JsonObject) {
+            logger.warn("Root JSON element is not an object. Cannot parse streams.")
+            return emptyList()
+        }
+
         val streams = mutableListOf<Map<String, String>>()
-
-        val tracks = jsonObject.getAsJsonObject("media")?.getAsJsonArray("track") ?: jsonObject.getAsJsonArray("streams")
+        val media = jsonElement["media"]
+        val tracks = if (media is JsonObject) {
+            media["track"]?.let { if (it is JsonArray) it else null }
+        } else {
+            jsonElement["streams"]?.let { if (it is JsonArray) it else null }
+        }
 
         tracks?.forEach {
-            if (it.isJsonObject) {
-                val trackObject = it.asJsonObject
-                val trackMap = flattenJson(trackObject)
+            if (it is JsonObject) {
+                val trackMap = flattenJson(it)
                 streams.add(trackMap)
             }
         }
@@ -114,26 +123,26 @@ abstract class StreamsDefault(private val commandRunner: CommandRunner) : Stream
     private fun flattenJson(element: JsonElement, parentKey: String = ""): Map<String, String> {
         val map = mutableMapOf<String, String>()
 
-        when {
-            element.isJsonObject -> {
-                element.asJsonObject.entrySet().forEach { (key, value) ->
+        when (element) {
+            is JsonObject -> {
+                element.forEach { (key, value) ->
                     val fullKey = if (parentKey.isEmpty()) key else "$parentKey.$key"
                     map.putAll(flattenJson(value, fullKey))
                 }
             }
 
-            element.isJsonArray -> {
-                element.asJsonArray.forEachIndexed { index, jsonElement ->
+            is JsonArray -> {
+                element.forEachIndexed { index, jsonElement ->
                     val fullKey = "$parentKey[$index]"
                     map.putAll(flattenJson(jsonElement, fullKey))
                 }
             }
 
-            element.isJsonNull -> {
+            is JsonNull -> {
             }
 
-            else -> { // It's a JsonPrimitive
-                map[parentKey] = element.asString
+            is JsonPrimitive -> {
+                map[parentKey] = element.content
             }
         }
 

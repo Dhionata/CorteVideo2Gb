@@ -1,59 +1,22 @@
-buildscript {
-    repositories {
-        mavenCentral()
-    }
-    dependencies {
-        classpath(platform("com.fasterxml.jackson:jackson-bom:2.18.9"))
-        classpath("com.fasterxml.jackson.core:jackson-core:2.18.9")
-        classpath("com.fasterxml.jackson.core:jackson-databind:2.18.9")
-        classpath("com.fasterxml.jackson.core:jackson-annotations:2.18.9")
-    }
-}
-
 plugins {
     kotlin("jvm") version "+"
+    kotlin("plugin.serialization") version "+"
     application
     id("org.jetbrains.dokka") version "+"
 }
 
 group = "br.com.dhionata"
-version = "1.11.0.1"
+version = "1.11.0.0"
 
 application {
     mainClass.set("MainKt")
     applicationDefaultJvmArgs = listOf("--enable-native-access=ALL-UNNAMED")
 }
 
-configurations.all {
-    resolutionStrategy {
-        force(
-            "com.fasterxml.jackson.core:jackson-core:2.18.9",
-            "com.fasterxml.jackson.core:jackson-databind:2.18.9",
-            "com.fasterxml.jackson.core:jackson-annotations:2.18.9",
-            "com.fasterxml.jackson.module:jackson-module-kotlin:2.18.9",
-            "com.fasterxml.jackson.dataformat:jackson-dataformat-xml:2.18.9"
-        )
-        eachDependency {
-            if (requested.group.startsWith("com.fasterxml.jackson")) {
-                useVersion("2.18.9")
-                because("Security fix for Jackson vulnerabilities (#6, #7, #8, #9, #12, #13, #14)")
-            }
-        }
-    }
-}
-
 dependencies {
-    constraints {
-        implementation("com.fasterxml.jackson.core:jackson-core:2.18.9") {
-            because("Security fix for Jackson vulnerabilities (#13, #14)")
-        }
-        implementation("com.fasterxml.jackson.core:jackson-databind:2.18.9") {
-            because("Security fix for Jackson vulnerabilities (#6, #7, #8, #9, #12)")
-        }
-    }
     implementation(kotlin("stdlib"))
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-core:+")
-    implementation("com.google.code.gson:gson:+")
+    implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:+")
     implementation("org.slf4j:slf4j-api:+")
     implementation("ch.qos.logback:logback-classic:+")
     implementation("com.formdev:flatlaf:+")
