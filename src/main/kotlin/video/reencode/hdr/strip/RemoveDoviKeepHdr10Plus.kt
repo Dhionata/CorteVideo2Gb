@@ -6,12 +6,12 @@ import java.io.File
 import java.util.*
 
 /**
- * Defines a contract for removing Dolby Vision metadata from hybrid MKVs
+ * Defines a contract for removing Dolby Vision metadata from hybrid MKV/MP4 files
  * while keeping dynamic HDR10+ and base HDR10 color information.
  */
 interface RemoveDoviKeepHdr10Plus : DolbyVisionConverter {
     /**
-     * Verifies and downloads/checks necessary external tools (like `dovi_tool`, `hdr10plus_tool` and `mkvmerge`).
+     * Verifies and downloads/checks necessary external tools (`dovi_tool` and `hdr10plus_tool`).
      *
      * @param userNotifier The service to report errors or progress.
      */

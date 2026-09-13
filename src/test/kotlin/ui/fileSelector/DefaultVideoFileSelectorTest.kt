@@ -114,4 +114,64 @@ class DefaultVideoFileSelectorTest {
             selector.selectVideoFiles()
         }
     }
+
+    @Test
+    fun `test selecting valid subtitle file returns file directly`() {
+        val tempDir = Files.createTempDirectory("subSelectorTest").toFile()
+        try {
+            val subFile = File(tempDir, "legend.srt").apply { writeText("1\n00:00:01,000 --> 00:00:02,000\nOi") }
+            val fakeSubProvider = SubtitleSelectionProvider { subFile }
+
+            val selector = DefaultVideoFileSelector(
+                userNotifier = fakeUserNotifier,
+                fileUtilities = fileUtilities,
+                messages = messages,
+                subtitleSelectionProvider = fakeSubProvider
+            )
+
+            val result = selector.selectSubtitleFile()
+            assertEquals(subFile.absolutePath, result.absolutePath)
+        } finally {
+            tempDir.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun `test cancelling subtitle selection throws OperationCancelledException`() {
+        val cancellingSubProvider = SubtitleSelectionProvider { null }
+
+        val selector = DefaultVideoFileSelector(
+            userNotifier = fakeUserNotifier,
+            fileUtilities = fileUtilities,
+            messages = messages,
+            subtitleSelectionProvider = cancellingSubProvider
+        )
+
+        assertThrows(OperationCancelledException::class.java) {
+            selector.selectSubtitleFile()
+        }
+    }
+
+    @Test
+    fun `test invalid subtitle format retries until valid format is selected`() {
+        val tempDir = Files.createTempDirectory("subRetryTest").toFile()
+        try {
+            val invalidFile = File(tempDir, "legend.txt").apply { writeText("txt text") }
+            val validFile = File(tempDir, "legend.ass").apply { writeText("[Script Info]\nTitle: Test") }
+            val queue = ArrayDeque(listOf(invalidFile, validFile))
+            val fakeSubProvider = SubtitleSelectionProvider { queue.removeFirst() }
+
+            val selector = DefaultVideoFileSelector(
+                userNotifier = fakeUserNotifier,
+                fileUtilities = fileUtilities,
+                messages = messages,
+                subtitleSelectionProvider = fakeSubProvider
+            )
+
+            val result = selector.selectSubtitleFile()
+            assertEquals(validFile.absolutePath, result.absolutePath)
+        } finally {
+            tempDir.deleteRecursively()
+        }
+    }
 }

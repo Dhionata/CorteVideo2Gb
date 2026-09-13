@@ -5,250 +5,109 @@ import data.fileUtilities.OutputPathResolver
 import dependencies.installer.ToolDownloader
 import org.slf4j.LoggerFactory
 import ui.userNotifier.UserNotifier
-import video.reencode.hdr.AbstractDoviPipelineRunner
+import video.reencode.hdr.HdrOperation
+import video.reencode.hdr.pipeline.*
+import video.reencode.hdr.validation.HdrInputValidator
 import java.io.File
 import java.util.*
 
-/**
- * FFmpeg, dovi_tool, hdr10plus_tool and mkvmerge-based implementation of [RemoveDoviKeepHdr10Plus].
- *
- * It extracts the HDR10+ dynamic metadata, strips the Dolby Vision layer (RPU)
- * entirely from the video stream using dovi_tool, reinjects the extracted HDR10+
- * metadata back into the clean stream, and remuxes it with original audio/subtitles
- * using mkvmerge to avoid leaving ghost DV configuration flags in the container.
- *
- * @property commandRunner Service for executing standalone commands.
- * @property toolDownloader Service to ensure external binaries are present.
- */
+/** Removes DoVi while preserving an already present HDR10+ metadata stream. */
 class FfmpegRemoveDoviKeepHdr10Plus(
-    private val commandRunner: CommandRunner,
+    commandRunner: CommandRunner,
     private val toolDownloader: ToolDownloader,
-) : AbstractDoviPipelineRunner(), RemoveDoviKeepHdr10Plus {
-
+    private val inputValidator: HdrInputValidator = HdrInputValidator(commandRunner),
+    private val hevcExtractor: HdrHevcExtractor = HdrHevcExtractor(commandRunner),
+    private val rpuExtractor: DoviRpuExtractor = DoviRpuExtractor(commandRunner),
+    private val containerRemuxer: HdrContainerRemuxer = HdrContainerRemuxer(commandRunner),
+) : RemoveDoviKeepHdr10Plus {
+    override val operation: HdrOperation = HdrOperation.KEEP_HDR10_PLUS
     override val outputSpaceMultiplier: Double = 1.1
-    override val tempSpaceMultiplier: Double = 2.0
+    override val tempSpaceMultiplier: Double = 3.0
 
-    companion object {
-        private val logger = LoggerFactory.getLogger(FfmpegRemoveDoviKeepHdr10Plus::class.java)
-    }
-
+    private val commandExecutor = HdrCommandExecutor(commandRunner)
+    private val logger = LoggerFactory.getLogger(FfmpegRemoveDoviKeepHdr10Plus::class.java)
     private var doviToolExe: File? = null
     private var hdr10PlusToolExe: File? = null
-    private var mkvmergePath: String = "mkvmerge"
 
     override fun verifyDependencies(userNotifier: UserNotifier) {
-        val (first, second) = toolDownloader.ensureToolsAreDownloaded()
-        doviToolExe = first
-        hdr10PlusToolExe = second
-        findOrInstallMkvmerge(userNotifier)
-    }
-
-    private fun findOrInstallMkvmerge(userNotifier: UserNotifier) {
-        val messages = ResourceBundle.getBundle("messages")
-
-        // 1. Try path / system execution
-        if (checkMkvmergeExecutable("mkvmerge")) {
-            mkvmergePath = "mkvmerge"
-            return
-        }
-
-        // 2. Try default Windows installation paths
-        val defaultPaths = listOf(
-            "C:\\Program Files\\MKVToolNix\\mkvmerge.exe",
-            "C:\\Program Files (x86)\\MKVToolNix\\mkvmerge.exe"
-        )
-        for (path in defaultPaths) {
-            if (File(path).exists() && checkMkvmergeExecutable(path)) {
-                mkvmergePath = path
-                logger.info("Found mkvmerge at default path: $path")
-                return
-            }
-        }
-
-        // 3. Prompt user to install
-        val shouldInstallText = java.text.MessageFormat.format(
-            messages.getString("nao_instalado_deseja_instalar"),
-            "MKVToolNix"
-        )
-        val shouldInstall = userNotifier.confirmation(shouldInstallText)
-        if (shouldInstall) {
-            logger.info("Installing MKVToolNix...")
-            val installCommand = arrayOf(
-                "winget", "install", "--id", "MoritzBunkus.MKVToolNix",
-                "--exact", "--source", "winget", "--accept-source-agreements",
-                "--disable-interactivity", "--silent", "--accept-package-agreements", "--force"
-            )
-            val (exitCode, _) = commandRunner.runCommand(installCommand)
-            if (exitCode != 0) {
-                val manualInstallText = java.text.MessageFormat.format(
-                    messages.getString("instale_manualmente"),
-                    "MKVToolNix"
-                )
-                throw IllegalStateException(manualInstallText)
-            }
-
-            logger.info("Installation of MKVToolNix completed successfully, checking paths again...")
-
-            // Check paths again after install
-            for (path in defaultPaths) {
-                if (File(path).exists() && checkMkvmergeExecutable(path)) {
-                    mkvmergePath = path
-                    logger.info("Found mkvmerge after install at path: $path")
-                    val successText = java.text.MessageFormat.format(
-                        messages.getString("dependencia_instalada_sucesso"),
-                        "MKVToolNix"
-                    )
-                    userNotifier.showInfo(successText)
-                    return
-                }
-            }
-
-            // If still not found, throw exception
-            val restartRequiredText = java.text.MessageFormat.format(
-                messages.getString("dependencia_instalada_reinicie"),
-                "MKVToolNix"
-            )
-            throw IllegalStateException(restartRequiredText)
-        } else {
-            val neededToExecutionText = java.text.MessageFormat.format(
-                messages.getString("necessario_execusao"),
-                "MKVToolNix"
-            )
-            throw IllegalStateException(neededToExecutionText)
-        }
-    }
-
-    private fun checkMkvmergeExecutable(path: String): Boolean {
-        return try {
-            val (exitCode) = commandRunner.runCommand(arrayOf(path, "--version"))
-            exitCode == 0
-        } catch (_: Exception) {
-            false
-        }
+        doviToolExe = toolDownloader.ensureDoviToolIsDownloaded()
+        hdr10PlusToolExe = toolDownloader.ensureHdr10PlusToolIsDownloaded()
     }
 
     override fun convert(videoFile: File, userNotifier: UserNotifier, messages: ResourceBundle) {
-        val uniqueProcessId = UUID.randomUUID().toString()
-        val tempDir = File(System.getProperty("java.io.tmpdir"), "temp_dovi_strip_$uniqueProcessId")
-
-        if (!tempDir.exists() && !tempDir.mkdirs()) {
-            throw IllegalStateException("Failed to create temporary directory for processing.")
-        }
+        val inputInfo = inputValidator.validate(videoFile, operation)
+        val doviTool = doviToolExe
+            ?: throw IllegalStateException("A ferramenta dovi_tool não foi inicializada.")
+        val hdr10PlusTool = hdr10PlusToolExe
+            ?: throw IllegalStateException("A ferramenta hdr10plus_tool não foi inicializada.")
+        val tempDir = HdrTempDirectory.create("temp_dovi_hybrid_")
+        val desiredOutput = HdrOutputNaming.desiredOutput(videoFile, operation)
+        val tempRemux = File(tempDir, "remuxed.${videoFile.extension}")
 
         try {
-            val baseName = videoFile.nameWithoutExtension
-            val hdr10PlusJsonFile = File(tempDir, "hdr10plus_metadata.json")
-            val tempInjectedHevcFile = File(tempDir, "video_hdr10plus.hevc")
-            val desiredOutputFile = File(
-                videoFile.parentFile,
-                "${baseName}_Pure_HDR10Plus.${videoFile.extension}"
-            )
-            val tempRemuxFile = File(
-                tempDir,
-                "remuxed.${videoFile.extension.ifBlank { "mkv" }}"
-            )
+            val sourceHevc = File(tempDir, "source.hevc")
+            val rpu = File(tempDir, "rpu.bin")
+            val hdr10PlusJson = File(tempDir, "existing_hdr10plus.json")
+            val cleanHevc = File(tempDir, "clean_hdr10plus.hevc")
+            val injectedHevc = File(tempDir, "injected_hdr10plus.hevc")
 
-            if (doviToolExe == null || hdr10PlusToolExe == null) {
-                logger.warn("External tools not available. Aborting conversion.")
-                userNotifier.showError(
-                    "As ferramentas necessárias (dovi_tool, hdr10plus_tool) não foram encontradas. Conversão cancelada."
+            hevcExtractor.extract(videoFile, sourceHevc)
+            rpuExtractor.extract(doviTool, sourceHevc, rpu)
+            rpu.delete()
+            commandExecutor.run(
+                listOf(
+                    hdr10PlusTool.absolutePath,
+                    "extract",
+                    "-i",
+                    sourceHevc.absolutePath,
+                    "-o",
+                    hdr10PlusJson.absolutePath,
                 )
-                return
-            }
-
-            val doviToolPath = (doviToolExe ?: return).absolutePath
-            val hdr10PlusToolPath = (hdr10PlusToolExe ?: return).absolutePath
-
-            // ── Step 1: Extract original HDR10+ metadata to JSON ─────────────
-            logger.info("Extracting HDR10+ metadata from: ${videoFile.name}")
-            val baseExtractCmd = buildBaseExtractCmd(videoFile)
-            val extractCmd = listOf(
-                hdr10PlusToolPath,
-                "extract",
-                "-i", "-",
-                "-o", hdr10PlusJsonFile.absolutePath
             )
-            try {
-                runPipeline(listOf(baseExtractCmd, extractCmd))
-            } catch (e: Exception) {
-                logger.warn("Failed to extract HDR10+ metadata.", e)
-                userNotifier.showError(
-                    "Não foi possível extrair os metadados HDR10+. O arquivo pode não ser um MKV híbrido contendo HDR10+."
+            requireValidFile(hdr10PlusJson, "extração do HDR10+")
+
+            // Drop existing HDR10+ before injecting the saved JSON, avoiding duplicate metadata.
+            commandExecutor.run(
+                listOf(
+                    doviTool.absolutePath,
+                    "--drop-hdr10plus",
+                    "remove",
+                    "-i",
+                    sourceHevc.absolutePath,
+                    "-o",
+                    cleanHevc.absolutePath,
                 )
-                return
-            }
+            )
+            requireValidFile(cleanHevc, "remoção do Dolby Vision")
+            sourceHevc.delete()
 
-            if (!hdr10PlusJsonFile.exists() || hdr10PlusJsonFile.length() == 0L) {
-                userNotifier.showError(
-                    "Os metadados HDR10+ extraídos estão vazios ou inválidos."
+            commandExecutor.run(
+                listOf(
+                    hdr10PlusTool.absolutePath,
+                    "inject",
+                    "-i",
+                    cleanHevc.absolutePath,
+                    "-j",
+                    hdr10PlusJson.absolutePath,
+                    "-o",
+                    injectedHevc.absolutePath,
                 )
-                return
-            }
-
-            // ── Step 2: Strip Dolby Vision layers to temporary HEVC stream ──────────
-            val tempBLFile = File(tempDir, "temp_bl.hevc")
-            logger.info("Stripping Dolby Vision layers to temporary HEVC stream...")
-            val doviRemoveCmd = listOf(doviToolPath, "remove", "-i", "-", "-o", tempBLFile.absolutePath)
-
-            runPipeline(listOf(baseExtractCmd, doviRemoveCmd))
-
-            if (!tempBLFile.exists() || tempBLFile.length() == 0L) {
-                throw RuntimeException("Failed to generate the stripped HEVC stream.")
-            }
-
-            // ── Step 3: Inject HDR10+ metadata to temporary injected HEVC file ──────────
-            logger.info("Injecting HDR10+ metadata into temporary HEVC stream...")
-            val injectCmd = arrayOf(
-                hdr10PlusToolPath,
-                "inject",
-                "-i", tempBLFile.absolutePath,
-                "-j", hdr10PlusJsonFile.absolutePath,
-                "-o", tempInjectedHevcFile.absolutePath
             )
-            val (injectExitCode, injectOutput) = commandRunner.runCommand(injectCmd)
-            if (injectExitCode != 0) {
-                throw RuntimeException("hdr10plus_tool inject failed with exit code $injectExitCode. Output: $injectOutput")
-            }
+            requireValidFile(injectedHevc, "reinjeção HDR10+")
+            cleanHevc.delete()
 
-            // Delete intermediate BL file as early as possible to save disk space
-            tempBLFile.delete()
-
-            if (!tempInjectedHevcFile.exists() || tempInjectedHevcFile.length() == 0L) {
-                throw RuntimeException("Failed to generate the injected HEVC stream.")
-            }
-
-            // ── Step 4: Remux original tracks with clean video using mkvmerge ──────────
-            logger.info("Remuxing tracks into clean MKV using mkvmerge ($mkvmergePath)...")
-            val remuxCmd = arrayOf(
-                mkvmergePath,
-                "-o", tempRemuxFile.absolutePath,
-                "--no-video", videoFile.absolutePath,
-                tempInjectedHevcFile.absolutePath
-            )
-            val (remuxExitCode, remuxOutput) = commandRunner.runCommand(remuxCmd)
-            if (remuxExitCode != 0 && remuxExitCode != 1) {
-                throw RuntimeException("mkvmerge remux failed with exit code $remuxExitCode. Output: $remuxOutput")
-            } else if (remuxExitCode == 1) {
-                logger.warn("mkvmerge completed with warnings: $remuxOutput")
-            }
-
-            if (!tempRemuxFile.exists() || tempRemuxFile.length() == 0L) {
-                throw RuntimeException("mkvmerge did not generate a valid remuxed file.")
-            }
-            val finalOutputFile = OutputPathResolver.moveAtomicallyWithoutOverwrite(
-                tempRemuxFile,
-                desiredOutputFile
-            )
-
-            logger.info("Dolby Vision layer stripped successfully: ${finalOutputFile.name}")
+            containerRemuxer.remux(videoFile, injectedHevc, inputInfo, tempRemux)
+            val finalOutput = OutputPathResolver.moveAtomicallyWithoutOverwrite(tempRemux, desiredOutput)
+            logger.info("Hybrid HDR10+ output published at {}", finalOutput.absolutePath)
             userNotifier.showInfo(messages.getString("dovi_removido_hdr10plus_preservado_sucesso"))
-
-        } catch (e: Exception) {
-            logger.error("Error during Dolby Vision strip and HDR10+ preservation", e)
-            throw RuntimeException("Failed to remove Dolby Vision while keeping HDR10+. ${e.message}")
         } finally {
-            logger.info("Cleaning up temporary directory...")
             tempDir.deleteRecursively()
+        }
+    }
+
+    private fun requireValidFile(file: File, operation: String) {
+        check(file.isFile && file.length() > 0L) {
+            "A $operation não gerou um arquivo válido."
         }
     }
 }

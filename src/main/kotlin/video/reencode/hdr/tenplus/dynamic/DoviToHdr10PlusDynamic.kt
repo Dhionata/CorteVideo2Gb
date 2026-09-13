@@ -14,6 +14,7 @@ import java.util.*
  * 5. hdr10plus_tool inject: Inject HDR10+ metadata into HEVC stream
  * 6. ffmpeg: Remux with original audio/subtitles
  */
+
 /**
  * Defines a contract for converting Dolby Vision dynamic metadata (RPU) into
  * HDR10+ dynamic metadata, preserving scene-by-scene tone mapping instructions.
@@ -29,7 +30,7 @@ interface DoviToHdr10PlusDynamic : DolbyVisionConverter {
     /**
      * Executes the full dynamic metadata conversion pipeline.
      *
-     * @param videoFile The source video file containing Dolby Vision profile 7 or 8.
+     * @param videoFile The source video file containing Dolby Vision profile 7 or 8.1.
      * @param userNotifier Service to update the user on progress.
      * @param messages Resource bundle for localized user messages.
      */

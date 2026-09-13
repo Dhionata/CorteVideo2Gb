@@ -22,7 +22,7 @@ import ui.fileSelector.VideoFileSelector
 import video.quality.QualityCalculationCommand
 import video.reencode.RecodeCommand
 import video.reencode.hdr.strip.RemoveDoviKeepHdr10PlusCommand
-import video.reencode.hdr.tenplus.DoviToHdr10PlusCommand
+import video.reencode.hdr.tenplus.DoviToHdr10Command
 import video.reencode.hdr.tenplus.dynamic.DoviToHdr10PlusDynamicCommand
 import video.subtitle.SubtitleCommand
 import java.util.*
@@ -99,7 +99,7 @@ fun main() {
             MenuOption.CHANGE_EXTENSION to ChangeExtensionCommand(),
             MenuOption.QUALITY_CALCULATION to QualityCalculationCommand(),
             MenuOption.CONVERT_TO_MP4 to ConvertToMp4Command(),
-            MenuOption.DOVI_TO_HDR10PLUS to DoviToHdr10PlusCommand(),
+            MenuOption.DOVI_TO_HDR10PLUS to DoviToHdr10Command(),
             MenuOption.DOVI_TO_HDR10PLUS_DYNAMIC to DoviToHdr10PlusDynamicCommand(),
             MenuOption.REMOVE_DOVI_KEEP_HDR10PLUS to RemoveDoviKeepHdr10PlusCommand()
         )

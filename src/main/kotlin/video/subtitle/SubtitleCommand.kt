@@ -20,24 +20,10 @@ class SubtitleCommand : MenuCommand {
         userNotifier: UserNotifier,
         messages: ResourceBundle,
     ) {
-        val selectedFiles = fileSelector.selectVideoFiles(many = true, ignoreSize = true)
-        val file2 = if (selectedFiles.size < 2) {
-            fileSelector.selectVideoFiles(ignoreSize = true).first()
-        } else {
-            selectedFiles[1]
-        }
+        val videoFiles = fileSelector.selectVideoFiles(ignoreSize = true)
+        val videoFile = videoFiles.first()
+        val subtitleFile = fileSelector.selectSubtitleFile()
 
-        val listOfLegendsExtensions = listOf("srt", "ass")
-        val videoFile = if (selectedFiles.first().extension.lowercase() !in listOfLegendsExtensions) {
-            selectedFiles.first()
-        } else {
-            file2
-        }
-        val subtitleFile = if (file2.extension.lowercase() in listOfLegendsExtensions) {
-            file2
-        } else {
-            selectedFiles.first()
-        }
         logger.info("Subtitle option selected for video: ${videoFile.name} and subtitle: ${subtitleFile.name}")
 
         val requiredSpace = RequiredSpaceEstimator.subtitle(videoFile, subtitleFile)

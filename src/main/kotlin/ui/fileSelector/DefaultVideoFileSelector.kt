@@ -23,6 +23,7 @@ import java.util.*
  * @property messages Resource bundle for localized messages.
  * @property directoryVideoScanner Service for scanning directories recursively for videos.
  * @property rawSelectionProvider Provider responsible for prompting the raw file chooser dialog.
+ * @property subtitleSelectionProvider Provider responsible for prompting the subtitle file chooser dialog.
  */
 class DefaultVideoFileSelector(
     private val userNotifier: UserNotifier,
@@ -30,6 +31,7 @@ class DefaultVideoFileSelector(
     private val messages: ResourceBundle,
     private val directoryVideoScanner: DirectoryVideoScanner = DefaultDirectoryVideoScanner(),
     private val rawSelectionProvider: RawSelectionProvider = SwingRawSelectionProvider(messages),
+    private val subtitleSelectionProvider: SubtitleSelectionProvider = SwingSubtitleSelectionProvider(messages),
 ) : VideoFileSelector {
 
     companion object {
@@ -85,6 +87,42 @@ class DefaultVideoFileSelector(
         }
 
         return validateAndFinalizeFiles(filteredVideos, many, ignoreSize)
+    }
+
+    override fun selectSubtitleFile(): File {
+        logger.info("Initiating subtitle selection.")
+        val file = subtitleSelectionProvider.selectSubtitlePath(lastDirectory)
+            ?: run {
+                logger.info("Subtitle selection cancelled by user.")
+                throw OperationCancelledException("Subtitle selection cancelled.")
+            }
+
+        if (fileUtilities.areItEmpty(file)) {
+            logger.warn("Selected subtitle file is empty: ${file.name}")
+            val warningMsg = if (messages.containsKey("arquivo_legenda_vazio")) {
+                messages.getString("arquivo_legenda_vazio")
+            } else {
+                "O arquivo de legenda selecionado está vazio!\nPor favor, selecione outro arquivo."
+            }
+            userNotifier.showWarning(warningMsg)
+            return selectSubtitleFile()
+        }
+
+        val ext = file.extension.lowercase()
+        if (ext !in listOf("srt", "ass")) {
+            logger.warn("Selected subtitle file has unsupported extension: $ext")
+            val warningMsg = if (messages.containsKey("nenhuma_legenda_encontrada")) {
+                messages.getString("nenhuma_legenda_encontrada")
+            } else {
+                "Por favor, selecione um arquivo de legenda válido (.srt ou .ass)!"
+            }
+            userNotifier.showWarning(warningMsg)
+            return selectSubtitleFile()
+        }
+
+        lastDirectory = file.parentFile
+        logger.info("Subtitle file selected: ${file.name}")
+        return file
     }
 
     private fun validateAndFinalizeFiles(

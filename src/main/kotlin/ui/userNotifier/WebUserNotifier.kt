@@ -1261,35 +1261,35 @@ Original: $original""", messages.getString("extensao_desejada"), JOptionPane.PLA
                             </div>
 
                             <!-- DoVi to HDR10+ -->
-                            <div class="card disabled" onclick="selectOption(9)">
+                            <div class="card" onclick="selectOption(9)">
                                 <div class="icon">
                                     <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line></svg>
                                 </div>
                                 <div class="title">{{dovi_to_hdr10plus}}</div>
                                 <div class="hint-overlay">
-                                    <div class="hint-content"><strong style="color: #ff3333;">[Desativado (futura implementação)]</strong><br><br>{{dovi_to_hdr10plus_hint}}</div>
+                                    <div class="hint-content">{{dovi_to_hdr10plus_hint}}</div>
                                 </div>
                             </div>
 
                             <!-- DoVi to HDR10+ Dynamic -->
-                            <div class="card disabled" onclick="selectOption(10)">
+                            <div class="card" onclick="selectOption(10)">
                                 <div class="icon">
                                     <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2 10s3-3 3-3 3 3 3 3 3-3 3-3 3 3 3 3M2 17s3-3 3-3 3 3 3 3 3-3 3-3 3 3 3 3"/></svg>
                                 </div>
                                 <div class="title">{{dovi_to_hdr10plus_dynamic}}</div>
                                 <div class="hint-overlay">
-                                    <div class="hint-content"><strong style="color: #ff3333;">[Desativado (futura implementação)]</strong><br><br>{{dovi_to_hdr10plus_dynamic_hint}}</div>
+                                    <div class="hint-content">{{dovi_to_hdr10plus_dynamic_hint}}</div>
                                 </div>
                             </div>
 
                             <!-- Remove DoVi Keep HDR10+ -->
-                            <div class="card disabled" onclick="selectOption(11)">
+                            <div class="card" onclick="selectOption(11)">
                                 <div class="icon">
                                     <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
                                 </div>
                                 <div class="title">{{remove_dovi_keep_hdr10plus}}</div>
                                 <div class="hint-overlay">
-                                    <div class="hint-content"><strong style="color: #ff3333;">[Desativado (futura implementação)]</strong><br><br>{{remove_dovi_keep_hdr10plus_hint}}</div>
+                                    <div class="hint-content">{{remove_dovi_keep_hdr10plus_hint}}</div>
                                 </div>
                             </div>
                         </div>
@@ -1365,7 +1365,6 @@ Original: $original""", messages.getString("extensao_desejada"), JOptionPane.PLA
 
                     function selectOption(id) {
                         if (currentUIState !== 'DASHBOARD') return;
-                        if (id === 9 || id === 10 || id === 11) return;
                         if (id !== -1) {
                             setUIState('PROCESSING');
                         }

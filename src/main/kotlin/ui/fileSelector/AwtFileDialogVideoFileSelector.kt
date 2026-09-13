@@ -8,6 +8,7 @@ import ui.userNotifier.UserNotifier
 import java.awt.FileDialog
 import java.awt.Frame
 import java.io.File
+import java.io.FilenameFilter
 import java.util.*
 
 /**
@@ -80,6 +81,75 @@ class AwtFileDialogVideoFileSelector(
             logger.info("User cancelled native file selection.")
             throw OperationCancelledException("File selection cancelled.")
         }
+    }
+
+    override fun selectSubtitleFile(): File {
+        logger.info("Opening native file dialog for subtitle selection.")
+
+        val dummyFrame = Frame().apply {
+            isUndecorated = true
+            setSize(1, 1)
+            setLocationRelativeTo(null)
+            isVisible = true
+        }
+
+        val title = if (messages.containsKey("dialogTitleSubtitle")) {
+            messages.getString("dialogTitleSubtitle")
+        } else {
+            "Selecione o arquivo de legenda"
+        }
+
+        val selectedFiles = try {
+            val fileDialog = FileDialog(dummyFrame, title, FileDialog.LOAD).apply {
+                isMultipleMode = false
+                if (::lastDirectory.isInitialized) {
+                    directory = lastDirectory.absolutePath
+                    logger.info("Setting native file dialog directory to last used: ${lastDirectory.absolutePath}")
+                }
+                filenameFilter = FilenameFilter { _, name ->
+                    val lower = name.lowercase()
+                    lower.endsWith(".srt") || lower.endsWith(".ass")
+                }
+            }
+
+            fileDialog.isVisible = true
+            fileDialog.files ?: emptyArray()
+        } finally {
+            dummyFrame.dispose()
+        }
+
+        if (selectedFiles.isEmpty()) {
+            logger.info("User cancelled native subtitle file selection.")
+            throw OperationCancelledException("Subtitle selection cancelled.")
+        }
+
+        val file = selectedFiles.first()
+        if (fileUtilities.areItEmpty(file)) {
+            logger.warn("Selected subtitle file is empty: ${file.name}")
+            val warningMsg = if (messages.containsKey("arquivo_legenda_vazio")) {
+                messages.getString("arquivo_legenda_vazio")
+            } else {
+                "O arquivo de legenda selecionado está vazio!\nPor favor, selecione outro arquivo."
+            }
+            userNotifier.showWarning(warningMsg)
+            return selectSubtitleFile()
+        }
+
+        val ext = file.extension.lowercase()
+        if (ext !in listOf("srt", "ass")) {
+            logger.warn("Selected subtitle file is not supported (.srt, .ass): ${file.name}")
+            val warningMsg = if (messages.containsKey("nenhuma_legenda_encontrada")) {
+                messages.getString("nenhuma_legenda_encontrada")
+            } else {
+                "Por favor, selecione um arquivo de legenda válido (.srt ou .ass)!"
+            }
+            userNotifier.showWarning(warningMsg)
+            return selectSubtitleFile()
+        }
+
+        lastDirectory = file.parentFile
+        logger.info("Final selected subtitle file: ${file.name}")
+        return file
     }
 
     private fun handleFileSelection(

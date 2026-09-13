@@ -68,13 +68,13 @@ class ToolDownloader(
             )
     }
 
-    /**
-     * Ensures that the required external tools are downloaded, extracted, and verified.
-     *
-     * @return A pair of files containing the paths to the `dovi_tool` and `hdr10plus_tool` executables.
-     * @throws ToolDownloadException If any of the tools fail to download or verify.
-     */
-    fun ensureToolsAreDownloaded(): Pair<File, File> {
+    /** Ensures only dovi_tool is present. */
+    fun ensureDoviToolIsDownloaded(): File = ensureTool("dovi_tool.exe")
+
+    /** Ensures only hdr10plus_tool is present. */
+    fun ensureHdr10PlusToolIsDownloaded(): File = ensureTool("hdr10plus_tool.exe")
+
+    private fun ensureTool(name: String): File {
         val externalToolsDir = getExternalToolsDir()
         if (!externalToolsDir.exists() && !externalToolsDir.mkdirs()) {
             throw ToolDownloadException(
@@ -82,12 +82,7 @@ class ToolDownloader(
                 "Could not create external tools directory: ${externalToolsDir.absolutePath}"
             )
         }
-
-        val doviToolExe = ensureToolAvailable(manifests.getValue("dovi_tool.exe"), externalToolsDir)
-        val hdr10PlusToolExe =
-            ensureToolAvailable(manifests.getValue("hdr10plus_tool.exe"), externalToolsDir)
-
-        return Pair(doviToolExe, hdr10PlusToolExe)
+        return ensureToolAvailable(manifests.getValue(name), externalToolsDir)
     }
 
     private fun ensureToolAvailable(manifest: ToolReleaseManifest, targetDir: File): File {

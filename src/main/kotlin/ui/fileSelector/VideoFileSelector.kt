@@ -37,4 +37,14 @@ interface VideoFileSelector {
      *                          the selection flow.
      */
     fun selectVideoFiles(many: Boolean = false, ignoreSize: Boolean = false): List<File>
+
+    /**
+     * Initiates the subtitle file selection process for the user (.srt, .ass).
+     *
+     * @return The selected [File] object pointing to the subtitle.
+     * @throws RuntimeException Implementations might throw exceptions under certain
+     *                          error conditions or propagate a cancellation signal when
+     *                          the user aborts the selection flow.
+     */
+    fun selectSubtitleFile(): File
 }

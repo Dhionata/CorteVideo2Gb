@@ -1,178 +1,133 @@
 package video.reencode.hdr.tenplus.dynamic
 
-import data.MediaAnalyser
 import data.command.CommandRunner
 import data.fileUtilities.OutputPathResolver
 import dependencies.installer.ToolDownloader
 import org.slf4j.LoggerFactory
 import ui.userNotifier.UserNotifier
-import video.reencode.hdr.AbstractDoviPipelineRunner
+import video.reencode.hdr.HdrOperation
+import video.reencode.hdr.pipeline.*
 import video.reencode.hdr.tenplus.DoviRpuToHdr10PlusConverter
+import video.reencode.hdr.validation.HdrInputValidator
 import java.io.File
 import java.util.*
+import kotlin.math.abs
 
-/**
- * FFmpeg and external tool-based implementation of [DoviToHdr10PlusDynamic].
- *
- * Orchestrates a complex pipeline:
- * 1. Extract HEVC using FFmpeg.
- * 2. Extract RPU binary using `dovi_tool`.
- * 3. Export RPU to JSON.
- * 4. Convert DoVi JSON to HDR10+ JSON using [DoviRpuToHdr10PlusConverter].
- * 5. Inject HDR10+ metadata and remux using `hdr10plus_tool` and FFmpeg.
- *
- * @property commandRunner Service for executing standalone commands.
- * @property toolDownloader Service to ensure external binaries are present.
- * @property mediaAnalyser Service to extract framerate and other properties.
- * @property converter Service that performs the mathematical conversion of metadata JSONs.
- */
+/** Converts DoVi RPU metadata into validated, approximate HDR10+ Dynamic metadata. */
 class FfmpegDoviToHdr10PlusDynamic(
-    private val commandRunner: CommandRunner,
+    commandRunner: CommandRunner,
     private val toolDownloader: ToolDownloader,
-    private val mediaAnalyser: MediaAnalyser,
     private val converter: DoviRpuToHdr10PlusConverter = DoviRpuToHdr10PlusConverter(),
-) : AbstractDoviPipelineRunner(), DoviToHdr10PlusDynamic {
-
+    private val inputValidator: HdrInputValidator = HdrInputValidator(commandRunner),
+    private val hevcExtractor: HdrHevcExtractor = HdrHevcExtractor(commandRunner),
+    private val containerRemuxer: HdrContainerRemuxer = HdrContainerRemuxer(commandRunner),
+    private val rpuExtractor: DoviRpuExtractor = DoviRpuExtractor(commandRunner),
+) : DoviToHdr10PlusDynamic {
+    override val operation: HdrOperation = HdrOperation.TO_HDR10_PLUS_DYNAMIC
     override val outputSpaceMultiplier: Double = 1.1
-    override val tempSpaceMultiplier: Double = 1.0
+    override val tempSpaceMultiplier: Double = 4.0
 
-    companion object {
-        private val logger =
-            LoggerFactory.getLogger(FfmpegDoviToHdr10PlusDynamic::class.java)
-    }
-
+    private val commandExecutor = HdrCommandExecutor(commandRunner)
+    private val logger = LoggerFactory.getLogger(FfmpegDoviToHdr10PlusDynamic::class.java)
     private var doviToolExe: File? = null
     private var hdr10PlusToolExe: File? = null
 
     override fun verifyDependencies(userNotifier: UserNotifier) {
-        val (first, second) = toolDownloader.ensureToolsAreDownloaded()
-        doviToolExe = first
-        hdr10PlusToolExe = second
+        doviToolExe = toolDownloader.ensureDoviToolIsDownloaded()
+        hdr10PlusToolExe = toolDownloader.ensureHdr10PlusToolIsDownloaded()
     }
 
-    /**
-     * Runs the dynamic HDR metadata conversion pipeline.
-     */
-    override fun convert(
-        videoFile: File,
-        userNotifier: UserNotifier,
-        messages: ResourceBundle,
-    ) {
-        val uniqueProcessId = UUID.randomUUID().toString()
-        // Use system temp dir to avoid special characters (commas, etc.) in path
-        // that break dovi_tool's -d flag which uses commas as separators
-        val tempDir =
-            File(System.getProperty("java.io.tmpdir"), "temp_dovi_dyn_$uniqueProcessId")
-
-        if (!tempDir.exists() && !tempDir.mkdirs()) {
-            throw IllegalStateException(
-                "Failed to create temporary directory for processing."
-            )
-        }
+    override fun convert(videoFile: File, userNotifier: UserNotifier, messages: ResourceBundle) {
+        val inputInfo = inputValidator.validate(videoFile, operation)
+        val doviTool = doviToolExe
+            ?: throw IllegalStateException("A ferramenta dovi_tool não foi inicializada.")
+        val hdr10PlusTool = hdr10PlusToolExe
+            ?: throw IllegalStateException("A ferramenta hdr10plus_tool não foi inicializada.")
+        val tempDir = HdrTempDirectory.create("temp_dovi_dyn_")
+        val desiredOutput = HdrOutputNaming.desiredOutput(videoFile, operation)
+        val tempRemux = File(tempDir, "remuxed.${videoFile.extension}")
 
         try {
-            val baseName = videoFile.nameWithoutExtension
-            val extractedRpuFile = File(tempDir, "RPU.bin")
-            val rpuJsonFile = File(tempDir, "RPU_export.json")
-            val hdr10PlusJsonFile = File(tempDir, "hdr10plus_metadata.json")
-            val finalOutputFile =
-                OutputPathResolver.uniqueSiblingFile(
-                    File(
-                        videoFile.parentFile,
-                        "${baseName}_HDR10Plus_Dynamic.${videoFile.extension}"
-                    )
-                )
+            val sourceHevc = File(tempDir, "source.hevc")
+            val extractedRpu = File(tempDir, "RPU.bin")
+            val rpuJson = File(tempDir, "RPU_export.json")
+            val hdr10PlusJson = File(tempDir, "hdr10plus_metadata.json")
+            val cleanHevc = File(tempDir, "clean_hdr10plus.hevc")
+            val injectedHevc = File(tempDir, "injected_hdr10plus.hevc")
 
-            if (doviToolExe == null || hdr10PlusToolExe == null) {
-                logger.warn("External tools not available. Aborting conversion.")
-                userNotifier.showError(
-                    "As ferramentas necessárias (dovi_tool, hdr10plus_tool) não foram encontradas. Conversão cancelada."
-                )
-                return
-            }
+            hevcExtractor.extract(videoFile, sourceHevc)
 
-            val doviToolPath = (doviToolExe ?: return).absolutePath
-            val hdr10PlusToolPath = (hdr10PlusToolExe ?: return).absolutePath
+            rpuExtractor.extract(doviTool, sourceHevc, extractedRpu)
 
-            // ── Step 0: Analyze original file for framerate ─────────────
-            logger.info("Analyzing original file for metadata...")
-            val (_, videoStreams) = mediaAnalyser.analyse(videoFile)
-            val fps = videoStreams.firstOrNull()?.frameRate ?: "24000/1001"
-            logger.info("Detected framerate: $fps")
-
-            logger.info("Starting optimized pipelined DoVi to HDR10+ Dynamic conversion for: ${videoFile.name}")
-
-            // Comando base para extrair HEVC (reutilizado nas duas etapas de pipeline)
-            val baseExtractCmd = buildBaseExtractCmd(videoFile)
-
-            // Optimização: Pipe ffmpeg -> dovi_tool extract-rpu
-            // Para não salvar o hevc enorme no disco apenas para extrair o RPU.
-            val doviExtractCmd = listOf(
-                doviToolPath, "extract-rpu", "-", "-o", extractedRpuFile.absolutePath
-            )
-
-            runPipeline(listOf(baseExtractCmd, doviExtractCmd))
-
-            // ── Step 3: Export RPU to JSON ───────────────────────────────
-            val exportCommand =
-                arrayOf(
-                    doviToolPath,
+            commandExecutor.run(
+                listOf(
+                    doviTool.absolutePath,
                     "export",
                     "-i",
-                    extractedRpuFile.absolutePath,
+                    extractedRpu.absolutePath,
                     "-d",
-                    "all=${rpuJsonFile.absolutePath}"
+                    "all=${rpuJson.absolutePath}",
                 )
-            val (first, second) = commandRunner.runCommand(exportCommand)
-            if (first != 0) {
-                throw RuntimeException(
-                    "Failed to export RPU to JSON. $second"
-                )
+            )
+            requireValidFile(rpuJson, "exportação do RPU para JSON")
+
+            val framesConverted = converter.convert(rpuJson, hdr10PlusJson)
+            check(framesConverted > 0) {
+                "Nenhum frame com metadados HDR foi convertido."
             }
 
-            // ── Step 4: Convert DoVi JSON → HDR10+ JSON ─────────────────
-            val framesConverted = converter.convert(rpuJsonFile, hdr10PlusJsonFile)
-            if (framesConverted == 0) {
-                throw RuntimeException(
-                    "No frames were converted. The DoVi metadata may not contain the expected L1 data."
+            val expectedFrames = inputInfo.frameCount
+            if (expectedFrames != null && expectedFrames > 0L) {
+                val diff = abs(framesConverted.toLong() - expectedFrames)
+                if (diff > 5 && diff.toDouble() / expectedFrames > 0.02) {
+                    throw IllegalStateException(
+                        "A metadata HDR10+ contém $framesConverted frames, mas o vídeo possui aproximadamente $expectedFrames frames. " +
+                                "A operação foi cancelada para evitar dessincronização."
+                    )
+                }
+            }
+
+            commandExecutor.run(
+                listOf(
+                    doviTool.absolutePath,
+                    "--drop-hdr10plus",
+                    "remove",
+                    "-i",
+                    sourceHevc.absolutePath,
+                    "-o",
+                    cleanHevc.absolutePath,
                 )
-            }
-
-            // ── Step 5b: Optimização Pipeline Inject ─────────
-            val tempBLFile = File(tempDir, "temp_bl.hevc")
-
-            logger.info("Stripping Dolby Vision layers to temporary HEVC stream...")
-            val doviRemoveCmd = listOf(
-                doviToolPath, "remove", "-i", "-", "-o", tempBLFile.absolutePath
             )
-            runPipeline(listOf(baseExtractCmd, doviRemoveCmd))
+            requireValidFile(cleanHevc, "remoção do Dolby Vision")
+            sourceHevc.delete()
 
-            if (!tempBLFile.exists() || tempBLFile.length() == 0L) {
-                throw RuntimeException("Failed to generate the stripped HEVC stream.")
-            }
-
-            logger.info("Injecting HDR10+ metadata and remuxing...")
-            val pipeInjectCmd = listOf(
-                hdr10PlusToolPath, "inject", "-i", tempBLFile.absolutePath, "-j", hdr10PlusJsonFile.absolutePath, "-o", "-"
+            commandExecutor.run(
+                listOf(
+                    hdr10PlusTool.absolutePath,
+                    "inject",
+                    "-i",
+                    cleanHevc.absolutePath,
+                    "-j",
+                    hdr10PlusJson.absolutePath,
+                    "-o",
+                    injectedHevc.absolutePath,
+                )
             )
+            requireValidFile(injectedHevc, "injeção HDR10+")
+            cleanHevc.delete()
 
-            val pipeRemuxCmd = listOf(
-                "ffmpeg", "-n",
-                "-f", "hevc", "-r", fps, "-i", "-", // Read injected HEVC from stdin
-                "-i", videoFile.absolutePath, // Read original file for audio/subs
-                "-map", "0:v", "-map", "1:a?", "-map", "1:s?", "-map", "1:t?",
-                "-c", "copy",
-                finalOutputFile.absolutePath
-            )
-
-            runPipeline(listOf(pipeInjectCmd, pipeRemuxCmd))
-
-            userNotifier.showInfo(
-                messages.getString("dovi_convertido_dinamico_sucesso")
-            )
+            containerRemuxer.remux(videoFile, injectedHevc, inputInfo, tempRemux)
+            val finalOutput = OutputPathResolver.moveAtomicallyWithoutOverwrite(tempRemux, desiredOutput)
+            logger.info("Dynamic HDR10+ output published at {}", finalOutput.absolutePath)
+            userNotifier.showInfo(messages.getString("dovi_convertido_dinamico_sucesso"))
         } finally {
-            logger.info("Cleaning up temporary directory...")
             tempDir.deleteRecursively()
+        }
+    }
+
+    private fun requireValidFile(file: File, operation: String) {
+        check(file.isFile && file.length() > 0L) {
+            "A $operation não gerou um arquivo válido."
         }
     }
 }

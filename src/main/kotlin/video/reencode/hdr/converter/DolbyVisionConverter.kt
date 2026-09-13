@@ -1,6 +1,7 @@
 package video.reencode.hdr.converter
 
 import ui.userNotifier.UserNotifier
+import video.reencode.hdr.HdrOperation
 import java.io.File
 import java.util.*
 
@@ -8,6 +9,10 @@ import java.util.*
  * Defines a common contract for converting Dolby Vision metadata to HDR10+.
  */
 interface DolbyVisionConverter {
+    /** Describes the output semantics shown to the user and used by shared validation. */
+    val operation: HdrOperation
+        get() = HdrOperation.TO_HDR10
+
     /**
      * The multiplier for the output directory space requirements based on the input file size.
      */

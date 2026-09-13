@@ -1,8 +1,10 @@
 package data.streams
 
 import data.command.CommandRunner
+import kotlinx.serialization.json.*
 import org.slf4j.LoggerFactory
 import java.io.File
+import java.util.*
 
 /**
  * FFprobe-based implementation for extracting stream information.
@@ -28,51 +30,48 @@ class FfprobeStreams(commandRunner: CommandRunner) : StreamsDefault(commandRunne
         return parseStreams(jsonOutput)
     }
 
-    /*  override fun getFrameLevelHdrMetadata(file: File): List<String> {
-         logger.info("Analyzing frame-level HDR metadata for ${file.name} using ffprobe.")
-         // Use -show_frames to inspect frame side data, limiting to the first few video frames to save time.
-         // -read_intervals "%+1" reads only the first interval (e.g., first second or first few frames depending on interpretation, but usually requires duration).
-         // A safer approach for "just check if it exists" is to read a small number of frames.
-         // We look for "side_data_type" which might contain "Mastering Display Metadata" or "Content Light Level Metadata".
+    override fun getFrameLevelHdrMetadata(file: File): List<String> {
+        logger.info("Analyzing frame-level HDR metadata for ${file.name} using ffprobe.")
+        val command = arrayOf(
+            "ffprobe",
+            "-v", "error",
+            "-select_streams", "v:0",
+            "-show_frames",
+            "-read_intervals", "%+#5",
+            "-print_format", "json",
+            file.absolutePath,
+        )
 
-         val command = arrayOf(
-             "ffprobe",
-             "-v", "error",
-             "-select_streams", "v:0",
-             "-show_frames",
-             "-read_intervals", "%+#1", // Read only the first packet/frame batch
-             "-print_format", "json",
-             file.path
-         )
+        return try {
+            val output = executeCommand(command)
+            val json = Json { ignoreUnknownKeys = true }
+            val root = json.parseToJsonElement(output)
+            val values = collectStrings(root).map { it.lowercase(Locale.ROOT) }
+            buildList {
+                if (values.any { it.contains("dovi") || it.contains("dolby vision") }) {
+                    add("Dolby Vision")
+                }
+                if (values.any { it.contains("hdr10+") || it.contains("smpte st 2094") }) {
+                    add("HDR10+")
+                }
+                if (values.any { it.contains("mastering display metadata") }) {
+                    add("Mastering Display Metadata")
+                }
+                if (values.any { it.contains("content light level metadata") }) {
+                    add("Content Light Level Metadata")
+                }
+            }
+        } catch (e: Exception) {
+            logger.warn("Error analyzing frame-level HDR metadata: {}", e.message)
+            emptyList()
+        }
+    }
 
-         try {
-             val (exitCode, output) = commandRunner.runCommand(command)
-             if (exitCode != 0) {
-                 logger.warn("ffprobe frame analysis failed with exit code $exitCode")
-                 return emptyList()
-             }
-
-             val sideDataTypes = mutableListOf<String>()
-
-             // Simple string parsing to avoid heavy JSON dependency if not already present/configured for this specific structure
-             // or we can reuse a JSON parser if available. Assuming simple string search for now as a robust fallback.
-             if (output.contains("Mastering Display Metadata", ignoreCase = true)) {
-                 sideDataTypes.add("Mastering Display Metadata")
-             }
-             if (output.contains("Content Light Level Metadata", ignoreCase = true)) {
-                 sideDataTypes.add("Content Light Level Metadata")
-             }
-             if (output.contains("DOVI configuration record", ignoreCase = true)) {
-                 sideDataTypes.add("Dolby Vision")
-             }
-             if (output.contains("HDR10+ Metadata", ignoreCase = true)) {
-                 sideDataTypes.add("HDR10+")
-             }
-
-             return sideDataTypes
-         } catch (e: Exception) {
-             logger.error("Error analyzing frame-level HDR metadata", e)
-             return emptyList()
-         }
-     } */
+    private fun collectStrings(element: JsonElement): List<String> {
+        return when (element) {
+            is JsonObject -> element.values.flatMap(::collectStrings)
+            is JsonArray -> element.flatMap(::collectStrings)
+            is JsonPrimitive -> listOfNotNull(element.contentOrNull)
+        }
+    }
 }

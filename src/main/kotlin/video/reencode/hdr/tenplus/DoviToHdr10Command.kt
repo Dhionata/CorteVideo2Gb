@@ -7,7 +7,7 @@ import ui.fileSelector.VideoFileSelector
 import ui.userNotifier.UserNotifier
 import java.util.*
 
-class DoviToHdr10PlusCommand : MenuCommand {
+class DoviToHdr10Command : MenuCommand {
     override fun execute(
         dependencies: ApplicationDependencies,
         fileSelector: VideoFileSelector,
@@ -18,10 +18,10 @@ class DoviToHdr10PlusCommand : MenuCommand {
         val videoFiles = fileSelector.selectVideoFiles(many = true, ignoreSize = true)
         dependencies.doviConversionRunner.runConversion(
             videoFiles,
-            dependencies.doviToHdr10Plus,
-            "DoVi to HDR10+",
+            dependencies.doviToHdr10,
+            "DoVi to HDR10",
             userNotifier,
-            messages
+            messages,
         )
     }
 }

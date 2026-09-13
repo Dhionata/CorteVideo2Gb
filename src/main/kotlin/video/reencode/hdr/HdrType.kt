@@ -5,6 +5,9 @@ package video.reencode.hdr
  * formats that can be detected in a video file.
  */
 enum class HdrType {
+    /** The media contains HDR indicators but its exact format could not be determined safely. */
+    UNKNOWN,
+
     /** Standard Dynamic Range (BT.709 or similar). */
     SDR,
 

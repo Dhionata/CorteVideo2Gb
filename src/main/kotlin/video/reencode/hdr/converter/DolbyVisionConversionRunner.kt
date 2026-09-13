@@ -6,6 +6,7 @@ import ui.OperationCancelledException
 import ui.userNotifier.UserNotifier
 import video.reencode.hdr.HdrType
 import video.reencode.hdr.detector.HdrDetector
+import video.reencode.hdr.validation.HdrInputValidator
 import java.io.File
 import java.util.*
 
@@ -16,6 +17,7 @@ import java.util.*
 class DolbyVisionConversionRunner(
     private val hdrDetector: HdrDetector,
     private val fileUtilities: FileUtilities,
+    private val inputValidator: HdrInputValidator? = null,
 ) {
     private val logger = LoggerFactory.getLogger(DolbyVisionConversionRunner::class.java)
 
@@ -49,9 +51,21 @@ class DolbyVisionConversionRunner(
 
             videoFiles.forEach { file ->
                 logger.info("Analyzing file for $displayName: ${file.name}")
-                val hdrType = hdrDetector.detectHdrType(file)
+                if (inputValidator != null) {
+                    try {
+                        inputValidator.validate(file, converter.operation)
+                    } catch (e: Exception) {
+                        logger.warn("HDR input validation failed for ${file.name}: ${e.message}")
+                        userNotifier.showError(e.message ?: "Entrada HDR inválida: ${file.name}")
+                        return@forEach
+                    }
+                }
 
-                if (hdrType != HdrType.DOLBY_VISION) {
+                val hdrType = runCatching { hdrDetector.detectHdrType(file) }
+                    .onFailure { logger.warn("Could not confidently detect HDR type for ${file.name}: ${it.message}") }
+                    .getOrDefault(HdrType.UNKNOWN)
+
+                if (hdrType != HdrType.DOLBY_VISION && hdrType != HdrType.UNKNOWN) {
                     logger.warn(
                         "File ${file.name} is not Dolby Vision. Found: ${hdrType}. Skipping."
                     )

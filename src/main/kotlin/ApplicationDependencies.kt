@@ -35,10 +35,11 @@ import video.reencode.hdr.detector.DefaultHdrDetector
 import video.reencode.hdr.detector.HdrDetector
 import video.reencode.hdr.strip.FfmpegRemoveDoviKeepHdr10Plus
 import video.reencode.hdr.strip.RemoveDoviKeepHdr10Plus
-import video.reencode.hdr.tenplus.DoviToHdr10Plus
-import video.reencode.hdr.tenplus.FfmpegDoviToHdr10Plus
+import video.reencode.hdr.tenplus.DoviToHdr10
+import video.reencode.hdr.tenplus.FfmpegDoviToHdr10
 import video.reencode.hdr.tenplus.dynamic.DoviToHdr10PlusDynamic
 import video.reencode.hdr.tenplus.dynamic.FfmpegDoviToHdr10PlusDynamic
+import video.reencode.hdr.validation.HdrInputValidator
 import video.subtitle.FfmpegVideoSubtitle
 import video.subtitle.VideoSubtitle
 import java.util.*
@@ -160,31 +161,40 @@ class ApplicationDependencies(
         ToolDownloader()
     }
 
-    val doviToHdr10Plus: DoviToHdr10Plus by lazy {
-        logger.info("Initializing DoviToHdr10Plus.")
-        FfmpegDoviToHdr10Plus(commandRunner, toolDownloader)
+    val doviToHdr10: DoviToHdr10 by lazy {
+        logger.info("Initializing DoviToHdr10.")
+        FfmpegDoviToHdr10(
+            commandRunner,
+            toolDownloader,
+            inputValidator = hdrInputValidator,
+        )
     }
     private val hdrDetector: HdrDetector by lazy {
         logger.info("Initializing HdrDetector.")
         DefaultHdrDetector(streamsImplementations)
+    }
+    private val hdrInputValidator: HdrInputValidator by lazy {
+        logger.info("Initializing HdrInputValidator.")
+        HdrInputValidator(commandRunner)
     }
     val doviToHdr10PlusDynamic: DoviToHdr10PlusDynamic by lazy {
         logger.info("Initializing DoviToHdr10PlusDynamic.")
         FfmpegDoviToHdr10PlusDynamic(
             commandRunner,
             toolDownloader,
-            mediaAnalyser
+            inputValidator = hdrInputValidator,
         )
     }
     val removeDoviKeepHdr10Plus: RemoveDoviKeepHdr10Plus by lazy {
         logger.info("Initializing RemoveDoviKeepHdr10Plus.")
         FfmpegRemoveDoviKeepHdr10Plus(
             commandRunner,
-            toolDownloader
+            toolDownloader,
+            inputValidator = hdrInputValidator,
         )
     }
     val doviConversionRunner: DolbyVisionConversionRunner by lazy {
         logger.info("Initializing DolbyVisionConversionRunner.")
-        DolbyVisionConversionRunner(hdrDetector, fileUtilities)
+        DolbyVisionConversionRunner(hdrDetector, fileUtilities, hdrInputValidator)
     }
 }
