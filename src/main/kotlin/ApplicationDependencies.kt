@@ -12,6 +12,7 @@ import data.streams.MediainfoStreams
 import data.streams.Streams
 import data.timeCalculator.TimeCalculator
 import dependencies.installer.ToolDownloader
+import download.m3u8.*
 import join.FfmpegJoin
 import join.Join
 import merge.AudioMerger
@@ -21,6 +22,8 @@ import mp4.converter.FfmpegConverterMp4
 import mp4.extension.ChangeExtension
 import mp4.extension.ChangeExtensionDefault
 import org.slf4j.LoggerFactory
+import ui.fileSelector.DirectorySelector
+import ui.fileSelector.JFileChooserDirectorySelector
 import ui.userNotifier.UserNotifier
 import video.codecs.CodecsProvider
 import video.codecs.FfmpegCodecsProvider
@@ -196,5 +199,29 @@ class ApplicationDependencies(
     val doviConversionRunner: DolbyVisionConversionRunner by lazy {
         logger.info("Initializing DolbyVisionConversionRunner.")
         DolbyVisionConversionRunner(hdrDetector, fileUtilities, hdrInputValidator)
+    }
+    private val directorySelector: DirectorySelector by lazy {
+        logger.info("Initializing DirectorySelector.")
+        JFileChooserDirectorySelector(messages)
+    }
+    val m3u8DownloadInputProvider: M3u8DownloadInputProvider by lazy {
+        logger.info("Initializing M3u8DownloadInputProvider.")
+        SwingM3u8DownloadInputProvider(userNotifier, directorySelector, messages)
+    }
+    private val ytDlpExecutableProvider: YtDlpExecutableProvider by lazy {
+        logger.info("Initializing YtDlpExecutableProvider.")
+        DefaultYtDlpExecutableProvider(toolDownloader)
+    }
+    private val externalStreamDownloader: ExternalStreamDownloader by lazy {
+        logger.info("Initializing YtDlpStreamDownloader.")
+        YtDlpStreamDownloader(commandRunner, ytDlpExecutableProvider)
+    }
+    val m3u8Downloader: M3u8Downloader by lazy {
+        logger.info("Initializing M3u8Downloader.")
+        FfmpegM3u8Downloader(
+            commandRunner = commandRunner,
+            fileUtilities = fileUtilities,
+            externalStreamDownloader = externalStreamDownloader,
+        )
     }
 }

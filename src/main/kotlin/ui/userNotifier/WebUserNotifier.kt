@@ -206,7 +206,7 @@ class WebUserNotifier(private val messages: ResourceBundle = Message().messages)
         }
 
         logger.info("Final selected audio streams: ${selectedStreams.size} stream(s).")
-        selectedStreams.forEach { (file, stream) ->
+        selectedStreams.forEach { [file, stream] ->
             logger.debug("Selected: ${file.name} - Stream Index: ${stream.index}")
         }
         return selectedStreams
@@ -679,6 +679,7 @@ Original: $original""", messages.getString("extensao_desejada"), JOptionPane.PLA
             html = html.replace("{{dovi_to_hdr10plus}}", messages.getString("dovi_to_hdr10plus"))
             html = html.replace("{{dovi_to_hdr10plus_dynamic}}", messages.getString("dovi_to_hdr10plus_dynamic"))
             html = html.replace("{{remove_dovi_keep_hdr10plus}}", messages.getString("remove_dovi_keep_hdr10plus"))
+            html = html.replace("{{baixar_m3u8}}", messages.getString("baixar_m3u8"))
 
             // Hints
             html = html.replace("{{dividir_hint}}", messages.getString("dividir_hint").replace("\n", "<br>"))
@@ -693,6 +694,7 @@ Original: $original""", messages.getString("extensao_desejada"), JOptionPane.PLA
             html = html.replace("{{dovi_to_hdr10plus_hint}}", messages.getString("dovi_to_hdr10plus_hint").replace("\n", "<br>"))
             html = html.replace("{{dovi_to_hdr10plus_dynamic_hint}}", messages.getString("dovi_to_hdr10plus_dynamic_hint").replace("\n", "<br>"))
             html = html.replace("{{remove_dovi_keep_hdr10plus_hint}}", messages.getString("remove_dovi_keep_hdr10plus_hint").replace("\n", "<br>"))
+            html = html.replace("{{baixar_m3u8_hint}}", messages.getString("baixar_m3u8_hint").replace("\n", "<br>"))
 
             sendTextResponse(exchange, 200, "text/html; charset=UTF-8", html)
         }
@@ -1290,6 +1292,17 @@ Original: $original""", messages.getString("extensao_desejada"), JOptionPane.PLA
                                 <div class="title">{{remove_dovi_keep_hdr10plus}}</div>
                                 <div class="hint-overlay">
                                     <div class="hint-content">{{remove_dovi_keep_hdr10plus_hint}}</div>
+                                </div>
+                            </div>
+
+                            <!-- Baixar M3U8 -->
+                            <div class="card" onclick="selectOption(12)">
+                                <div class="icon">
+                                    <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+                                </div>
+                                <div class="title">{{baixar_m3u8}}</div>
+                                <div class="hint-overlay">
+                                    <div class="hint-content">{{baixar_m3u8_hint}}</div>
                                 </div>
                             </div>
                         </div>

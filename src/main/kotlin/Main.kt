@@ -11,6 +11,7 @@ import dependencies.manager.DefaultDependencyManager
 import dependencies.manager.DependencyManager
 import dependencies.programChecker.DefaultProgramChecker
 import dependencies.programChecker.ProgramChecker
+import download.m3u8.DownloadM3u8Command
 import join.JoinCommand
 import merge.MergeCommand
 import mp4.converter.ConvertToMp4Command
@@ -101,7 +102,8 @@ fun main() {
             MenuOption.CONVERT_TO_MP4 to ConvertToMp4Command(),
             MenuOption.DOVI_TO_HDR10PLUS to DoviToHdr10Command(),
             MenuOption.DOVI_TO_HDR10PLUS_DYNAMIC to DoviToHdr10PlusDynamicCommand(),
-            MenuOption.REMOVE_DOVI_KEEP_HDR10PLUS to RemoveDoviKeepHdr10PlusCommand()
+            MenuOption.REMOVE_DOVI_KEEP_HDR10PLUS to RemoveDoviKeepHdr10PlusCommand(),
+            MenuOption.DOWNLOAD_M3U8 to DownloadM3u8Command()
         )
 
         while (true) {

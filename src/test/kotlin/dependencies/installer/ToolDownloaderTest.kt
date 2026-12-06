@@ -88,4 +88,23 @@ class ToolDownloaderTest {
 
         assertEquals(ToolDownloadFailureReason.MISSING_EXECUTABLE, exception.reason)
     }
+
+    @Test
+    fun validateChecksumSucceedsForStandaloneExecutableManifest() {
+        val tempFile = Files.createTempFile("yt-dlp", ".exe").toFile()
+        tempFile.writeText("standalone-binary-content")
+        val expectedSha256 = java.security.MessageDigest.getInstance("SHA-256")
+            .digest(tempFile.readBytes())
+            .joinToString("") { "%02X".format(it) }
+
+        val downloader = ToolDownloader { throw UnsupportedOperationException() }
+        val manifest = ToolReleaseManifest(
+            version = "2026.12.06",
+            downloadUrl = "https://github.com/yt-dlp/yt-dlp/releases/download/2026.12.06/yt-dlp.exe",
+            sha256 = expectedSha256,
+            executableName = tempFile.name,
+        )
+
+        downloader.validateChecksum(tempFile, manifest)
+    }
 }

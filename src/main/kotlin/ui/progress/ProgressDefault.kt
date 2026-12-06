@@ -30,6 +30,7 @@ class ProgressDefault(
     private val progressBar: JProgressBar = JProgressBar(0, 10000)
     private val statusLabel = JLabel(messages.getString("tempo_restante"))
     private val frame = JFrame(messages.getString("progresso_do_comando"))
+    private val lineParser = ProgressLineParser(timeCalculator)
     private var userCancelled: Boolean = false
 
     override val wasCancelled: Boolean
@@ -84,60 +85,13 @@ class ProgressDefault(
     }
 
     override fun handleProgressUpdate(line: String, totalDuration: Double, totalFrames: Long?) {
-        val result = processLine(line)
-        if (result != null) {
-            val (currentTime, speed) = result
-            if (totalDuration > 0) {
-                val progressValue = (currentTime / totalDuration * 100).coerceIn(0.0, 100.0)
-                logger.debug("progressValue: $progressValue")
-
-                val estimatedTimeRemaining =
-                    ((totalDuration - currentTime) / speed).coerceAtLeast(0.0)
-                logger.debug("estimatedTimeRemaining: $estimatedTimeRemaining")
-
-                updateProgress(progressValue, estimatedTimeRemaining)
-                logger.debug("progress: $progressValue, seconds remaining: $estimatedTimeRemaining")
-            }
-        } else if (totalFrames != null && totalFrames > 0) {
-            val frameRegex = """frame=\s*(\d+)""".toRegex()
-            val frameMatch = frameRegex.find(line)?.groupValues?.getOrNull(1)?.toLongOrNull()
-
-            if (frameMatch != null) {
-                val progressValue = (frameMatch.toDouble() / totalFrames * 100).coerceIn(0.0, 100.0)
-                logger.debug("progressValue (frames): $progressValue")
-                updateProgress(progressValue, 0.0)
-            }
-        } else {
-            if (line.contains("time=") && !line.contains("time=N/A")) {
-                logger.warn("Failed to parse progress line: $line")
-            }
+        val parsed = lineParser.parse(line, totalDuration, totalFrames)
+        if (parsed != null) {
+            logger.debug("progress: {}, seconds remaining: {}", parsed.progressPercent, parsed.estimatedSecondsRemaining)
+            updateProgress(parsed.progressPercent, parsed.estimatedSecondsRemaining)
+        } else if (line.contains("time=") && !line.contains("time=N/A")) {
+            logger.warn("Failed to parse progress line: $line")
         }
-    }
-
-    private fun processLine(line: String): Pair<Double, Double>? {
-        // Relaxed condition: check for time= OR speed=, or just try to match regexes directly
-        // Some ffmpeg outputs might have them on different lines or slightly different formats
-        val timeRegex = """time=\s*([\d:.]+)""".toRegex()
-        val speedRegex = """speed=\s*([\d.]+)\s*x""".toRegex()
-
-        val timeMatch = timeRegex.find(line)?.groupValues?.getOrNull(1)
-        val speedMatch = speedRegex.find(line)?.groupValues?.getOrNull(1)
-
-        if (timeMatch != null) {
-            val currentTime = timeCalculator.parseTimeToSeconds(timeMatch)
-            // If speed is missing, assume 1.0 or keep previous speed (not implemented here, so defaulting to 1.0 if needed or just 0.0 which might affect estimation)
-            // But for now, let's require speed only if we want accurate estimation.
-            // If speed is null, we can't calculate remaining time accurately based on speed, but we can show progress.
-
-            val speed = speedMatch?.toDoubleOrNull() ?: 1.0 // Defaulting to 1.0 if speed is not found to avoid null return
-
-            logger.debug("Current Time: $currentTime")
-            logger.debug("Speed: $speed")
-
-            return Pair(currentTime, speed)
-        }
-
-        return null
     }
 
     override fun close() {

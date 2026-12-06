@@ -64,6 +64,15 @@ class ToolDownloader(
                             sha256 =
                                 "04E4478208949EF89DDD90B4E6A8B2616ADD79E2EBD0379448329613970FCA1A",
                             executableName = "hdr10plus_tool.exe"
+                        ),
+                "yt-dlp.exe" to
+                        ToolReleaseManifest(
+                            version = "2026.12.06",
+                            downloadUrl =
+                                "https://github.com/yt-dlp/yt-dlp/releases/download/2026.12.06/yt-dlp.exe",
+                            sha256 =
+                                "AC8ABEF21E2C2A6A341CFF7969B05497AAD40390B22BEB5AB1BD1CDCF8792DF5",
+                            executableName = "yt-dlp.exe"
                         )
             )
     }
@@ -73,6 +82,9 @@ class ToolDownloader(
 
     /** Ensures only hdr10plus_tool is present. */
     fun ensureHdr10PlusToolIsDownloaded(): File = ensureTool("hdr10plus_tool.exe")
+
+    /** Ensures yt-dlp is downloaded and verified. */
+    fun ensureYtDlpIsDownloaded(): File = ensureTool("yt-dlp.exe")
 
     private fun ensureTool(name: String): File {
         val externalToolsDir = getExternalToolsDir()
@@ -105,24 +117,33 @@ class ToolDownloader(
             }
         }
 
-        val tempArchive = Files.createTempFile(
-            targetDir.toPath(),
-            "${manifest.executableName}.${manifest.version}.",
-            ".zip"
-        ).toFile()
+        val isZipArchive = manifest.downloadUrl.endsWith(".zip", ignoreCase = true)
+        val tempArchive = if (isZipArchive) {
+            Files.createTempFile(
+                targetDir.toPath(),
+                "${manifest.executableName}.${manifest.version}.",
+                ".zip"
+            ).toFile()
+        } else {
+            null
+        }
         val tempExecutable = Files.createTempFile(
             targetDir.toPath(),
             "${manifest.executableName}.${manifest.version}.",
             ".part"
         ).toFile()
         try {
-            downloadArchive(manifest.downloadUrl, tempArchive)
-            extractExecutableFromZip(tempArchive, tempExecutable, manifest)
+            if (isZipArchive && tempArchive != null) {
+                downloadArchive(manifest.downloadUrl, tempArchive)
+                extractExecutableFromZip(tempArchive, tempExecutable, manifest)
+            } else {
+                downloadArchive(manifest.downloadUrl, tempExecutable)
+            }
             validateChecksum(tempExecutable, manifest)
             moveWithoutPartialFile(tempExecutable, executable)
             return executable
         } finally {
-            if (tempArchive.exists() && !tempArchive.delete()) {
+            if (tempArchive != null && tempArchive.exists() && !tempArchive.delete()) {
                 logger.warn("Failed to delete temporary archive {}", tempArchive.absolutePath)
             }
             if (tempExecutable.exists() && !tempExecutable.delete()) {

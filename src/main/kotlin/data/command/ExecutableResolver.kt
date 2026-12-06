@@ -12,7 +12,7 @@ import java.util.concurrent.ConcurrentHashMap
  * not found, the original name is retained so the existing dependency/error flow is preserved.
  */
 object ExecutableResolver {
-    private val knownExecutables = setOf("ffmpeg", "ffprobe", "mediainfo", "mkvmerge", "winget")
+    private val knownExecutables = setOf("ffmpeg", "ffprobe", "mediainfo", "mkvmerge", "winget", "yt-dlp")
     private val resolvedExecutables = ConcurrentHashMap<String, String>()
 
     fun resolve(command: Array<String>): Array<String> {

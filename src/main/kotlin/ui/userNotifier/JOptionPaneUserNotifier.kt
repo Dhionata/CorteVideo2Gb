@@ -185,6 +185,7 @@ class JOptionPaneUserNotifier(private val messages: ResourceBundle = Message().m
                 messages.getString("dovi_to_hdr10plus"),
                 messages.getString("dovi_to_hdr10plus_dynamic"),
                 messages.getString("remove_dovi_keep_hdr10plus"),
+                messages.getString("baixar_m3u8"),
             )
 
         val tooltips =
@@ -201,6 +202,7 @@ class JOptionPaneUserNotifier(private val messages: ResourceBundle = Message().m
                 messages.getString("dovi_to_hdr10plus_hint"),
                 messages.getString("dovi_to_hdr10plus_dynamic_hint"),
                 messages.getString("remove_dovi_keep_hdr10plus_hint"),
+                messages.getString("baixar_m3u8_hint"),
             )
 
         return showOptionDialog(options = options, tooltips = tooltips)
@@ -320,7 +322,7 @@ class JOptionPaneUserNotifier(private val messages: ResourceBundle = Message().m
         }
 
         logger.info("Final selected audio streams: ${selectedStreams.size} stream(s).")
-        selectedStreams.forEach { (file, stream) ->
+        selectedStreams.forEach { [file, stream] ->
             logger.debug("Selected: ${file.name} - Stream Index: ${stream.index}")
         }
         return selectedStreams
