@@ -1,8 +1,8 @@
 plugins {
-    kotlin("jvm") version "+"
-    kotlin("plugin.serialization") version "+"
+    kotlin("jvm") version "2.5.0"
+    kotlin("plugin.serialization") version "2.5.0"
     application
-    id("org.jetbrains.dokka") version "+"
+    id("org.jetbrains.dokka") version "2.3.1"
 }
 
 group = "br.com.dhionata"
@@ -15,11 +15,11 @@ application {
 
 dependencies {
     implementation(kotlin("stdlib"))
-    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-core:+")
-    implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:+")
-    implementation("org.slf4j:slf4j-api:+")
-    implementation("ch.qos.logback:logback-classic:+")
-    implementation("com.formdev:flatlaf:+")
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.11.0")
+    implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.13.0")
+    implementation("org.slf4j:slf4j-api:2.0.20")
+    implementation("ch.qos.logback:logback-classic:1.6.10")
+    implementation("com.formdev:flatlaf:3.8")
     testImplementation(kotlin("test"))
 }
 
@@ -29,12 +29,23 @@ tasks.test {
 
 tasks.jar {
     duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+    isPreserveFileTimestamps = false
+    isReproducibleFileOrder = true
     manifest {
-        attributes["Main-Class"] = "MainKt"
+        attributes(
+            "Main-Class" to "MainKt",
+            "Implementation-Title" to project.name,
+            "Implementation-Version" to project.version.toString(),
+            "Enable-Native-Access" to "ALL-UNNAMED",
+        )
     }
 
-    configurations["runtimeClasspath"].forEach { file: File ->
-        from(zipTree(file.absoluteFile))
+    from(
+        configurations.runtimeClasspath.get().map { file ->
+            if (file.isDirectory) file else zipTree(file)
+        },
+    ) {
+        exclude("META-INF/*.SF", "META-INF/*.DSA", "META-INF/*.RSA")
     }
 }
 

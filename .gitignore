@@ -45,3 +45,8 @@ bin/
 
 ### Others ###
 /logs/
+__pycache__/
+*.py[cod]
+new_version.txt
+changelog.txt
+previous_release/
