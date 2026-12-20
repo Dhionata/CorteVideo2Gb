@@ -699,6 +699,30 @@ Original: $original""", messages.getString("extensao_desejada"), JOptionPane.PLA
             sendTextResponse(exchange, 200, "text/html; charset=UTF-8", html)
         }
 
+        // Favicon endpoints (SVG vector + multi-resolution ICO)
+        server.createContext("/favicon.svg") { exchange ->
+            val bytes = ui.AppWindowIconLoader.loadFaviconSvgBytes()
+            if (bytes == null) {
+                rejectRequest(exchange, 404)
+                return@createContext
+            }
+            exchange.responseHeaders.set("Content-Type", "image/svg+xml; charset=UTF-8")
+            exchange.responseHeaders.set("Cache-Control", "public, max-age=86400")
+            exchange.sendResponseHeaders(200, bytes.size.toLong())
+            exchange.responseBody.use { it.write(bytes) }
+        }
+        server.createContext("/favicon.ico") { exchange ->
+            val bytes = ui.AppWindowIconLoader.loadFaviconIcoBytes()
+            if (bytes == null) {
+                rejectRequest(exchange, 404)
+                return@createContext
+            }
+            exchange.responseHeaders.set("Content-Type", "image/x-icon")
+            exchange.responseHeaders.set("Cache-Control", "public, max-age=86400")
+            exchange.sendResponseHeaders(200, bytes.size.toLong())
+            exchange.responseBody.use { it.write(bytes) }
+        }
+
         // Selection API context
         server.createContext("/api/select-option") { exchange ->
             if (!requireApiRequest(exchange, "POST")) return@createContext
@@ -875,6 +899,8 @@ Original: $original""", messages.getString("extensao_desejada"), JOptionPane.PLA
             <head>
                 <meta charset="UTF-8">
                 <title>CorteVideo2Gb - Painel</title>
+                <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+                <link rel="icon" type="image/x-icon" href="/favicon.ico">
                 <link rel="preconnect" href="https://fonts.googleapis.com">
                 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
                 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">

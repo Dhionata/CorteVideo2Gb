@@ -48,6 +48,7 @@ class ProgressDefault(
             }
         frame.apply {
             defaultCloseOperation = JFrame.DISPOSE_ON_CLOSE
+            ui.AppWindowIconLoader.applyTo(this)
             isAutoRequestFocus = false
             contentPane.add(panel)
             pack()
