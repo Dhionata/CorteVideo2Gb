@@ -92,6 +92,8 @@ Acesse a página de [**Releases**](https://github.com/Dhionata/CorteVideo2Gb/rel
 > ```bash
 > gh attestation verify CorteVideo2Gb-*-windows-x64-installer.msi --owner Dhionata
 > ```
+>
+> Free code signing provided by [SignPath.io](https://signpath.io/), certificate by [SignPath Foundation](https://signpath.org/). Consulte nossa [Política de Assinatura de Código](CODE_SIGNING_POLICY.md).
 
 ## 🚀 Desenvolvimento e Compilação Local
 
