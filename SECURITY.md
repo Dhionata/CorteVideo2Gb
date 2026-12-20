@@ -1,23 +1,26 @@
-# Security Policy
+# Política de Segurança
 
-## Supported Versions
+## Versões Suportadas
 
-Security fixes are applied to the current `1.9.x` line. Older versions are not
-guaranteed to receive security updates.
+As correções de segurança e atualizações de dependências são aplicadas continuamente na **release mais recente** da branch principal (`master`).
 
-| Version | Supported          |
-| ------- | ------------------ |
-| 1.9.x   | :white_check_mark: |
-| < 1.9   | :x:                |
+| Versão | Suportada |
+| :--- | :---: |
+| Última release (`latest`) | :white_check_mark: |
+| Versões anteriores | :x: |
 
-## Reporting a Vulnerability
+## Verificação de Artefatos Oficiais
 
-Please report vulnerabilities privately through the repository's GitHub
-Security Advisories page whenever it is available. Do not include exploit
-details, credentials, private media paths, or other sensitive data in a public
-issue.
+Todos os artefatos oficiais (`.msi`, `.zip` portátil e `.jar`) são gerados via **GitHub Actions** com:
 
-If private reporting is unavailable, open an issue titled `Security report`
-with only a short description and request a private contact channel. Reports
-are acknowledged as soon as practical, triaged for impact and reproducibility,
-and disclosed only after a fix or mitigation is available.
+1. **Hash BLAKE3:** publicado na tabela de integridade nas notas de cada Release.
+2. **Hash SHA-256:** exibido nativamente pelo GitHub na lista de *Assets* da Release.
+3. **GitHub Artifact Attestations (SLSA / Sigstore):** habilitado automaticamente quando o repositório está público (`gh attestation verify <arquivo> --owner Dhionata`).
+
+## Como Reportar uma Vulnerabilidade
+
+Por favor, **não** inclua detalhes de exploração, credenciais, caminhos privados de mídia ou dados sensíveis em issues públicas.
+
+- Utilize **Security → Advisories → Report a vulnerability** no GitHub sempre que disponível.
+- Caso o reporte privado não esteja disponível, abra uma issue com o título `Security report` contendo apenas uma descrição breve solicitando um canal privado de contato.
+- Os relatos serão analisados o quanto antes e divulgados somente após correção ou mitigação.

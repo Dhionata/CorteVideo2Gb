@@ -68,7 +68,7 @@ substituível e testável, e ocultando as chamadas de linha de comando:
 
 ## 🛠️ Tecnologias Utilizadas
 
-- **Linguagem**: [Kotlin (JVM)](https://kotlinlang.org/) (Versão mínima: 21)
+- **Linguagem**: [Kotlin (JVM)](https://kotlinlang.org/) (JDK 25)
 - **Motores de Mídia (CLI/Executáveis)**:
   - **[FFmpeg](https://ffmpeg.org/)** (edição, corte, conversão, encoding)
   - **[MediaInfo](https://mediaarea.net/MediaInfo)** (análise estrutural profunda e metadados)
@@ -78,10 +78,22 @@ substituível e testável, e ocultando as chamadas de linha de comando:
 - **Logging**: [SLF4J](https://www.slf4j.org/) + [Logback](https://logback.qos.ch/) para registros detalhados de operação e *troubleshooting*.
 - **Build System**: [Gradle](https://gradle.org/) (Kotlin DSL)
 
-## 🚀 Como Executar
+## 📦 Download e Instalação (Windows)
+
+Acesse a página de [**Releases**](https://github.com/Dhionata/CorteVideo2Gb/releases/latest) e escolha o formato preferido:
+
+| Formato | Arquivo | Requisitos |
+| :--- | :--- | :--- |
+| **Instalador Windows (Recomendado)** | `CorteVideo2Gb-*-windows-x64-installer.msi` | Nenhum (inclui mini-JRE 25 LTS embutida, instala por usuário sem UAC e cria atalhos) |
+| **Portátil Windows** | `CorteVideo2Gb-*-windows-x64-portable.zip` | Nenhum (extraia e execute `CorteVideo2Gb.exe`) |
+| **Multiplataforma (Leve)** | `CorteVideo2Gb-*.jar` | Java 25+ instalado (`java -jar CorteVideo2Gb-*.jar`) |
+
+> Os hashes **BLAKE3** são publicados na tabela de integridade das notas de cada Release e os hashes **SHA-256** ficam disponíveis nativamente na seção **Assets** do GitHub.
+
+## 🚀 Desenvolvimento e Compilação Local
 
 ### Pré-requisitos
-- **Java Development Kit (JDK) 21** ou superior configurado no ambiente.
+- **Java Development Kit (JDK) 25** configurado no ambiente.
 
 **Importante:** A própria aplicação é responsável por gerenciar e instalar as ferramentas necessárias
 (FFmpeg e MediaInfo) via `winget` (no Windows) durante o processo de inicialização, caso não estejam
@@ -91,7 +103,7 @@ presentes no sistema.
 
 1. **Clone este repositório**:
    ```bash
-   git clone https://github.com/seu-usuario/CorteVideo2Gb.git
+   git clone https://github.com/Dhionata/CorteVideo2Gb.git
    cd CorteVideo2Gb
    ```
 
@@ -109,9 +121,9 @@ empacotadas:
 ./gradlew jar
 ```
 O arquivo gerado estará localizado em `build/libs/`. Você pode executá-lo em qualquer máquina com o
-Java instalado:
+Java 25 instalado:
 ```bash
-java -jar build/libs/CorteVideo2Gb-1.6.4.jar
+java -jar build/libs/CorteVideo2Gb-*.jar
 ```
 
 ## 🤝 Contribuição
