@@ -88,7 +88,10 @@ Acesse a página de [**Releases**](https://github.com/Dhionata/CorteVideo2Gb/rel
 | **Portátil Windows** | `CorteVideo2Gb-*-windows-x64-portable.zip` | Nenhum (extraia e execute `CorteVideo2Gb.exe`) |
 | **Multiplataforma (Leve)** | `CorteVideo2Gb-*.jar` | Java 25+ instalado (`java -jar CorteVideo2Gb-*.jar`) |
 
-> Os hashes **BLAKE3** são publicados na tabela de integridade das notas de cada Release e os hashes **SHA-256** ficam disponíveis nativamente na seção **Assets** do GitHub.
+> Os hashes **BLAKE3** são publicados na tabela de integridade das notas de cada Release, os hashes **SHA-256** ficam disponíveis nativamente na seção **Assets** do GitHub e a proveniência **SLSA / Sigstore** pode ser verificada via:
+> ```bash
+> gh attestation verify CorteVideo2Gb-*-windows-x64-installer.msi --owner Dhionata
+> ```
 
 ## 🚀 Desenvolvimento e Compilação Local
 
@@ -140,5 +143,5 @@ parse do MediaInfo ou aprimorar a interface, por favor:
 
 ## 📄 Licença
 
-Desenvolvido por **Dhionata**.
-Todos os direitos reservados.
+Distribuído sob a licença **GNU General Public License v3.0 (GPL-3.0)**. Consulte [LICENSE](LICENSE) para detalhes.
+Desenvolvido por **Dhionata** — você pode usar, baixar e modificar livremente, mantendo os créditos originais, o registro de alterações e a mesma licença aberta em redistribuições.
