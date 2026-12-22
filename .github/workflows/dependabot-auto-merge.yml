@@ -66,6 +66,5 @@ jobs:
       java_options: '--enable-native-access=ALL-UNNAMED'
       upgrade_uuid: 'fdcd5a9a-553b-40e0-ba65-bf2165e48ded'
       icon_path: 'src/main/resources/icons/app.ico'
-      signpath_project_slug: 'corte-video-2gb'
       force_release: false
     secrets: inherit
